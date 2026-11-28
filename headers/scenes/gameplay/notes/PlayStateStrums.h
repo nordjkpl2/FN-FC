@@ -17,6 +17,10 @@
 /* Carrega os receptores e posiciona conforme o scroll. Chamar no Create, depois da skin da musica. */
 void PlayStateStrums_Load(void);
 
+/* Arrow flip: k 0..1 move os receptores do Y normal ao Y oposto; flip inverte a direcao das notas. */
+void PlayStateStrums_SetFlip(float k, char flip);
+/* Direcao efetiva das notas (downscroll XOR Arrow flip). */
+char PlayStateStrums_IsDown(void);
 /* Os 4 receptores do oponente e do BF (para NoteSpawn). */
 StrumNote* PlayStateStrums_Dad(void);
 StrumNote* PlayStateStrums_Bf(void);

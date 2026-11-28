@@ -29,6 +29,7 @@
 #include "scenes/gameplay/events/PlayStateParallax.h"
 #include "scenes/gameplay/events/PlayStateCameraMove.h"
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
+#include "scenes/gameplay/notes/PlayStateStrums.h"
 #define SCREEN_H 720.0f
 #define HEALTH_BAR_NAME "Health Bar"
 #define SHOW_IMAGE_NAME "Show Image"
@@ -112,6 +113,15 @@ const PlayStateEventType playStateEventTypes[] = {
              "on:", "off:", "on", "off"),
     PSYCH_EV("ScreenStuff", "rotates game and HUD (degrees; time in steps/100, default 0.5)",
              "angle:", "time:", "5", "0.1"),
+    PSYCH_EV("ScreenStuff2", "rotates only the HUD (degrees; time in steps/100, default 0.5)",
+             "angle:", "time:", "5", "0.1"),
+    PSYCH_EV("Cinematics", "film bars + hides health bar (1 = start, 2 = end; bar seconds)",
+             "1 / 2:", "seconds:", "1", "0.5"),
+    PSYCH_EV("CameraZoom", "game zoom punch that returns to default (zoom; seconds)", "zoom:", "seconds:", "1.1", "1"),
+    PSYCH_EV("Black screen", "black screen over the game ('off' removes)", "off:", NULL, "empty / off", NULL),
+    PSYCH_EV("Arrow flip", "moves the strums to the opposite side and reverses scroll (1 = flip, empty = back; seconds)",
+             "1 / empty:", "seconds:", "1", "0.1"),
+    PSYCH_EV("Flash Camera But Black", "black flash under the HUD that fades (seconds)", "seconds:", NULL, "1", NULL),
 };
 const int playStateEventTypeCount = (int)(sizeof(playStateEventTypes) / sizeof(playStateEventTypes[0]));
 
@@ -121,7 +131,23 @@ static const char* const ignoredEvents[] = {
     "stage test",   /* troca o script .lua do stage */
 };
 /* Outros nomes aceitos fora do picker. */
-static const char* const extraEvents[] = {"Enable Camera Bop", "Disable Camera Bop"};
+static const char* const extraEvents[] = {"Enable Camera Bop", "Disable Camera Bop", "Set Cam Zoom"};
+
+/* Vinhetas dos mods D&B: evento -> images/<img>.png em camOther. Ao disparar fica alpha 1;
+ * v2 = segundos ate sumir (quadInOut). Mesma logica de todos os .lua (cyrillVig, redVig, vignette...). */
+typedef struct {
+    const char* ev;
+    const char* img;
+} VigDef;
+static const VigDef vigDefs[] = {
+    {"absoluteVig", "absoluteVig"}, {"cyrillVig", "cyrillVig"}, {"cyrillVig2", "cyrillVig2"},
+    {"danVig", "danVig"}, {"phonoVig", "phonoVig"}, {"redVig", "redvig"},
+    {"vignette", "orange vig"}, {"vignette2", "orange vig2"}, {"vignette3", "red vig"},
+    {"vignette4", "red vig2"}, {"vignette5", "black vig"}, {"vignette6", "yellow"},
+    {"blue", "bluevignette"}, {"dark blue", "darkblue"},
+};
+#define VIG_COUNT ((int)(sizeof(vigDefs) / sizeof(vigDefs[0])))
+#define CINEMA_BAR_FRAC (120.0f / 720.0f)   /* Cinematics.lua: barras de 120 px numa tela de 720 */
 
 typedef struct {
     double timeMs;
@@ -157,6 +183,7 @@ typedef struct {
     double durMs;
     float from;
     float to;
+    char quadInOut;   /* 0 = linear */
 } Tween;
 
 static PsEvent* evs;
@@ -184,6 +211,14 @@ static float curFlash;
 static int bnwMode;        /* BnW bg */
 static float bopAmp;       /* Bopping HUD: graus / 12 (0 = desligado) */
 static char newBop;        /* NewBopping HUD */
+static char blackScreen;   /* Black screen */
+static Tween blackFlash;   /* Flash Camera But Black: alpha */
+static float curBlackFlash;
+static Tween flipTween;    /* Arrow flip: 0 = normal, 1 = lado oposto */
+static Texture2D vigTex[VIG_COUNT];
+static char vigOk[VIG_COUNT];
+static Tween vigTween[VIG_COUNT];
+static float vigAlpha[VIG_COUNT];
 
 static char hudVisible = 1;
 static char worldVisible = 1;
@@ -285,12 +320,13 @@ static float TweenAt(const Tween* t, double ms, float idle) {
     if (!t->on) return idle;
     if (t->durMs <= 0.0 || ms >= t->startMs + t->durMs) return t->to;
     if (ms <= t->startMs) return t->from;
-    const double k = (ms - t->startMs) / t->durMs;
+    double k = (ms - t->startMs) / t->durMs;
+    if (t->quadInOut) k = k < 0.5 ? 2.0 * k * k : 1.0 - (2.0 - 2.0 * k) * (2.0 - 2.0 * k) * 0.5;
     return t->from + (t->to - t->from) * (float)k;
 }
 
 static void TweenStart(Tween* t, double startMs, double durMs, float from, float to) {
-    *t = (Tween){1, startMs, durMs > 0.0 ? durMs : 0.0, from, to};
+    *t = (Tween){1, startMs, durMs > 0.0 ? durMs : 0.0, from, to, 0};
 }
 
 static int CmpEvent(const void* a, const void* b) {
@@ -424,6 +460,12 @@ static void StartFlash(double ms, double durMs, Color c) {
     flashColor = c;
 }
 
+static int FindVig(const char* ev) {
+    for (int i = 0; i < VIG_COUNT; i++)
+        if (strcmp(vigDefs[i].ev, ev) == 0) return i;
+    return -1;
+}
+
 /* custom_events comuns dos mods D&B (scripts .lua recriados em C). Retorna 1 se o nome era um deles. */
 static char FireCustom(const PsEvent* e) {
     const char* n = e->name;
@@ -450,13 +492,47 @@ static char FireCustom(const PsEvent* e) {
         if (strcmp(e->str2, "off") == 0) newBop = 0;
         return 1;
     }
-    if (strcmp(n, "ScreenStuff") == 0) {
+    if (strcmp(n, "ScreenStuff") == 0 || strcmp(n, "ScreenStuff2") == 0) {   /* 2: so o camHUD */
         const float to = e->has1 ? (float)e->v1 : 0.0f;
         const double mult = e->has2 ? e->v2 / 100.0 : 0.005;
         /* Psych: stepCrochet (ms) * mult, em segundos */
         const float secs = seeking ? 0.0f : (float)(PlayStateBeat_StepCrochet() * 1000.0 * mult);
-        PlayStateCamera_TweenAngle(0, to, secs, CAM_EASE_CIRC_OUT);
+        if (n[11] == '\0') PlayStateCamera_TweenAngle(0, to, secs, CAM_EASE_CIRC_OUT);
         PlayStateCamera_TweenAngle(1, to, secs, CAM_EASE_CIRC_OUT);
+        return 1;
+    }
+    const int vig = FindVig(n);
+    if (vig >= 0) {
+        /* .lua: recria o sprite (alpha 1) e, com v2, tween para 0 em v2 s */
+        TweenStart(&vigTween[vig], e->timeMs, e->has2 ? e->v2 * 1000.0 : 0.0, 1.0f, e->has2 ? 0.0f : 1.0f);
+        vigTween[vig].quadInOut = 1;
+        return 1;
+    }
+    if (strcmp(n, "Cinematics") == 0) {   /* v1 1 = entra, 2 = sai; v2 = segundos (vazio = instantaneo) */
+        const int mode = e->has1 ? (int)lround(e->v1) : 0;
+        if (mode != 1 && mode != 2) return 1;
+        TweenStart(&lbTween, e->timeMs, e->has2 ? e->v2 * 1000.0 : 0.0, TweenAt(&lbTween, e->timeMs, 0.0f),
+                   mode == 1 ? CINEMA_BAR_FRAC : 0.0f);
+        PlayStateHealth_SetVisible(mode == 2);
+        return 1;
+    }
+    if (strcmp(n, "CameraZoom") == 0) {   /* doTweenZoom camGame (circOut); o lerp da camera volta ao padrao */
+        if (!seeking && e->has1 && e->v1 > 0.0)
+            PlayStateCamera_Bump(0.0f, (float)e->v1 - PlayStateCamera_GameZoom());
+        return 1;
+    }
+    if (strcmp(n, "Black screen") == 0) {
+        blackScreen = strcmp(e->str1, "off") != 0;
+        return 1;
+    }
+    if (strcmp(n, "Arrow flip") == 0) {
+        const float to = (e->has1 && e->v1 != 0.0) ? 1.0f : 0.0f;
+        TweenStart(&flipTween, e->timeMs, e->has2 ? e->v2 * 1000.0 : 0.0, TweenAt(&flipTween, e->timeMs, 0.0f), to);
+        flipTween.quadInOut = 1;
+        return 1;
+    }
+    if (strcmp(n, "Flash Camera But Black") == 0) {
+        TweenStart(&blackFlash, e->timeMs, e->has1 ? e->v1 * 1000.0 : 0.0, 1.0f, 0.0f);
         return 1;
     }
     return 0;
@@ -562,7 +638,7 @@ static char FirePsych(const PsEvent* e) {
         flashColor = ParseHexColor(e->str2);
         return 1;
     }
-    if (strcmp(n, "Set Camera Zoom") == 0) {
+    if (strcmp(n, "Set Camera Zoom") == 0 || strcmp(n, "Set Cam Zoom") == 0) {   /* JS Engine: alias */
         if (!e->has1 || e->v1 <= 0.0) return 1;
         const float from = zoomTween.on ? TweenAt(&zoomTween, e->timeMs, 1.0f) : PlayStateCamera_BaseZoom();
         TweenStart(&zoomTween, e->timeMs, e->has2 ? e->v2 * 1000.0 : 0.0, from, (float)e->v1);
@@ -684,6 +760,22 @@ static void LoadImages(const char* root) {
     }
 }
 
+/* Texturas das vinhetas usadas na musica. */
+static void LoadVignettes(const char* root) {
+    for (int v = 0; v < VIG_COUNT; v++) {
+        char used = 0;
+        for (int i = 0; i < evCount && !used; i++) used = (strcmp(evs[i].name, vigDefs[v].ev) == 0);
+        if (!used) continue;
+        char png[512];
+        if (!ResolveImage(root, vigDefs[v].img, png)) {
+            Log_WarnF("%s: imagem nao encontrada: %s", vigDefs[v].ev, vigDefs[v].img);
+            continue;
+        }
+        vigTex[v] = Render_LoadTexture(png);
+        vigOk[v] = (vigTex[v].id != 0);
+    }
+}
+
 /* Psych (Paths.sound): <mod>/sounds/<nome>.ogg, depois assets/sounds e assets/shared/sounds. */
 static int ResolveSound(const char* root, const char* name, char out[512]) {
     static const char* const exts[] = {"ogg", "wav", "mp3"};
@@ -743,7 +835,8 @@ static void WarnUnsupported(void) {
                 key = e->str1;
             }
         } else {
-            char known = InList(e->name, extraEvents, sizeof(extraEvents) / sizeof(extraEvents[0]));
+            char known = InList(e->name, extraEvents, sizeof(extraEvents) / sizeof(extraEvents[0])) ||
+                         FindVig(e->name) >= 0;
             for (int k = 0; k < playStateEventTypeCount && !known; k++)
                 known = (strcmp(playStateEventTypes[k].name, e->name) == 0);
             if (!known) what = "evento desconhecido ignorado";
@@ -803,6 +896,10 @@ void PlayStateEvents_Unload(void) {
     for (int i = 0; i < sndCount; i++)
         if (snds[i].ok) UnloadSound(snds[i].snd);
     sndCount = 0;
+    for (int v = 0; v < VIG_COUNT; v++) {
+        if (vigOk[v]) UnloadTexture(vigTex[v]);
+        vigOk[v] = 0;
+    }
 
     free(evs);
     evs = NULL;
@@ -834,6 +931,7 @@ void PlayStateEvents_Load(const char* songDir, const char* diff) {
     (void)ModPath_Root(songDir, root, sizeof(root));
     LoadImages(root);
     LoadSounds(root);
+    LoadVignettes(root);
     WarnUnsupported();
 }
 
@@ -857,6 +955,15 @@ void PlayStateEvents_Reset(void) {
     bnwMode = 0;
     bopAmp = 0.0f;
     newBop = 0;
+    blackScreen = 0;
+    blackFlash.on = 0;
+    curBlackFlash = 0.0f;
+    flipTween.on = 0;
+    PlayStateStrums_SetFlip(0.0f, 0);
+    for (int v = 0; v < VIG_COUNT; v++) {
+        vigTween[v].on = 0;
+        vigAlpha[v] = 0.0f;
+    }
     curImg = -1;
     hasCredit = 0;
     curMs = 0.0;
@@ -873,6 +980,9 @@ static void UpdateTimed(double ms) {
     curAlpha = TweenAt(&fadeTween, ms, 0.0f);
     curBar = TweenAt(&lbTween, ms, 0.0f);
     curScroll = TweenAt(&scrollTween, ms, 1.0f);
+    curBlackFlash = TweenAt(&blackFlash, ms, 0.0f);
+    if (flipTween.on) PlayStateStrums_SetFlip(TweenAt(&flipTween, ms, 0.0f), flipTween.to > 0.5f);
+    for (int v = 0; v < VIG_COUNT; v++) vigAlpha[v] = TweenAt(&vigTween[v], ms, 0.0f);
     if (zoomTween.on) PlayStateCamera_SetZoomOverride(TweenAt(&zoomTween, ms, 1.0f));
     curFlash = 0.0f;
     if (hasFlash && flashDurMs > 0.0 && ms >= flashStartMs && ms < flashStartMs + flashDurMs)
@@ -958,6 +1068,7 @@ static void DrawMusicCredit(void) {
 }
 
 void PlayStateEvents_Draw(void) {
+    if (blackScreen) DrawRectangle(0, 0, (int)SCREEN_W, (int)SCREEN_H, BLACK);   /* Black screen (camHUD) */
     DrawMusicCredit();
 
     /* Imagem primeiro: o overlay preto do fade fica por cima (Fade In revela a imagem). */
@@ -974,6 +1085,14 @@ void PlayStateEvents_Draw(void) {
         DrawTexturePro(t, (Rectangle){0.0f, 0.0f, (float)t.width, (float)t.height}, dst, (Vector2){0.0f, 0.0f}, 0.0f, WHITE);
     }
 
+    /* Vinhetas (camOther), esticadas na tela */
+    for (int v = 0; v < VIG_COUNT; v++) {
+        if (!vigOk[v] || vigAlpha[v] <= 0.001f) continue;
+        const Texture2D t = vigTex[v];
+        DrawTexturePro(t, (Rectangle){0.0f, 0.0f, (float)t.width, (float)t.height},
+                       (Rectangle){0.0f, 0.0f, SCREEN_W, SCREEN_H}, (Vector2){0.0f, 0.0f}, 0.0f, Fade(WHITE, vigAlpha[v]));
+    }
+
     if (curAlpha > 0.001f)
         DrawRectangle(0, 0, (int)SCREEN_W, (int)SCREEN_H,
                       (Color){0, 0, 0, (unsigned char)(curAlpha * 255.0f)});
@@ -987,6 +1106,9 @@ void PlayStateEvents_Draw(void) {
 }
 
 void PlayStateEvents_DrawLetterbox(void) {
+    /* Flash Camera But Black: no camGame (escala 10), por baixo do HUD; cobre a tela mesmo com zoom/giro do HUD */
+    if (curBlackFlash > 0.001f)
+        DrawRectangle(-(int)SCREEN_W, -(int)SCREEN_H, 3 * (int)SCREEN_W, 3 * (int)SCREEN_H, Fade(BLACK, curBlackFlash));
     /* Barras pretas por cima do mundo, mas por baixo do HUD/notas para nao cobri-las. */
     if (curBar > 0.001f) {
         const int bh = (int)(curBar * SCREEN_H + 0.5f);

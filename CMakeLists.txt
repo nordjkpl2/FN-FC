@@ -131,6 +131,13 @@ file(GLOB_RECURSE LIB_SOURCES CONFIGURE_DEPENDS
 )
 list(FILTER LIB_SOURCES EXCLUDE REGEX "raylib55")
 list(FILTER LIB_SOURCES EXCLUDE REGEX "wuffs")
+# Lua 5.4 (lib/lua54): so a VM. lua.c/luac.c tem main() proprio.
+list(FILTER LIB_SOURCES EXCLUDE REGEX "lua54/src/luac?\\.c$")
+set(LUA_SOURCES ${LIB_SOURCES})
+list(FILTER LUA_SOURCES INCLUDE REGEX "lua54/src/")
+# Compat Psych (LuaJIT/5.1): math.pow etc e float->int sem erro (string.sub(s, 2.5)).
+set_source_files_properties(${LUA_SOURCES} PROPERTIES
+    COMPILE_DEFINITIONS "LUA_COMPAT_5_3;LUA_FLOORN2I=F2Ifloor")
 # RAYLIB 5.5
 set(RAYLIB_MODULES
     "${RAYLIB_SRC}/raudio.c"

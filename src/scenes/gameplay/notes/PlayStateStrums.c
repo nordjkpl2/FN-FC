@@ -38,10 +38,27 @@ static Vector2 bfStrumIdleSizes[PLAYSTATE_LANES];
 static float bfMiddleX = 475.0f; // middlescroll: X do 1o receptor do BF (centralizado)
 static float mobileGlow[2][PLAYSTATE_LANES]; // [jogador][coluna] 0..1, sobe suave ao apertar a coluna e desce devagar (sem pisca)
 
-static float StrumY(void) {
-    if (SCROLL_IS_DOWN(gameOptions.scroll)) return 600.0f;
+static char flipped;   /* Arrow flip: receptores no lado oposto e notas na direcao contraria */
+
+static float StrumYFor(char down) {
+    if (down) return 600.0f;
     if (SCROLL_IS_MIDDLE(gameOptions.scroll)) return 20.0f;
     return 50.0f;
+}
+
+static float StrumY(void) {
+    return StrumYFor(SCROLL_IS_DOWN(gameOptions.scroll));
+}
+
+char PlayStateStrums_IsDown(void) {
+    return (char)(SCROLL_IS_DOWN(gameOptions.scroll) != flipped);
+}
+
+void PlayStateStrums_SetFlip(float k, char flip) {
+    const char down = SCROLL_IS_DOWN(gameOptions.scroll);
+    const float y = StrumYFor(down) + (StrumYFor(!down) - StrumYFor(down)) * k;
+    flipped = flip;
+    for (int i = 0; i < PLAYSTATE_LANES; i++) dadStrumline[i].object.position.y = bfStrumline[i].object.position.y = y;
 }
 
 static float StrumX(char mustHit, int lane) {
@@ -56,6 +73,7 @@ StrumNote* PlayStateStrums_Bf(void) { return bfStrumline; }
 
 void PlayStateStrums_Load(void) {
     const char middle = SCROLL_IS_MIDDLE(gameOptions.scroll);
+    flipped = 0;
 
     for (int i = 0; i < PLAYSTATE_LANES; i++) {
         StrumNote_Load(dadStrumline + i, i);

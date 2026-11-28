@@ -80,7 +80,7 @@ static RenderTexture2D pauseShot;
 static char pauseShotOk;
 
 static float NoteVelocity(void) {
-    return SCROLL_IS_DOWN(gameOptions.scroll) ? 450.0f : -450.0f;
+    return PlayStateStrums_IsDown() ? 450.0f : -450.0f;   /* Arrow flip inverte */
 }
 
 static PlayStateNoteView NoteView(void) {

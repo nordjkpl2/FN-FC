@@ -288,3 +288,7 @@ LOAD [absolute-zero] init: 23.8 ms, chart: 9.4 ms, sounds: 63.1 ms, characters: 
 LOAD [Astray] init: 0.0 ms, chart: 14.9 ms, sounds: 4.0 ms, characters: 449.2 ms, stage: 8.4 ms, song audio: 1.8 ms, notes: 0.1 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 455.6 ms) total: 478.6 ms
 [WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
 LOAD [absolute-zero] init: 33.2 ms, chart: 14.7 ms, sounds: 151.7 ms, characters: 351.9 ms, stage: 1220.5 ms, song audio: 1.6 ms, notes: 0.2 ms, ui: 36.2 ms, warmup: 0.2 ms, (textures on main thread: 1580.7 ms) total: 1810.2 ms
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [apostrophe] init: 4.8 ms, chart: 48.5 ms, sounds: 171.4 ms, characters: 458.8 ms, stage: 9.0 ms, song audio: 2.0 ms, notes: 0.2 ms, ui: 10.7 ms, warmup: 0.3 ms, (textures on main thread: 447.1 ms) total: 705.7 ms
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [apostrophe] init: 0.0 ms, chart: 44.3 ms, sounds: 0.8 ms, characters: 468.8 ms, stage: 3.7 ms, song audio: 1.9 ms, notes: 0.2 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 471.1 ms) total: 519.9 ms

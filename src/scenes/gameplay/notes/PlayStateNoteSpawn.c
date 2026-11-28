@@ -13,6 +13,7 @@
 #include <string.h>
 #include "GameData.h"
 #include "scenes/gameplay/notes/PlayStatePlayerInput.h"
+#include "scenes/gameplay/notes/PlayStateStrums.h"
 #include "logic/notes/NoteTypes.h"
 #include "core/ModPath.h"
 #include "core/Log.h"
@@ -524,7 +525,7 @@ static void DrawSustainFull(const Note* note, char fullyAbove) {
 static void DrawSustainClipped(const Note* note, const StrumNote* strum, float k) {
     const float receptorY = strum->object.position.y + trailOffset.y * k;
 
-    if (SCROLL_IS_DOWN(gameOptions.scroll)) {
+    if (PlayStateStrums_IsDown()) {
         // Downscroll: a cauda fica acima da cabeca; o que ja passou do receptor (abaixo dele) some.
         const float trailBottom = trail.position.y + trail.scaleY * TRAIL_SEGMENT_H;
         if (trailBottom > receptorY)
@@ -599,7 +600,7 @@ static void DrawSustainBody(const Note* note, const StrumNote* strum, float endH
     end.color = normalColor;
 
     // Cauda vai no sentido do futuro: para baixo no normal, para cima no downscroll.
-    if (SCROLL_IS_DOWN(gameOptions.scroll)) {
+    if (PlayStateStrums_IsDown()) {
         end.position.y = headY - lengthPx;
         trail.position.y = end.position.y + endHeight;
     } else {
@@ -728,7 +729,7 @@ void PlayStateNoteSpawn_Draw(const PlayStateNoteView* view) {
         renderNote.position.x = strum->object.position.x;
         renderNote.position.y = strum->object.position.y - speedMult * (note->time - time);
 
-        const char fullyAbove = SCROLL_IS_DOWN(gameOptions.scroll) ? (renderNote.position.y > 900.0f)
+        const char fullyAbove = PlayStateStrums_IsDown() ? (renderNote.position.y > 900.0f)
                                                            : (renderNote.position.y < -200.0f);
 
         if ((note->pressed || note->skipped) && fullyAbove && time >= note->time + note->length)

@@ -1,5 +1,5 @@
 # ninja log v7
-4	52	8175451952793633	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+3	37	8175924822924836	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
 312	1019	8170774940323073	CMakeFiles/FNF_C_ENGINE.dir/src/GameData.c.obj	c323c494a1c6a8eb
 59	2241	8156873801758605	CMakeFiles/FNF_C_ENGINE.dir/src/Log.c.obj	881c0d8d86c8c7c8
 86	381	8169175964050132	CMakeFiles/FNF_C_ENGINE.dir/main.c.obj	c149f41c55a0a91b
@@ -50,8 +50,8 @@
 118	225	8170811305317460	CMakeFiles/FNF_C_ENGINE.dir/src/scenes/gameplay/PlayStateText.c.obj	5bc49fd6cff72f21
 333	1739	8170774940520865	CMakeFiles/FNF_C_ENGINE.dir/src/scenes/gameplay/PlayState.c.obj	4d49e48b2e806a05
 1322	1664	8169175976413044	CMakeFiles/FNF_C_ENGINE.dir/src/scenes/gameplay/PlayStateStage.c.obj	4c5919e6812aadea
-38	274	8175451954949651	build.ninja	d326d16b80b4f275
-38	274	8175451954899749	D:/dev/funkin c/build-clang/cmake_install.cmake	d326d16b80b4f275
+52	343	8175931408891985	build.ninja	d326d16b80b4f275
+52	343	8175931408821841	D:/dev/funkin c/build-clang/cmake_install.cmake	d326d16b80b4f275
 67	248	8169337342573632	CMakeFiles/FNF_C_ENGINE.dir/src/scenes/menu/MenuState.c.obj	20d56ba81941268b
 87	291	8156462884009688	CMakeFiles/FNF_C_ENGINE.dir/src/scenes/menu/TitleState.c.obj	a6260f3de2715e25
 107	376	8167923495570082	CMakeFiles/FNF_C_ENGINE.dir/src/scenes/menu/OptionsMenu.c.obj	b1fa538e02a831b9
@@ -214,7 +214,7 @@
 90	210	8172742303170634	CMakeFiles/FunkinCengine.dir/src/data/SongChartFind.c.obj	1c83e1e6cc7d2bf5
 97	257	8172644346930117	CMakeFiles/FunkinCengine.dir/src/data/Song.c.obj	7ef60e2412fe6230
 258	587	8170823190248533	CMakeFiles/FunkinCengine.dir/src/data/SongJson.c.obj	71413ad2c9994681
-95	418	8175450274732633	CMakeFiles/FunkinCengine.dir/src/data/modimport/ModImport.c.obj	705c9c97fc39513
+54	189	8175452246573335	CMakeFiles/FunkinCengine.dir/src/data/modimport/ModImport.c.obj	705c9c97fc39513
 293	629	8170823190593929	CMakeFiles/FunkinCengine.dir/src/data/SongStream.c.obj	dbc45ea55eea1994
 307	656	8170823190734420	CMakeFiles/FunkinCengine.dir/src/data/Week.c.obj	6dd7d73f4764fe22
 94	234	8172742303200338	CMakeFiles/FunkinCengine.dir/src/data/SongList.c.obj	146186f6ad5fcdbf
@@ -242,7 +242,7 @@
 1606	1928	8173269114561234	CMakeFiles/FunkinCengine.dir/src/scenes/api/FontLoader.c.obj	d762c321b1602832
 123	440	8175447130280916	CMakeFiles/FunkinCengine.dir/src/scenes/api/NoteSkinCache.c.obj	230ff530b56ae4db
 190	403	8172621820290317	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayStateAnimations.c.obj	bb8df76de208d063
-119	451	8175450274973298	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayState.c.obj	f13f665ee6a00a36
+40	197	8175924793781916	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayState.c.obj	f13f665ee6a00a36
 195	438	8172621820340335	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayStateBeat.c.obj	d71187569467a481
 1063	1300	8170823198298431	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayStateAudio.c.obj	b7ee88b1b21fec72
 93	239	8170887310568031	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayStateCamera.c.obj	9ee9b6dc40a9d
@@ -268,16 +268,16 @@
 176	325	8174495646220180	CMakeFiles/FunkinCengine.dir/src/scenes/menu/modding/ModdingMenuInput.c.obj	e690a4a07092b121
 167	339	8174495646130176	CMakeFiles/FunkinCengine.dir/src/scenes/menu/modding/ModdingMenuDraw.c.obj	f7a1143df5119a3
 483	951	8175447133879437	CMakeFiles/FunkinCengine.dir/src/scenes/menu/freeplay/FreeplayIcon.c.obj	92ba0ce23340ebe2
-102	287	8175353252189992	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenu.c.obj	e422e837b5a50c1
-418	659	8175450277963669	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuNoteColors.c.obj	744fe5c5ca885fba
-124	248	8175353252399548	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuScreens.c.obj	a0d4b1680574122
-111	262	8175353252269603	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuIcons.c.obj	994d23c5359c9ec3
-128	277	8175353252449569	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuValues.c.obj	63fc2c0bbfdbf58c
+55	249	8175887307754645	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenu.c.obj	e422e837b5a50c1
+67	238	8175887307873640	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuNoteColors.c.obj	744fe5c5ca885fba
+71	217	8175887307913722	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuScreens.c.obj	a0d4b1680574122
+63	228	8175887307833629	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuIcons.c.obj	994d23c5359c9ec3
+76	244	8175887307963701	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuValues.c.obj	63fc2c0bbfdbf58c
 532	908	8175447134369540	CMakeFiles/FunkinCengine.dir/src/scenes/menu/storymode/StoryMode.c.obj	bd694547e98728e
 523	1016	8175447134289565	CMakeFiles/FunkinCengine.dir/src/scenes/menu/storymode/StoryCover.c.obj	f496ef8864937ae3
 588	855	8175447134929967	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/audio/EditorAudio.c.obj	8fd9a1d787931776
 1872	2017	8170823206384428	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/data/EditorChartModel.c.obj	1707dc58296291ad
-540	932	8175447134449816	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ChartEditor.c.obj	36b6b08430ac032
+66	232	8175924794041960	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ChartEditor.c.obj	36b6b08430ac032
 48	236	8173463262498030	CMakeFiles/FunkinCengine.dir/src/scenes/modding/ModdingCommon.c.obj	3d7e98740e52c3a3
 1831	2061	8170823205979267	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/data/EditorChartLoad.c.obj	eb14eb9d36acab09
 435	734	8175450278124216	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charactereditor/CharEditor.c.obj	4ac37ee4f6d9729f
@@ -287,13 +287,13 @@
 94	297	8172676857890138	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/data/EditorChartSave.c.obj	dbb0ce0e60699ce
 2032	2199	8170823207987732	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/data/EditorUndo.c.obj	7e566a51d9d3067c
 2017	2216	8170823207837361	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/data/EditorSection.c.obj	6040ca33c0a3b588
-689	964	8175447135939940	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorTimeline.c.obj	1aabd3fa37517f0a
-467	726	8175450278460343	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorGrid.c.obj	cd13fb6c3c99af69
+98	286	8175451956824735	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorTimeline.c.obj	1aabd3fa37517f0a
+91	335	8175453099773552	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorGrid.c.obj	cd13fb6c3c99af69
 109	340	8172638774584973	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/data/EditorEvents.c.obj	6eda2daaaf26e7b
-908	1227	8175447138135278	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorIcons.c.obj	b9b83689bb48e251
-964	1263	8175447138690606	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorWidgets.c.obj	329e92827c061d11
-951	1261	8175447138560638	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPicker.c.obj	bd7c486499fdd4fb
-932	1300	8175447138380599	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPanels.c.obj	3e5abb0e456800b0
+139	398	8175451957234752	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorIcons.c.obj	b9b83689bb48e251
+318	521	8175451959017491	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorWidgets.c.obj	329e92827c061d11
+286	534	8175451958700711	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPicker.c.obj	bd7c486499fdd4fb
+71	281	8175924794091946	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPanels.c.obj	3e5abb0e456800b0
 76	266	8175441154651975	CMakeFiles/FunkinCengine.dir/src/scenes/modding/stageeditor/StageEditorIO.c.obj	fabd8bcad02d8b25
 4223	4385	8173269140726679	CMakeFiles/FunkinCengine.dir/src/threads/cpu/Jobs.c.obj	8f37b498f1061fc4
 2355	2505	8170823211216366	CMakeFiles/FunkinCengine.dir/src/widgets-and-menus-ui/SearchBox.c.obj	9b5e4d96845c9334
@@ -308,34 +308,34 @@
 273	6169	8173269101236701	CMakeFiles/FunkinCengine.dir/src/core/Log.c.obj	4ce361de82395795
 2387	3893	8170823211536466	CMakeFiles/FunkinCengine.dir/lib/yyjson.c.obj	f0e2ba1ba1dd5596
 1441	6476	8173269112911071	CMakeFiles/FunkinCengine.dir/src/rendering/cpu/PngDecode.c.obj	d058cb2d95043d31
-1325	5400	8175447142306162	D:/dev/funkin c/FunkinCengine.exe	928413a094e8c071
+166	3321	8175924824561447	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
 146	413	8174136444450825	CMakeFiles/FunkinCengine.dir/src/rendering/shaders/ShaderFx.c.obj	395b032d05bdf535
 99	326	8172676857940162	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/data/EditorStagePos.c.obj	93b6af9fac12a7c7
 173	308	8170886728659570	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayStateParallax.c.obj	cd2b799ea7d9cbb0
 1972	2317	8173269118222157	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/events/PlayStateParallax.c.obj	37861f71458d0cde
-135	577	8175450275128951	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/events/PlayStateEventsInGameplay.c.obj	1ab2c340a5e5a42
+48	289	8175924793861955	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/events/PlayStateEventsInGameplay.c.obj	1ab2c340a5e5a42
 151	246	8172614489004447	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayStateNoteSplash.c.obj	e8925811108940fa
-396	599	8175450277742910	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/visual/PlayStateNoteSplash.c.obj	a900569a2ba843a2
+62	189	8175924794001951	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/visual/PlayStateNoteSplash.c.obj	a900569a2ba843a2
 104	296	8175450274817795	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/HUD/PlayStateHealth.c.obj	1b06c40c8797e659
 113	396	8175450274913084	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/HUD/PlayStateText.c.obj	9a5ae24c9ced5437
 220	539	8172621820590325	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/find/PlayStateStage.c.obj	596bff738e2847c6
 154	424	8175410719766043	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/audio/PlayStateAudio.c.obj	dbdcab3be65970ff
-129	386	8175450275073737	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateBeat.c.obj	7e2bbb549a84acdf
-124	467	8175450275023488	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	eec31395eb831e5b
+44	168	8175924793822073	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateBeat.c.obj	7e2bbb549a84acdf
+124	482	8175885418049346	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	eec31395eb831e5b
 108	320	8175450274867967	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/HUD/PlayStateRatingPopups.c.obj	ad6fb0e60b4956ce
-244	475	8175450276231123	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStateDeath.c.obj	de8d08230be6e727
+138	462	8175885418189342	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStateDeath.c.obj	de8d08230be6e727
 261	505	8175450276396640	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStateIntro.c.obj	1e2f901ec440472a
 2087	2485	8173269119372819	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStateNoteAtlas.c.obj	d3dadcf9a3c51cdc
 270	539	8175450276487228	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStatePause.c.obj	85fd58c02b8d1a83
-296	498	8175450276743362	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStatePlayerInput.c.obj	4892b0cc55b7f456
-50	193	8175450338637303	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStateNoteSpawn.c.obj	48c5c33213abb72d
-306	534	8175450276848630	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStateStrums.c.obj	d4a7bdd09117cb3d
-386	601	8175450277647506	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/visual/PlayStateCamera.c.obj	ef552e89342a7eb9
+81	266	8175453099663524	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStatePlayerInput.c.obj	4892b0cc55b7f456
+44	165	8175924823336288	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStateNoteSpawn.c.obj	48c5c33213abb72d
+57	204	8175924793951940	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStateStrums.c.obj	d4a7bdd09117cb3d
+150	501	8175885418309364	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/visual/PlayStateCamera.c.obj	ef552e89342a7eb9
 320	645	8175450276983980	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/stage/PlayStateStage.c.obj	44b8f66b8c2dfb8e
 1928	2207	8173269117782283	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/events/PlayStateCameraMove.c.obj	b0e6cd2be2e10d3f
 72	325	8172638874229024	CMakeFiles/FunkinCengine.dir/src/data/EffectsConfig.c.obj	ff9300710f5e766
 89	219	8174507264373820	CMakeFiles/FunkinCengine.dir/src/scenes/modding/effectseditor/EffectsEditor.c.obj	f18679aeaae8d2b2
-106	237	8175353252219541	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuGameplayExtra.c.obj	aac068b995452654
+59	195	8175887307793620	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuGameplayExtra.c.obj	aac068b995452654
 1510	1783	8173269113595180	CMakeFiles/FunkinCengine.dir/src/rendering/shaders/ShaderTranslate.c.obj	5eb6d58b8c9139d6
 152	373	8173265367249266	CMakeFiles/FunkinCengine.dir/src/data/NotesplashConfig.c.obj	25bd3562d3dc2a5c
 92	262	8174507264403686	CMakeFiles/FunkinCengine.dir/src/scenes/modding/notesplashseditor/NotesplashEditor.c.obj	1a5232ec65fb879c
@@ -343,25 +343,25 @@
 107	342	8173343429004243	CMakeFiles/FunkinCengine.dir/src/data/config/NotesplashConfig.c.obj	6e2019d815b0b424
 477	847	8173269103269406	CMakeFiles/FunkinCengine.dir/src/data/json/JsonStream.c.obj	27802688c1a85c11
 499	878	8173269103485381	CMakeFiles/FunkinCengine.dir/src/data/mod/ModLayout.c.obj	2d583da9420a6370
-82	498	8175447129875806	CMakeFiles/FunkinCengine.dir/src/data/song/Song.c.obj	9a307d496fb16494
+52	284	8175453099383502	CMakeFiles/FunkinCengine.dir/src/data/song/Song.c.obj	9a307d496fb16494
 86	482	8175447129915809	CMakeFiles/FunkinCengine.dir/src/data/song/SongChartFind.c.obj	385876b598207024
-90	457	8175447129955818	CMakeFiles/FunkinCengine.dir/src/data/song/SongJson.c.obj	b16ec04f19e58f15
+56	307	8175453099424546	CMakeFiles/FunkinCengine.dir/src/data/song/SongJson.c.obj	b16ec04f19e58f15
 99	506	8175447130045704	CMakeFiles/FunkinCengine.dir/src/data/song/SongStream.c.obj	b53e3e604fd2ec93
 94	540	8175447129995694	CMakeFiles/FunkinCengine.dir/src/data/song/SongList.c.obj	49c57400b9b769e0
 105	588	8175447130100913	CMakeFiles/FunkinCengine.dir/src/data/week/Week.c.obj	27dfb5f0bce280d2
-708	986	8175447136139933	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartLoad.c.obj	c7473b45740cfd17
-717	994	8175447136219956	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartSave.c.obj	a0cf54012a84dee7
+96	321	8175453099823579	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartLoad.c.obj	c7473b45740cfd17
+101	305	8175453099873636	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartSave.c.obj	a0cf54012a84dee7
 3428	3820	8173269132779046	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorFiles.c.obj	3b6dc2a7395e8768
-743	1193	8175447136479943	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/lists/EditorCharactersAndLists.c.obj	389b8d4439d9bf94
-779	1021	8175447136844712	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorChartModel.c.obj	44e71e195b0fb9ed
-847	1163	8175447137524835	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorSection.c.obj	6495f5470817ae4d
-855	1177	8175447137601887	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorStagePos.c.obj	570d93141204019a
-823	1250	8175447137274745	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorEvents.c.obj	8b0f83d1271d7913
-972	1191	8175447138780702	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/undo/EditorUndo.c.obj	dd2be945fcda7ec
+114	468	8175451956984740	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/lists/EditorCharactersAndLists.c.obj	389b8d4439d9bf94
+119	258	8175451957024765	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorChartModel.c.obj	44e71e195b0fb9ed
+129	360	8175451957134759	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorSection.c.obj	6495f5470817ae4d
+134	397	8175451957184747	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorStagePos.c.obj	570d93141204019a
+124	508	8175451957084758	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorEvents.c.obj	8b0f83d1271d7913
+341	478	8175451959247496	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/undo/EditorUndo.c.obj	dd2be945fcda7ec
 407	572	8174464573199746	CMakeFiles/FunkinCengine.dir/src/ui/SearchBox.c.obj	91eda9c5e64dc10f
-133	230	8175353252489572	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuWarns.c.obj	b82c92007414180
+80	206	8175887308013733	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuWarns.c.obj	b82c92007414180
 82	201	8174464569953426	CMakeFiles/FunkinCengine.dir/src/scenes/Transition.c.obj	20a3d078f1a28cc9
-548	847	8175447134529953	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/EditorActions.c.obj	f5a5814868d74ca
+86	242	8175453099723571	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/EditorActions.c.obj	f5a5814868d74ca
 128	468	8174507119756681	CMakeFiles/FunkinCengine.dir/src/scenes/modding/ModdingUi.c.obj	3dc4f932ee063ca7
 149	345	8174495645948198	CMakeFiles/FunkinCengine.dir/src/data/config/HudConfig.c.obj	3981579d623f6fbf
 71	273	8174496092008433	CMakeFiles/FunkinCengine.dir/src/scenes/menu/modding/ModdingMenuHud.c.obj	14ce2008e68e89ad
@@ -378,71 +378,40 @@
 78	482	8175440234861778	CMakeFiles/FunkinCengine.dir/src/logic/dialogue/DialogueBox.c.obj	f894b339ad43c25b
 44	220	8175438146621435	CMakeFiles/FunkinCengine.dir/src/scenes/modding/dialogueeditor/DialogueEditor.c.obj	2342b4896f180215
 174	358	8175440235823151	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStateChangers.c.obj	248760a9a96ba7f4
-117	523	8175447130220907	CMakeFiles/FunkinCengine.dir/src/logic/notes/NoteTypes.c.obj	18e324e0274070dc
-52	343	8175451954949651	build.ninja	d326d16b80b4f275
-52	343	8175451954949651	D:/dev/funkin c/build-clang/cmake_install.cmake	d326d16b80b4f275
-17	72	8175451956010192	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-119	258	8175451957024765	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorChartModel.c.obj	44e71e195b0fb9ed
-98	286	8175451956824735	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorTimeline.c.obj	1aabd3fa37517f0a
-91	318	8175451956744722	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/EditorActions.c.obj	f5a5814868d74ca
-104	340	8175451956874767	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartLoad.c.obj	c7473b45740cfd17
-87	348	8175451956708578	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ChartEditor.c.obj	36b6b08430ac032
-129	360	8175451957134759	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorSection.c.obj	6495f5470817ae4d
-109	377	8175451956924775	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartSave.c.obj	a0cf54012a84dee7
-79	387	8175451956634464	CMakeFiles/FunkinCengine.dir/src/data/modimport/ModImport.c.obj	705c9c97fc39513
-134	397	8175451957184747	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorStagePos.c.obj	570d93141204019a
-139	398	8175451957234752	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorIcons.c.obj	b9b83689bb48e251
-94	418	8175451956784749	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorGrid.c.obj	cd13fb6c3c99af69
-83	466	8175451956673472	CMakeFiles/FunkinCengine.dir/src/data/songpackage/SongPackage.c.obj	1ec84d3f78cb1157
-114	468	8175451956984740	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/lists/EditorCharactersAndLists.c.obj	389b8d4439d9bf94
-341	478	8175451959247496	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/undo/EditorUndo.c.obj	dd2be945fcda7ec
-124	508	8175451957084758	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorEvents.c.obj	8b0f83d1271d7913
-318	521	8175451959017491	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorWidgets.c.obj	329e92827c061d11
-286	534	8175451958700711	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPicker.c.obj	bd7c486499fdd4fb
-259	566	8175451958425455	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPanels.c.obj	3e5abb0e456800b0
-566	4242	8175451961502845	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
-4	46	8175452035383073	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-3	38	8175452163168486	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-44	196	8175452163585433	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPanels.c.obj	3e5abb0e456800b0
-196	3452	8175452165105694	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
-3	43	8175452246055784	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-54	189	8175452246573335	CMakeFiles/FunkinCengine.dir/src/data/modimport/ModImport.c.obj	705c9c97fc39513
-60	224	8175452246633321	CMakeFiles/FunkinCengine.dir/src/data/songpackage/SongPackage.c.obj	1ec84d3f78cb1157
-224	3535	8175452248276208	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
-3	45	8175453098896686	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-86	242	8175453099723571	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/EditorActions.c.obj	f5a5814868d74ca
-71	264	8175453099573535	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	eec31395eb831e5b
-81	266	8175453099663524	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStatePlayerInput.c.obj	4892b0cc55b7f456
-66	273	8175453099523529	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayState.c.obj	f13f665ee6a00a36
-52	284	8175453099383502	CMakeFiles/FunkinCengine.dir/src/data/song/Song.c.obj	9a307d496fb16494
 59	294	8175453099453548	CMakeFiles/FunkinCengine.dir/src/logic/notes/NoteTypes.c.obj	18e324e0274070dc
-76	296	8175453099623563	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStateNoteSpawn.c.obj	48c5c33213abb72d
-101	305	8175453099873636	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartSave.c.obj	a0cf54012a84dee7
-56	307	8175453099424546	CMakeFiles/FunkinCengine.dir/src/data/song/SongJson.c.obj	b16ec04f19e58f15
-96	321	8175453099823579	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartLoad.c.obj	c7473b45740cfd17
-91	335	8175453099773552	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorGrid.c.obj	cd13fb6c3c99af69
-106	372	8175453099923656	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPanels.c.obj	3e5abb0e456800b0
-372	3889	8175453102585291	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
-3	35	8175453594343737	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-43	170	8175453594733889	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	eec31395eb831e5b
-170	3554	8175453596020304	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
-19	70	8175885417007954	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-144	442	8175885418249353	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStateStrums.c.obj	d4a7bdd09117cb3d
-128	452	8175885418099331	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateBeat.c.obj	7e2bbb549a84acdf
-138	462	8175885418189342	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStateDeath.c.obj	de8d08230be6e727
-155	471	8175885418369351	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ChartEditor.c.obj	36b6b08430ac032
-124	482	8175885418049346	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	eec31395eb831e5b
-93	492	8175885417738980	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayState.c.obj	f13f665ee6a00a36
-150	501	8175885418309364	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/visual/PlayStateCamera.c.obj	ef552e89342a7eb9
-133	557	8175885418149362	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/events/PlayStateEventsInGameplay.c.obj	1ab2c340a5e5a42
-162	566	8175885418429445	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPanels.c.obj	3e5abb0e456800b0
-566	5776	8175885422477952	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
-2	49	8175887307226252	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
-59	195	8175887307793620	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuGameplayExtra.c.obj	aac068b995452654
-80	206	8175887308013733	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuWarns.c.obj	b82c92007414180
-71	217	8175887307913722	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuScreens.c.obj	a0d4b1680574122
-63	228	8175887307833629	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuIcons.c.obj	994d23c5359c9ec3
-67	238	8175887307873640	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuNoteColors.c.obj	744fe5c5ca885fba
-76	244	8175887307963701	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuValues.c.obj	63fc2c0bbfdbf58c
-55	249	8175887307754645	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenu.c.obj	e422e837b5a50c1
-250	3739	8175887309692186	D:/dev/funkin c/FunkinCengine.exe	8cb261c5ae9f3cba
+60	224	8175452246633321	CMakeFiles/FunkinCengine.dir/src/data/songpackage/SongPackage.c.obj	1ec84d3f78cb1157
+42	97	8175931411002821	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+134	268	8175931411922716	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lctype.c.obj	4d350ff7611fe064
+130	312	8175931411882711	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lcorolib.c.obj	c538bd5f436b41d4
+118	334	8175931411758127	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lbaselib.c.obj	11df73ce12c917a9
+110	350	8175931411682908	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lauxlib.c.obj	97f3d5739cdf03f5
+140	366	8175931411982197	CMakeFiles/FunkinCengine.dir/lib/lua54/src/ldblib.c.obj	67a0a3466492e9d
+177	380	8175931412350319	CMakeFiles/FunkinCengine.dir/lib/lua54/src/linit.c.obj	95f5ed70efce9762
+154	395	8175931412144731	CMakeFiles/FunkinCengine.dir/lib/lua54/src/ldump.c.obj	ddf39f7fa5bd14d0
+166	412	8175931412250308	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lfunc.c.obj	b83b21eebfff2f57
+148	428	8175931412062300	CMakeFiles/FunkinCengine.dir/lib/lua54/src/ldo.c.obj	3faa0f1d1e59c385
+143	442	8175931412012271	CMakeFiles/FunkinCengine.dir/lib/lua54/src/ldebug.c.obj	632a56fc988e248c
+105	458	8175931411632864	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lapi.c.obj	2b4bcb0edf1ced37
+124	474	8175931411822722	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lcode.c.obj	f46bdd4d5ee0fb28
+182	488	8175931412410440	CMakeFiles/FunkinCengine.dir/lib/lua54/src/liolib.c.obj	ab3ba6f60e03525d
+334	504	8175931413916398	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lmem.c.obj	52a2739c3741dd1d
+380	520	8175931414383123	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lopcodes.c.obj	f5f748ad08cc5a1b
+268	535	8175931413270922	CMakeFiles/FunkinCengine.dir/lib/lua54/src/llex.c.obj	10775c152f67ee6a
+172	551	8175931412300304	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lgc.c.obj	480409f457e86132
+428	622	8175931414858473	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lstate.c.obj	e5462081a3faf8a
+442	639	8175931415008559	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lstring.c.obj	a4f1316a20312fda
+366	649	8175931414243143	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lobject.c.obj	9af9b7a20150873
+312	659	8175931413691086	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lmathlib.c.obj	76ea40574b4eaf69
+396	670	8175931414533191	CMakeFiles/FunkinCengine.dir/lib/lua54/src/loslib.c.obj	b2fcedb24e562e08
+489	690	8175931415463833	CMakeFiles/FunkinCengine.dir/lib/lua54/src/ltablib.c.obj	1156fff35934660c
+505	698	8175931415623924	CMakeFiles/FunkinCengine.dir/lib/lua54/src/ltm.c.obj	de44fa5b8b43e04d
+474	715	8175931415323842	CMakeFiles/FunkinCengine.dir/lib/lua54/src/ltable.c.obj	2f875dcd4caf82de
+520	723	8175931415779146	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lundump.c.obj	dd54ad3d85ed0222
+535	735	8175931415939136	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lutf8lib.c.obj	9429b484d1489a3a
+622	744	8175931416800007	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lzio.c.obj	7103abb9046c62e1
+412	766	8175931414708358	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lparser.c.obj	e0ce4b205f94009b
+458	783	8175931415163803	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lstrlib.c.obj	757f0987f4f5e58c
+551	881	8175931416089134	CMakeFiles/FunkinCengine.dir/lib/lua54/src/lvm.c.obj	a1d59e88950b4408
+350	3208	8175931414083181	CMakeFiles/FunkinCengine.dir/lib/lua54/src/loadlib.c.obj	b25a99996be0ea78
+3208	7315	8175931442667991	D:/dev/funkin c/FunkinCengine.exe	95fa9e48aaec9568
+42	102	8175931486294947	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218

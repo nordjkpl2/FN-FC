@@ -16,7 +16,9 @@
  *
  * Eventos padrao da Psych (v1/v2 em texto, como na Psych): Hey!, Set GF Speed, Add Camera Zoom, Play Animation,
  * Camera Follow Pos, Alt Idle Animation, Screen Shake, Change Scroll Speed, Set Property (subconjunto), Play Sound.
- * Do JS Engine: Flash Camera, Set Camera Zoom, Credits Popup, Camera Bopping. Eventos de stage da Psych
+ * Do JS Engine: Flash Camera, Set Camera Zoom (alias Set Cam Zoom), Credits Popup, Camera Bopping.
+ * custom_events D&B (dnb-renullified) em C: vinhetas (cyrillVig, redVig, vignette1..6, blue...; imagem em camOther,
+ * v2 = segundos ate sumir), Cinematics, CameraZoom, Black screen, Flash Camera But Black, ScreenStuff/ScreenStuff2. Eventos de stage da Psych
  * (Philly Glow, Kill Henchmen...) sao ignorados; nomes desconhecidos geram um aviso no log ao carregar.
  */
 #pragma once
