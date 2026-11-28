@@ -18,13 +18,13 @@
 #include <string.h>
 
 #define SCREEN_W 1280.0f
-#define SCREEN_H 720.0f
 #define INFO_W 440
 #define INFO_LINE_H 26
 #define INFO_LINES 4
 #define INFO_H (INFO_LINE_H * INFO_LINES)
 #define INFO_FONT 22.0f
 #define NPS_WINDOW_S 1.0f
+#define INFO_MARGIN 8.0f
 
 typedef struct {
     float* times;   /* ordenados */
@@ -131,7 +131,7 @@ static void Rasterize(void) {
     ClearBackground((Color) {0, 0, 0, 0});
     for (int l = 0; l < INFO_LINES; l++) {
         const Vector2 m = MeasureTextEx(*font, lines[l], INFO_FONT, 1.0f);
-        const float x = ((float)INFO_W - m.x) * 0.5f;
+        const float x = (float)INFO_W - m.x - 2.0f;   /* alinhado a direita, sobra p/ contorno */
         const float y = (float)(l * INFO_LINE_H) + ((float)INFO_LINE_H - m.y) * 0.5f;
         for (int k = 0; k < 4; k++)   /* contorno preto, como o score */
             DrawTextEx(*font, lines[l], (Vector2) {x + (float)dirs[k][0], y + (float)dirs[k][1]}, INFO_FONT, 1.0f, BLACK);
@@ -163,6 +163,6 @@ void PlayStateChartInfo_Refresh(float songTime) {
 
 void PlayStateChartInfo_Draw(void) {
     if (!loaded || !gameOptions.chartInfo || rt.id == 0) return;
-    const Vector2 pos = {(SCREEN_W - (float)INFO_W) * 0.5f, (SCREEN_H - (float)INFO_H) * 0.5f};
+    const Vector2 pos = {SCREEN_W - (float)INFO_W - INFO_MARGIN, INFO_MARGIN};   /* canto superior direito */
     DrawTextureRec(rt.texture, (Rectangle) {0.0f, 0.0f, (float)INFO_W, -(float)INFO_H}, pos, WHITE);
 }

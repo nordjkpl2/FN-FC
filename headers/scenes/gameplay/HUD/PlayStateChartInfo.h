@@ -1,6 +1,6 @@
 /*
  * Friday Night Funkin' C Engine (c) 2026 nordjkpl
- * PlayStateChartInfo.h - Chart Debug Info (Options > Other): no meio da tela, notas e NPS
+ * PlayStateChartInfo.h - Chart Debug Info (Options > Other): no canto superior direito, notas e NPS
  * (notas por segundo) do BF e do oponente, "atual (max)". Conta pelo tempo do chart, nao pelos acertos.
  */
 #pragma once
@@ -16,7 +16,7 @@ void PlayStateChartInfo_Unload(void);
 
 /* No Update (rasteriza em textura quando o texto muda). Tempo voltando (restart/seek) reconta. */
 void PlayStateChartInfo_Refresh(float songTime);
-/* Blit no meio da tela, sem camera. */
+/* Blit no canto superior direito, sem camera. */
 void PlayStateChartInfo_Draw(void);
 
 #endif /* PLAYSTATE_CHART_INFO_H */
