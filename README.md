@@ -143,7 +143,7 @@ It’s being developed by me, and I’m writing the code from scratch, so it mig
 <div align="left">
   <div align="center">
 <img src="https://github.com/nordjkpl2/public-arquiv/blob/f84f34c17b8c8870152f1bfb32fb0e570b74ffb4/cengine1.png" width="1400" height="1400">
-<img src="https://github.com/nordjkpl2/public-arquiv/blob/f84f34c17b8c8870152f1bfb32fb0e570b74ffb4/cengine2.png" width="1400" height="1400">
+<img src="https://github.com/nordjkpl2/public-arquiv/blob/74d6ddcf0527f3a71f03f2adab25ab9fdf7ec796/assets/images/funkincengine/cengine2v2.png">
 <img src="https://github.com/nordjkpl2/public-arquiv/blob/fb15206d50069dcbee9403aeb0d8b64dcca5bfb6/cengine3v2.png" width="1400" height="1400">
 <img src="https://github.com/nordjkpl2/public-arquiv/blob/2dfffd979bc9c5341405a7ef9d9a3b8ea3cba782/cengine5v2.png" width="1400" height="1400">
 </div>
