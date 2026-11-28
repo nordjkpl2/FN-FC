@@ -322,3 +322,7 @@ LOAD [disregard] init: 21.0 ms, chart: 13.8 ms, sounds: 74.0 ms, characters: 589
 [WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
 [WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
 [WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] evento desconhecido ignorado: ChangeSecondaryCharacter
+[WARN] evento desconhecido ignorado: lyrics
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+LOAD [disregard] init: 19.2 ms, chart: 14.8 ms, sounds: 67.5 ms, characters: 604.9 ms, stage: 2.4 ms, song audio: 3.4 ms, notes: 0.1 ms, ui: 8.7 ms, warmup: 0.5 ms, (textures on main thread: 640.0 ms) total: 721.5 ms
