@@ -17,6 +17,7 @@
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
 #include "scenes/gameplay/audio/PlayStateAudio.h"
 #include "scenes/gameplay/HUD/PlayStateText.h"
+#include "scenes/gameplay/HUD/PlayStateChartInfo.h"
 #include "scenes/gameplay/notes/PlayStateNoteSpawn.h"
 #include "scenes/gameplay/notes/PlayStatePlayerInput.h"
 #include "scenes/gameplay/visual/PlayStateCamera.h"
@@ -373,6 +374,7 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
 
     PlayStateAudio_Load(songDir);
     LoadMark("song audio");
+    PlayStateChartInfo_Load(&song);   // antes do NoteSpawn: ele assume o stream
     PlayStateNoteSpawn_Load(&song);
     Song_ReleaseNotes(&song);   /* as notas agora vivem no array da gameplay */
     PlayStateAudio_StartPaused();
@@ -549,6 +551,7 @@ static void PlayState_Update(RayScene* scene) {
     PlayStateText_Refresh(PlayStatePlayerInput_Score(), PlayStatePlayerInput_Misses(), PlayStatePlayerInput_Accuracy(),
                           (float)PlayStateBeat_Time(),
                           gameOptions.showScore, gameOptions.scorePosition);
+    PlayStateChartInfo_Refresh((float)PlayStateBeat_Time());
 
     if (!IsWindowFocused()) {
         PlayStateAudio_Pause();
@@ -715,6 +718,7 @@ static void DrawScene(float dt) {
     if (PlayStateEvents_HudVisible()) DrawHud(dt);   // Set Property camHUD.visible
     Render_StopCamera();
     PlayStateEvents_Draw(); // camOther: fades cobrem a tela (HUD incluso), sem zoom/giro do HUD
+    PlayStateChartInfo_Draw(); // debug: por cima de tudo
     if (dialogueOn) {
         PlayStateCamera_BeginHUD();
         DialogueBox_Draw();
@@ -820,6 +824,7 @@ static void PlayState_Destroy([[maybe_unused]] RayScene* scene) {
     PlayStateDeath_Stop();
 
     PlayStateNoteSpawn_Unload();
+    PlayStateChartInfo_Unload();
     PlayStateEvents_Unload();
     Song_Free(&song);
 

@@ -80,6 +80,7 @@ Option options[OPTION_COUNT] = {
     [OPTION_HEALTH_DRAIN_BOTPLAY] = {.text = "Health Drain (Botplay)", .type = OPTION_VALUE_BOOL},
     [OPTION_GAMEPLAY_EXTRA] = {.text = "Gameplay Extra", .type = OPTION_VALUE_ACTION},
     [OPTION_HORIZONTAL_MENU] = {.text = "Horizontal Menu", .type = OPTION_VALUE_BOOL},
+    [OPTION_CHART_INFO] = {.text = "Chart Debug Info", .type = OPTION_VALUE_BOOL},
     [OPTION_WARNS] = {.text = "Warns", .type = OPTION_VALUE_ACTION},
     [OPTION_HEADER_MUSIC] = {.text = "[Musica]", .type = OPTION_VALUE_HEADER},
     [OPTION_MENU_MUSIC] = {.text = "Track", .type = OPTION_VALUE_LIST, .step = 1, .min = 0}, // options/max: Create
@@ -234,6 +235,7 @@ void ApplyBoolValue(void) {
         case OPTION_HITSOUND_BOTPLAY: gameOptions.hitSoundBotplay = on; break;
         case OPTION_HEALTH_DRAIN_PLAY:    gameOptions.healthDrainPlay = on; break;
         case OPTION_HEALTH_DRAIN_BOTPLAY: gameOptions.healthDrainBotplay = on; break;
+        case OPTION_CHART_INFO:    gameOptions.chartInfo = on; break;
         case OPTION_HORIZONTAL_MENU:
             gameOptions.horizontalMenu = on;
             layoutDirty = true;   // lista vertical <-> uma secao por vez
@@ -449,6 +451,7 @@ void Options_LoadValues(void) {
     options[OPTION_SHADERS].value = gameOptions.shaders;
     options[OPTION_BOTPLAY].value = gameOptions.botplay;
     options[OPTION_HORIZONTAL_MENU].value = gameOptions.horizontalMenu;
+    options[OPTION_CHART_INFO].value = gameOptions.chartInfo;
 
     // Faixas de assets/music/menu, com Auto no fim. A aba comeca na faixa salva.
     const int trackCount = MenuMusic_Count();

@@ -6,10 +6,14 @@
 #ifndef PLAYSTATE_TEXT_H
 #define PLAYSTATE_TEXT_H
 
+#include "raylib.h"
+
 
 /* Carrega a fonte e prepara o titulo (nome da pasta de songDir). Uma vez por cena. */
 void PlayStateText_Init(const char* songDir);
 void PlayStateText_Unload(void);
+/* Fonte do HUD (vcr), carregada no Init e mantida entre as musicas. */
+const Font* PlayStateText_Font(void);
 
 /* Em todo Create: forca o texto a ser refeito. */
 void PlayStateText_Reset(void);

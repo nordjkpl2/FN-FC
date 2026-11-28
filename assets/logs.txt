@@ -328,3 +328,7 @@ LOAD [disregard] init: 21.0 ms, chart: 13.8 ms, sounds: 74.0 ms, characters: 589
 LOAD [disregard] init: 19.2 ms, chart: 14.8 ms, sounds: 67.5 ms, characters: 604.9 ms, stage: 2.4 ms, song audio: 3.4 ms, notes: 0.1 ms, ui: 8.7 ms, warmup: 0.5 ms, (textures on main thread: 640.0 ms) total: 721.5 ms
 [WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
 LOAD [end-of-the-world] init: 26.8 ms, chart: 56.8 ms, sounds: 122.0 ms, characters: 32.7 ms, stage: 22.4 ms, song audio: 2.1 ms, notes: 0.6 ms, ui: 8.4 ms, warmup: 0.2 ms, (textures on main thread: 86.4 ms) total: 271.9 ms
+[WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+LOAD [end-of-the-world] init: 1.1 ms, chart: 35.0 ms, sounds: 83.6 ms, characters: 26.0 ms, stage: 23.2 ms, song audio: 2.4 ms, notes: 0.5 ms, ui: 8.1 ms, warmup: 0.2 ms, (textures on main thread: 50.5 ms) total: 180.3 ms
+LOAD [moribund-3] init: 0.0 ms, chart: 151.2 ms, sounds: 88.9 ms, characters: 471.7 ms, stage: 22.0 ms, song audio: 2.3 ms, notes: 0.9 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 469.5 ms) total: 737.1 ms
+LOAD [moribund-3] init: 1.6 ms, chart: 127.0 ms, sounds: 66.7 ms, characters: 404.9 ms, stage: 18.5 ms, song audio: 1.8 ms, notes: 1.8 ms, ui: 8.4 ms, warmup: 0.2 ms, (textures on main thread: 416.4 ms) total: 631.1 ms

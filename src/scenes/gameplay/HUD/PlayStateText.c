@@ -353,6 +353,8 @@ void PlayStateText_Init(const char* songDir) {
     hBotplay.offY = (float)eBot->offsetY;
 }
 
+const Font* PlayStateText_Font(void) { return &vcrFont; }
+
 void PlayStateText_Unload(void) {
     // Mantida: reaproveitada pela proxima musica; o SO libera ao fechar o jogo.
 }

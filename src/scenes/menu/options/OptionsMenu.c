@@ -552,6 +552,7 @@ static const char* CurrentHint(void) {
     if (currentOption == OPTION_STRUM_BG) return "background in notereceptor";
     if (currentOption == OPTION_GAMEPLAY_EXTRA) return "ENTER: co-op and play as";
     if (currentOption == OPTION_WARNS) return "ENTER: loading warnings (dev info)";
+    if (currentOption == OPTION_CHART_INFO) return "middle of screen: notes and notes per second, now (max)";
     if (currentOption == OPTION_RESET_CONFIG)
         return resetArmed ? "ENTER again to confirm: resets every option" : "ENTER: reset all options to default";
     return NULL;

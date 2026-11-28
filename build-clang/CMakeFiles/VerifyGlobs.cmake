@@ -176,6 +176,7 @@ set(OLD_GLOB
   "D:/dev/funkin c/src/scenes/api/EndStartLoader.c"
   "D:/dev/funkin c/src/scenes/api/FontLoader.c"
   "D:/dev/funkin c/src/scenes/api/NoteSkinCache.c"
+  "D:/dev/funkin c/src/scenes/gameplay/HUD/PlayStateChartInfo.c"
   "D:/dev/funkin c/src/scenes/gameplay/HUD/PlayStateHealth.c"
   "D:/dev/funkin c/src/scenes/gameplay/HUD/PlayStateRatingPopups.c"
   "D:/dev/funkin c/src/scenes/gameplay/HUD/PlayStateText.c"
