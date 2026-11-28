@@ -22,6 +22,7 @@
 #include "rendering/shaders/ShaderFx.h"
 #include "scenes/gameplay/characters/PlayStateAnimations.h"
 #include "scenes/gameplay/characters/PlayStateBeat.h"
+#include "scenes/gameplay/characters/PlayStateExtraChars.h"
 #include "scenes/gameplay/visual/PlayStateCamera.h"
 #include "scenes/api/FontLoader.h"
 
@@ -29,6 +30,7 @@
 #include "scenes/gameplay/events/PlayStateParallax.h"
 #include "scenes/gameplay/events/PlayStateCameraMove.h"
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
+#include "scenes/gameplay/HUD/PlayStateText.h"
 #include "scenes/gameplay/notes/PlayStateStrums.h"
 #define SCREEN_H 720.0f
 #define HEALTH_BAR_NAME "Health Bar"
@@ -122,6 +124,10 @@ const PlayStateEventType playStateEventTypes[] = {
     PSYCH_EV("Arrow flip", "moves the strums to the opposite side and reverses scroll (1 = flip, empty = back; seconds)",
              "1 / empty:", "seconds:", "1", "0.1"),
     PSYCH_EV("Flash Camera But Black", "black flash under the HUD that fades (seconds)", "seconds:", NULL, "1", NULL),
+    PSYCH_EV("ChangeSecondaryCharacter", "extra character of the song scripts (ItsCapp): hides the first, shows the second",
+             "hide:", "show:", "character tag", "character tag"),
+    PSYCH_EV("lyrics", "lyrics text on the HUD (text, empty = hides; hex color, empty = keeps the last one)",
+             "text:", "color:", "hey", "FF0000"),
 };
 const int playStateEventTypeCount = (int)(sizeof(playStateEventTypes) / sizeof(playStateEventTypes[0]));
 
@@ -215,6 +221,7 @@ static char blackScreen;   /* Black screen */
 static Tween blackFlash;   /* Flash Camera But Black: alpha */
 static float curBlackFlash;
 static Tween flipTween;    /* Arrow flip: 0 = normal, 1 = lado oposto */
+static Color lyricsColor;  /* lyrics: cor atual (v2 vazio mantem) */
 static Texture2D vigTex[VIG_COUNT];
 static char vigOk[VIG_COUNT];
 static Tween vigTween[VIG_COUNT];
@@ -554,6 +561,16 @@ static char FireCustom(const PsEvent* e) {
         TweenStart(&blackFlash, e->timeMs, e->has1 ? e->v1 * 1000.0 : 0.0, 1.0f, 0.0f);
         return 1;
     }
+    if (strcmp(n, "ChangeSecondaryCharacter") == 0) {   /* .lua: alpha 0 no v1, alpha 1 no v2 */
+        PlayStateExtraChars_SetAlpha(e->str1, 0.0f);
+        PlayStateExtraChars_SetAlpha(e->str2, 1.0f);
+        return 1;
+    }
+    if (strcmp(n, "lyrics") == 0) {   /* lyrics.lua: setTextString + setTextColor se v2 nao for vazio */
+        if (e->str2[0] != 0) lyricsColor = ParseHexColor(e->str2);
+        PlayStateText_SetLyrics(e->str1, (unsigned int)ColorToInt(lyricsColor));
+        return 1;
+    }
     return 0;
 }
 
@@ -868,6 +885,29 @@ static void WarnUnsupported(void) {
     }
 }
 
+int PlayStateEvents_LuaBackSprites(void) {
+    for (int i = 0; i < evCount; i++)
+        if (strcmp(evs[i].name, "Cinematics") == 0) return 2;   /* Cinematics.lua: UpperBar + LowerBar */
+    return 0;
+}
+
+void PlayStateEvents_WarnMissingExtraChars(void) {
+    const char* warned[8];
+    int nw = 0;
+    for (int i = 0; i < evCount && nw < 8; i++) {
+        if (strcmp(evs[i].name, "ChangeSecondaryCharacter") != 0) continue;
+        for (int k = 0; k < 2 && nw < 8; k++) {
+            const char* tag = k == 0 ? evs[i].str1 : evs[i].str2;
+            if (tag[0] == 0 || strcmp(tag, "empty") == 0 || PlayStateExtraChars_Has(tag)) continue;
+            char seen = 0;
+            for (int w = 0; w < nw && !seen; w++) seen = strcmp(warned[w], tag) == 0;
+            if (seen) continue;
+            warned[nw++] = tag;
+            Log_WarnF("ChangeSecondaryCharacter: personagem extra nao achado nos .lua da musica: %s", tag);
+        }
+    }
+}
+
 /* user = quantos vieram do events.json (ou NULL): evento do chart igual a um deles e pulado
  * (o editor grava os do chart no events.json e o chart original pode continuar com eles). */
 static char IsDuplicate(const PsEvent* e, int fileCount) {
@@ -978,6 +1018,8 @@ void PlayStateEvents_Reset(void) {
     curBlackFlash = 0.0f;
     flipTween.on = 0;
     PlayStateStrums_SetFlip(0.0f, 0);
+    lyricsColor = WHITE;
+    PlayStateText_SetLyrics("", (unsigned int)ColorToInt(WHITE));
     for (int v = 0; v < VIG_COUNT; v++) {
         vigTween[v].on = 0;
         vigAlpha[v] = 0.0f;
@@ -991,6 +1033,7 @@ void PlayStateEvents_Reset(void) {
     PlayStateCameraMove_Reset();
     PlayStateCamera_ResetEvents();   /* foco, tremor, zoom, velocidade e pulso da camera */
     PlayStateAnimations_ResetEvents();
+    PlayStateExtraChars_Reset();
 }
 
 /* Valores que dependem do tempo (fades, barras, scroll, zoom, flash). */

@@ -26,6 +26,9 @@ void PlayStateText_Bump(void);
 /* Blit dos textos do HUD (tempo, titulo, score/misses). Dentro da camera do HUD. */
 void PlayStateText_Draw(char showScore, char scorePosition);
 
+/* Evento lyrics: texto no HUD (vazio esconde); rgba = 0xRRGGBBAA. Rasteriza no proximo Refresh. */
+void PlayStateText_SetLyrics(const char* text, unsigned int rgba);
+
 /* Marca d'agua fixa; desenhar por ultimo. */
 void PlayStateText_DrawBotplayMark(void);
 

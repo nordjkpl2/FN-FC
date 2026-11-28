@@ -10,6 +10,7 @@
 #include "logic/animations/AnimSetBinary.h"
 #include "core/Log.h"
 
+#include <stdio.h>
 #include <string.h>
 
 /* ------------------------------------------------------------------------- */
@@ -49,6 +50,31 @@ int AnimationSet_FindAnimation(const RayAnimationHandler *restrict animations,
             return i;
     }
 
+    return -1;
+}
+
+/* Nome igual, depois o primeiro que comeca com prefix (o atlas guarda o nome sem os digitos
+ * do frame e cortado em 31 letras). Prefixo com digitos no fim ('idle0') tenta de novo sem eles. */
+int AnimationSet_FindPrefix(const RayAnimationHandler *restrict animations, const char *prefix)
+{
+    if (!animations || !animations->animations || !prefix) return -1;
+    char trimmed[64];
+    snprintf(trimmed, sizeof(trimmed), "%s", prefix);
+    const size_t maxName = sizeof(animations->animations[0].name) - 1;
+    for (int pass = 0; pass < 2; pass++) {
+        const int exact = AnimationSet_FindAnimation(animations, trimmed);
+        if (exact >= 0) return exact;
+        const size_t length = strlen(trimmed);
+        for (int i = 0; i < animations->animationCount; i++) {
+            const char *name = animations->animations[i].name;
+            if (strncmp(name, trimmed, length) == 0) return i;
+            if (length >= maxName && strncmp(name, trimmed, maxName) == 0) return i;
+        }
+        size_t end = length;
+        while (end > 0 && trimmed[end - 1] >= '0' && trimmed[end - 1] <= '9') end--;
+        if (end == length || end == 0) break;
+        trimmed[end] = 0;
+    }
     return -1;
 }
 

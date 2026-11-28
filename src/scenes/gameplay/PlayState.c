@@ -31,6 +31,7 @@
 #include "scenes/gameplay/visual/PlayStateNoteSplash.h"
 #include "logic/notes/NoteTypes.h"
 #include "scenes/gameplay/events/PlayStateEventsInGameplay.h"
+#include "scenes/gameplay/characters/PlayStateExtraChars.h"
 #include "core/Log.h"
 #include "core/ModPath.h"
 #include "data/dialogue/Dialogue.h"
@@ -362,6 +363,9 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
 
     PlayStateStage_Load(&stage, song.stage, songDir,
                         PlayStateAnimations_Gf(), PlayStateAnimations_Dad(), PlayStateAnimations_Bf());
+    PlayStateExtraChars_Load(songDir, PlayStateStage_BackCount(&stage), PlayStateStage_FrontCount(&stage),
+                             PlayStateEvents_LuaBackSprites());   // scripts da musica (modelo ItsCapp)
+    PlayStateEvents_WarnMissingExtraChars();
     ImagePrefetch_Clear();      // descarta o que ninguem usou
     if (stage.hideGirlfriend)
         PlayStateAnimations_HideGirlfriend();
@@ -609,6 +613,7 @@ static void DrawWorld(float dt) {
 
     PlayStateCamera_BeginGame();
 
+    PlayStateExtraChars_Draw(EXTRA_SLOT_BEHIND_STAGE, NULL);
     PlayStateStage_DrawBack(&stage, paused);
 
     if (!paused) {
@@ -626,6 +631,7 @@ static void DrawWorld(float dt) {
     PlayStateAnimations_Draw();
 
     PlayStateStage_DrawFront(&stage, paused);
+    PlayStateExtraChars_Draw(EXTRA_SLOT_FRONT, NULL);
 
     Render_StopCamera();
 }
@@ -818,6 +824,7 @@ static void PlayState_Destroy([[maybe_unused]] RayScene* scene) {
     Song_Free(&song);
 
     PlayStateAnimations_Unload();
+    PlayStateExtraChars_Unload();
 
     PlayStateStage_Unload(&stage);
     PlayStateText_Unload();

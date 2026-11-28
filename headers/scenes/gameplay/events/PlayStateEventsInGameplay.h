@@ -58,6 +58,12 @@ void PlayStateEvents_Load(const char* songDir, const char* diff);
 /* fn(alvo 0/1/2, nome) para cada Change Character carregado (pre-carga dos personagens). */
 void PlayStateEvents_ForEachCharChange(void (*fn)(int target, const char* name));
 
+/* Sprites que os custom_events da musica poem atras dos personagens no onCreate (Cinematics: 2).
+ * A ordem do setObjectOrder dos personagens extras conta com eles. */
+int PlayStateEvents_LuaBackSprites(void);
+/* Aviso para cada tag do ChangeSecondaryCharacter sem personagem extra carregado (chamar depois do Load deles). */
+void PlayStateEvents_WarnMissingExtraChars(void);
+
 /* Libera os eventos carregados, texturas e sons. */
 void PlayStateEvents_Unload(void);
 

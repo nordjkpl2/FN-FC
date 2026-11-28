@@ -15,6 +15,7 @@
 
 #define PF_CACHE_MAX 64
 #define PF_CACHE_CAP_BYTES ((size_t)25 * 1024 * 1024) // freeplay uses this load icons too
+// LRU 25mb
 
 enum { PF_FREE = 0, PF_RUNNING = 1, PF_READY = 2, PF_FAILED = 3 };
 

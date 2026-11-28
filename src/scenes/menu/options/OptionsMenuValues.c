@@ -39,6 +39,7 @@ Option options[OPTION_COUNT] = {
     [OPTION_FPS] = {.text = "Framerate", .type = OPTION_VALUE_INT, .min = 60, .max = 2000, .step = 10, .altStep = 100},
     [OPTION_UNCAPPED_FPS] = {.text = "Uncapped FPS", .type = OPTION_VALUE_BOOL},
     [OPTION_SHOW_FPS] = {.text = "Show FPS", .type = OPTION_VALUE_BOOL},
+    [OPTION_SHOW_MEMORY] = {.text = "Show Memory Monitor", .type = OPTION_VALUE_BOOL},
     [OPTION_VSYNC] = {.text = "V-SYNC", .type = OPTION_VALUE_BOOL},
     [OPTION_THREADS] = {.text = "Threads", .type = OPTION_VALUE_LIST, .options = thread_names, .step = 1, .max = 1, .min = 0},
     [OPTION_HEADER_RENDER] = {.text = "[Render]", .type = OPTION_VALUE_HEADER},
@@ -207,6 +208,7 @@ void ApplyBoolValue(void) {
             options[OPTION_SHOW_FPS].dirty = true;
             break;
         case OPTION_SHOW_FPS:      gameOptions.showFps = on; break;
+        case OPTION_SHOW_MEMORY:   gameOptions.showMemory = on; break;
         case OPTION_SHADERS:
             gameOptions.shaders = on;
             if (!on) ShaderFx_Reset(); // desliga o efeito que ja esta na tela
@@ -410,6 +412,7 @@ void Options_LoadValues(void) {
 
     options[OPTION_UNCAPPED_FPS].value = targetFps == 0;
     options[OPTION_SHOW_FPS].value = gameOptions.showFps;
+    options[OPTION_SHOW_MEMORY].value = gameOptions.showMemory;
     options[OPTION_SHOW_SCORE].value = gameOptions.showScore;
     options[OPTION_SCORE_POSITION].value = gameOptions.scorePosition;
     options[OPTION_SCORE_POSITION].active = gameOptions.showScore;

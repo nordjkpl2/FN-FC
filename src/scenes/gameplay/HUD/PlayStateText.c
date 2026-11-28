@@ -30,6 +30,9 @@
 // Contorno (px do canvas): Psych usa 1.25 no score e 2 no tempo.
 #define OUTLINE_SCORE 0.75f   // mais fino que o do tempo (~1-2 px a menos na tela)
 #define OUTLINE_TIME 1.0f
+#define LYRICS_FONT 28.0f
+#define LYRICS_CENTER_X 625.0f   // caixa de 1250 px a partir de x 0
+#define LYRICS_Y 480.0f
 
 // Modo Cengine/Left: linhas empilhadas no canto de baixo (direito ou esquerdo).
 #define TEXT_RIGHT_X 1270.0f
@@ -82,7 +85,7 @@ typedef struct {
     float offX, offY;            // deslocamento do HUD Editor (px inteiros: nao muda a fase do subpixel)
 } HudText;
 
-static HudText hTime, hTitle, hScore, hMisses, hAccuracy, hPsych, hBotplay, hMark;
+static HudText hTime, hTitle, hScore, hMisses, hAccuracy, hPsych, hBotplay, hMark, hLyrics;
 
 // Estado "ultimo valor desenhado": evita formatar texto a cada frame.
 static int lastPsychScore = -1;
@@ -335,6 +338,11 @@ void PlayStateText_Init(const char* songDir) {
     HudText_SetAnchor(&hMark, MARK_RIGHTUP_X, MARK_RIGHTUP_Y);
     HudText_SetText(&hMark, ENGINE_VERSION_TEXT);
 
+    // lyrics.lua (D&B): makeLuaText(x 0, y 480, largura 1250) centrado, vcr 28, contorno preto.
+    HudText_StyleOutline(&hLyrics, LYRICS_FONT, WHITE, BLACK, OUTLINE_TIME, HUD_ALIGN_CENTER);
+    HudText_SetAnchor(&hLyrics, LYRICS_CENTER_X, LYRICS_Y);
+    HudText_SetText(&hLyrics, "");
+
     hTime.offX = (float)eTime->offsetX;
     hTime.offY = (float)eTime->offsetY;
     hScore.offX = hMisses.offX = hAccuracy.offX = hPsych.offX = (float)eScore->offsetX;
@@ -508,6 +516,7 @@ void PlayStateText_Refresh(int score, int misses, int accuracy, float songTime, 
     if (gameOptions.showAccuracy) HudText_Flush(&hAccuracy);
     HudText_Flush(&hPsych);
     HudText_Flush(&hBotplay);
+    HudText_Flush(&hLyrics);
 
     if (gameOptions.engineMark) HudText_Flush(&hMark);
 }
@@ -538,8 +547,18 @@ void PlayStateText_Draw(char showScore, char scorePosition) {
         HudText_Blit(&hMisses);
         if (gameOptions.showAccuracy) HudText_Blit(&hAccuracy);
     }
+    if (hLyrics.text[0] != 0) HudText_Blit(&hLyrics);   // vazio: o ultimo raster continua na rt
 
     EndBlendMode();
+}
+
+void PlayStateText_SetLyrics(const char* text, unsigned int rgba) {
+    const Color c = GetColor(rgba);
+    if (c.r != hLyrics.color.r || c.g != hLyrics.color.g || c.b != hLyrics.color.b || c.a != hLyrics.color.a) {
+        hLyrics.color = c;
+        hLyrics.dirty = 1;
+    }
+    HudText_SetText(&hLyrics, text);
 }
 
 void PlayStateText_DrawBotplayMark(void) {

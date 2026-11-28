@@ -12,6 +12,7 @@
 #include "scenes/gameplay/flow/PlayStateIntro.h"
 #include "scenes/gameplay/stage/PlayStateStage.h"
 #include "scenes/gameplay/events/PlayStateEventsInGameplay.h"
+#include "scenes/gameplay/characters/PlayStateExtraChars.h"
 #include "logic/beatmanager/BeatManager.h"
 #include "GameData.h"
 
@@ -67,6 +68,7 @@ static void BeatHit(void) {
     const int beat = songBeat.beat;
     PlayStateAnimations_GfBeat(beat);   /* Set GF Speed e animacao especial ficam la */
     PlayStateStage_Trigger(STAGE_TRIGGER_BEAT, beat, songBeat.step, currentSection, 0); /* onBeatHit do .lua */
+    PlayStateExtraChars_Beat(beat);
 
     if (gameOptions.bopIcons)
         PlayStateHealth_Bop();

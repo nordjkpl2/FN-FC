@@ -98,6 +98,7 @@ static const SaveField saveFields[] = {
     SAVE_FIELD(37, timeText,           TIME_TEXT_DEFAULT,    TIME_TEXT_DEFAULT,  TIME_TEXT_ELAPSED),
     SAVE_FIELD(38, engineMark,         0,                    0,                  1),
     SAVE_FIELD(39, engineMarkPos,      ENGINE_MARK_POS_DEFAULT, ENGINE_MARK_POS_DEFAULT, ENGINE_MARK_POS_RIGHTUP),
+    SAVE_FIELD(40, showMemory,         0,                    0,                  1),
 };
 #define SAVE_FIELD_COUNT (sizeof(saveFields) / sizeof(saveFields[0]))
 

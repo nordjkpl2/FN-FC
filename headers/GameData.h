@@ -14,6 +14,7 @@ typedef struct GameOptions {
     char menuMusic[MENU_MUSIC_NAME_MAX]; /* faixa de menu escolhida (nome sem extensao); vazio = padrao */
     char showScore, bopIcons, vsync, fillScreen;
     char botplay, ghost, scroll, hitSound, showFps;
+    char showMemory;    /* Memory Monitor embaixo do FPS: RAM do processo atual / pico (padrao: off) */
     char scorePosition; /* SCORE_POS_*: onde score/misses aparecem */
     char showAccuracy;  /* mostra a precisao (%) junto do score (padrao: off) */
     char timePosition;  /* TIME_POS_*: onde o tempo da musica aparece (padrao: default) */

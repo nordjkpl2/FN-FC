@@ -62,5 +62,8 @@ void PlayStateStage_DrawBack(PlayStateStage* stage, char paused);
 void PlayStateStage_DrawFront(PlayStateStage* stage, char paused);
 
 void PlayStateStage_Unload(PlayStateStage* stage);
+/* Quantos sprites desenha atras / na frente dos personagens (ordem do setObjectOrder dos scripts). */
+int PlayStateStage_BackCount(const PlayStateStage* stage);
+int PlayStateStage_FrontCount(const PlayStateStage* stage);
 
 #endif /* PLAYSTATE_STAGE_H */

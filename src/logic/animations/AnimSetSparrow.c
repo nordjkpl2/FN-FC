@@ -292,17 +292,28 @@ bool Atlas_LoadSparrowXML(const char *path, Texture2D image, RayAnimationHandler
         return false;
     }
 
-    /* Confere se os retângulos do atlas cabem na textura que foi fornecida. */
-    for (size_t i = 0; i < parser.count; ++i) {
-        const Frame *frame = &parser.frames[i].frame;
-        if (frame->x < 0 || frame->y < 0 ||
-            (int64_t)frame->x + frame->w > image.width ||
-            (int64_t)frame->y + frame->h > image.height) {
-            free(parser.frames);
-            fprintf(stderr, "[AnimationSets] SubTexture outside texture bounds in %s\n", path);
-            return false;
-        }
+    /* Retangulo fora da textura: corta na borda, como o checkFrame do Flixel (mods tem atlas
+     * com frames passando alguns px; a Psych mostra). Sem area = frame vazio. */
+    size_t clamped = 0;
+    for (size_t i = 0; i < parser.count && image.width > 0 && image.height > 0; ++i) {
+        Frame *frame = &parser.frames[i].frame;
+        if (frame->x >= 0 && frame->y >= 0 &&
+            (int64_t)frame->x + frame->w <= image.width && (int64_t)frame->y + frame->h <= image.height)
+            continue;
+        const int64_t x = frame->x < 0 ? 0 : (frame->x > image.width ? image.width : frame->x);
+        const int64_t y = frame->y < 0 ? 0 : (frame->y > image.height ? image.height : frame->y);
+        int64_t r = (int64_t)frame->x + frame->w, b = (int64_t)frame->y + frame->h;
+        r = r < x ? x : (r > image.width ? image.width : r);
+        b = b < y ? y : (b > image.height ? image.height : b);
+        frame->x = (int)x;
+        frame->y = (int)y;
+        frame->w = (int)(r - x);
+        frame->h = (int)(b - y);
+        if (frame->w == 0 || frame->h == 0) frame->w = frame->h = 0;
+        ++clamped;
     }
+    if (clamped > 0)
+        fprintf(stderr, "[AnimationSets] %zu SubTexture(s) clamped to texture bounds in %s\n", clamped, path);
 
     qsort(parser.frames, parser.count, sizeof(*parser.frames), AtlasFrame_Compare);
 

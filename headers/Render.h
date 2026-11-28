@@ -89,6 +89,8 @@ double Render_TextureTime(void); // segundos acumulados carregando texturas na t
 // --- AnimationSet ---
 RayAnimationHandler AnimationSet_LoadAnimations(const char* animset, Texture2D image);
 int AnimationSet_FindAnimation(const RayAnimationHandler* restrict animations, const char* animationName);
+// Psych addAnimationByPrefix: nome igual, depois o primeiro que comeca com o prefixo. -1 = nenhum.
+int AnimationSet_FindPrefix(const RayAnimationHandler* restrict animations, const char* prefix);
 void AnimationSet_FreeAll(RayAnimationHandler* animations);
 
 static inline void AnimationSet_SetAnimationOffset(RayAnimationHandler* restrict animations, int idx, Vector2 offset) {

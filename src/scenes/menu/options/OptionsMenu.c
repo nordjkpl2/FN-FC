@@ -543,6 +543,7 @@ static const char* CurrentHint(void) {
     if (currentOption == OPTION_THREADS && (int)options[OPTION_THREADS].value == 1) return "ENTER: set thread count";
     if (currentOption == OPTION_VSYNC) return "same fps as your monitor hz";
     if (currentOption == OPTION_UNCAPPED_FPS) return "no limiter use limiter less use of video card";
+    if (currentOption == OPTION_SHOW_MEMORY) return "process RAM: now / peak";
     if (currentOption == OPTION_SHADERS) return "TV, glitch and other screen effects from charts";
     if (currentOption == OPTION_STREAM_JSON) return "less RAM, more CPU: only useful for very large note charts";
     if (currentOption == OPTION_HITSOUND) return "a sound when hit a note";

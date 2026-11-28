@@ -180,21 +180,6 @@ char PlayStateStage_HidesGirlfriend(const char* name, const char* songDir) {
     return Stage_LoadJson(jsonPath, &meta) && meta.hideGirlfriend;
 }
 
-// Psych addAnimationByPrefix: nome igual, depois nome que comeca com o prefixo
-// (o atlas junta os frames pelo nome sem os digitos e corta em 31 letras).
-static int FindAtlasPrefix(const RayAnimationHandler* atlas, const char* prefix) {
-    const int exact = AnimationSet_FindAnimation(atlas, prefix);
-    if (exact >= 0) return exact;
-    const size_t length = strlen(prefix);
-    const size_t maxName = sizeof(atlas->animations[0].name) - 1;
-    for (int i = 0; i < atlas->animationCount; i++) {
-        const char* name = atlas->animations[i].name;
-        if (strncmp(name, prefix, length) == 0) return i;
-        if (length >= maxName && strncmp(name, prefix, maxName) == 0) return i;
-    }
-    return -1;
-}
-
 // Frames de "0,1,2" (addAnimationByIndices); vazio = todos. dst NULL so conta.
 static int PickFrames(const char* indices, const RayAnimation* src, Frame* dst) {
     if (indices[0] == '\0') {
@@ -220,7 +205,7 @@ static char BuildLuaAnimations(RayAnimationHandler* set, int sprite, const char*
     for (int i = 0; i < script.animCount; i++) {
         const StageAnimDef* def = script.anims + i;
         if (def->sprite != sprite) continue;
-        const int src = FindAtlasPrefix(set, def->prefix);
+        const int src = AnimationSet_FindPrefix(set, def->prefix);
         if (src < 0) {
             Log_WarnF("Stage: '%s' sem animacao '%s' no .xml", image, def->prefix);
             continue;
@@ -243,7 +228,7 @@ static char BuildLuaAnimations(RayAnimationHandler* set, int sprite, const char*
     for (int i = 0; i < script.animCount; i++) {
         const StageAnimDef* def = script.anims + i;
         if (def->sprite != sprite) continue;
-        const int src = FindAtlasPrefix(set, def->prefix);
+        const int src = AnimationSet_FindPrefix(set, def->prefix);
         if (src < 0) continue;
         const int frames = PickFrames(def->indices, set->animations + src, cursor);
         if (frames <= 0) continue;
@@ -567,6 +552,16 @@ void PlayStateStage_DrawFront(PlayStateStage* stage, char paused)
     }
     for (int i = stage->backgroundObjects; i < stage->objectCount; i++)
         Render_DrawGraphicObject(stage->objects + i);
+}
+
+int PlayStateStage_BackCount(const PlayStateStage* stage)
+{
+    return stage->items != NULL ? stage->itemBack : stage->backgroundObjects;
+}
+
+int PlayStateStage_FrontCount(const PlayStateStage* stage)
+{
+    return stage->items != NULL ? stage->itemCount - stage->itemBack : stage->objectCount - stage->backgroundObjects;
 }
 
 void PlayStateStage_Unload(PlayStateStage* stage)

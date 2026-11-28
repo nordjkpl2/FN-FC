@@ -326,3 +326,5 @@ LOAD [disregard] init: 21.0 ms, chart: 13.8 ms, sounds: 74.0 ms, characters: 589
 [WARN] evento desconhecido ignorado: lyrics
 [WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
 LOAD [disregard] init: 19.2 ms, chart: 14.8 ms, sounds: 67.5 ms, characters: 604.9 ms, stage: 2.4 ms, song audio: 3.4 ms, notes: 0.1 ms, ui: 8.7 ms, warmup: 0.5 ms, (textures on main thread: 640.0 ms) total: 721.5 ms
+[WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+LOAD [end-of-the-world] init: 26.8 ms, chart: 56.8 ms, sounds: 122.0 ms, characters: 32.7 ms, stage: 22.4 ms, song audio: 2.1 ms, notes: 0.6 ms, ui: 8.4 ms, warmup: 0.2 ms, (textures on main thread: 86.4 ms) total: 271.9 ms

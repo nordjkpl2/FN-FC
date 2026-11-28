@@ -14,6 +14,7 @@
 #include "rendering/Display.h"
 #include "rendering/shaders/ShaderFx.h"
 #include "rendering/cpu/ImagePrefetch.h"
+#include "core/MemStat.h"
 #if defined(FNF_DEBUG_STATS)
 #include "rlgl.h"
 #endif
@@ -21,6 +22,7 @@
 #include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
+#include <string.h>
 
 #define RAYGAME_CANVAS_WIDTH  1280
 #define RAYGAME_CANVAS_HEIGHT 720
@@ -144,8 +146,80 @@ static inline bool RayGame_HadInput(void)
 static RenderTexture2D fpsLabel = {0};
 static bool fpsLabelReady = false;
 
+/* Memory Monitor (embaixo do FPS): "Memory: atual / pico" com sombra suave, em textura.
+   Le a RAM a cada MEM_REFRESH_S e so redesenha a textura quando o texto muda. */
+#define MEM_LABEL_W    360
+#define MEM_LABEL_H    22
+#define MEM_LABEL_SIZE 16
+#define MEM_REFRESH_S  0.5
+static RenderTexture2D memLabel = {0};
+static bool memLabelReady = false;
+
+static void RayGame_FormatBytes(char *out, size_t size, size_t bytes)
+{
+    const double mb = (double)bytes / (1024.0 * 1024.0);
+    if (mb >= 1024.0) (void)snprintf(out, size, "%.2f GB", mb / 1024.0);
+    else              (void)snprintf(out, size, "%.1f MB", mb);
+}
+
+static void RayGame_UpdateMemLabel(void)
+{
+    static double next = 0.0;
+    static char shown[40] = "";
+    const double now = GetTime();
+
+    if (memLabelReady && now < next) return;
+    next = now + MEM_REFRESH_S;
+
+    if (!memLabelReady)
+    {
+        memLabel = LoadRenderTexture(MEM_LABEL_W, MEM_LABEL_H);
+        memLabelReady = (memLabel.id != 0);
+        if (!memLabelReady) return;
+        shown[0] = '\0';
+    }
+
+    char cur[16] = "?", peak[16] = "?";
+    size_t curBytes = 0, peakBytes = 0;
+    if (MemStat_Read(&curBytes, &peakBytes))
+    {
+        RayGame_FormatBytes(cur, sizeof(cur), curBytes);
+        RayGame_FormatBytes(peak, sizeof(peak), peakBytes);
+    }
+
+    char key[40];
+    (void)snprintf(key, sizeof(key), "%s|%s", cur, peak);
+    if (strcmp(key, shown) == 0) return;
+    memcpy(shown, key, sizeof(shown));
+
+    /* Rotulo cinza-azulado, valor atual branco, pico mais apagado. */
+    const char *parts[4] = {"Memory: ", cur, " / ", peak};
+    const Color tint[4] = {{190, 200, 225, 255}, WHITE, {130, 135, 150, 255}, {170, 175, 190, 255}};
+    const int spacing = MEM_LABEL_SIZE / 10;   /* mesmo espacamento do DrawText */
+    const struct { int dx, dy; unsigned char a; } shadow[2] = {{2, 2, 110}, {1, 1, 190}};
+
+    BeginTextureMode(memLabel);
+    ClearBackground((Color){0, 0, 0, 0});
+    for (int pass = 0; pass < 3; pass++)   /* 2 camadas de sombra + texto */
+    {
+        int x = 0;
+        for (int i = 0; i < 4; i++)
+        {
+            if (pass < 2)
+                DrawText(parts[i], x + shadow[pass].dx, shadow[pass].dy, MEM_LABEL_SIZE, (Color){0, 0, 0, shadow[pass].a});
+            else
+                DrawText(parts[i], x, 0, MEM_LABEL_SIZE, tint[i]);
+            x += MeasureText(parts[i], MEM_LABEL_SIZE) + spacing;
+        }
+    }
+    EndTextureMode();
+}
+
 static inline void RayGame_DrawOverlay(void)
 {
+    /* Com FPS e Memory juntos, o resto do overlay desce uma linha. */
+    const int memShift = (gameOptions.showMemory && gameOptions.showFps) ? 20 : 0;
+
     if (gameOptions.showFps)
     {
         /* O rotulo (texto + sombra) so e desenhado de novo na textura quando o valor de FPS muda.
@@ -181,16 +255,24 @@ static inline void RayGame_DrawOverlay(void)
                            (Vector2){10.0f, 3.0f}, WHITE);
     }
 
+    if (gameOptions.showMemory)
+    {
+        RayGame_UpdateMemLabel();
+        if (memLabelReady)
+            DrawTextureRec(memLabel.texture, (Rectangle){0.0f, 0.0f, (float)MEM_LABEL_W, -(float)MEM_LABEL_H},
+                           (Vector2){10.0f, gameOptions.showFps ? 24.0f : 3.0f}, WHITE);
+    }
+
 #if defined(FNF_DEBUG_STATS)
     if (dbg.on)
     {
         const Color dbgShadow = {0, 0, 0, 160};
         const char *dbgLine1 = TextFormat("upd %.2f  draw %.2f  end %.2f ms", dbg.upd, dbg.draw, dbg.end);
         const char *dbgLine2 = TextFormat("draw calls %u  flushes %u", dbg.calls, dbg.flushes);
-        DrawText(dbgLine1, 12, 72, 18, dbgShadow);
-        DrawText(dbgLine1, 10, 70, 18, YELLOW);
-        DrawText(dbgLine2, 12, 94, 18, dbgShadow);
-        DrawText(dbgLine2, 10, 92, 18, YELLOW);
+        DrawText(dbgLine1, 12, 72 + memShift, 18, dbgShadow);
+        DrawText(dbgLine1, 10, 70 + memShift, 18, YELLOW);
+        DrawText(dbgLine2, 12, 94 + memShift, 18, dbgShadow);
+        DrawText(dbgLine2, 10, 92 + memShift, 18, YELLOW);
 
         /* Falhas do prefetch de imagens (so as que deram errado; o motivo vai para o log). */
         const ImagePrefetchStats *pf = ImagePrefetch_Stats();
@@ -198,14 +280,14 @@ static inline void RayGame_DrawOverlay(void)
                                + pf->noSlot + pf->submitFailed + pf->decodeFailed;
         const char *dbgLine3 = TextFormat("prefetch falhas %u (orc %u, slot %u, decod %u, nPNG %u)",
                                           pfFails, pf->overBudget, pf->noSlot, pf->decodeFailed, pf->notPng);
-        DrawText(dbgLine3, 12, 116, 18, dbgShadow);
-        DrawText(dbgLine3, 10, 114, 18, pfFails > 0 ? ORANGE : YELLOW);
+        DrawText(dbgLine3, 12, 116 + memShift, 18, dbgShadow);
+        DrawText(dbgLine3, 10, 114 + memShift, 18, pfFails > 0 ? ORANGE : YELLOW);
     }
 #endif
 
     if (volOsdTimer > 0.0f)
     {
-        DrawText(volumeText, 10, 26, 20, WHITE);
+        DrawText(volumeText, 10, 26 + memShift, 20, WHITE);
 
         /* Barra de volume em rampa: so as barras do volume atual (4 a 18 px, crescendo para a direita),
            coladas embaixo do texto, uma por 10%. Sem fundo nem barras vazias. */
@@ -213,7 +295,7 @@ static inline void RayGame_DrawOverlay(void)
         for (int i = 0; i < filled; i++)
         {
             const int h = 4 + (i * 14) / 9;
-            DrawRectangle(10 + i * 12, 66 - h, 8, h, WHITE);
+            DrawRectangle(10 + i * 12, 66 + memShift - h, 8, h, WHITE);
         }
     }
 }
@@ -649,6 +731,13 @@ void RayGame_Destroy(void)
         UnloadRenderTexture(fpsLabel);
         fpsLabel = (RenderTexture2D){0};
         fpsLabelReady = false;
+    }
+
+    if (memLabelReady)
+    {
+        UnloadRenderTexture(memLabel);
+        memLabel = (RenderTexture2D){0};
+        memLabelReady = false;
     }
 
     if (stretchReady)

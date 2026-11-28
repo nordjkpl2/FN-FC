@@ -7,6 +7,7 @@
 #include "scenes/gameplay/flow/PlayStateIntro.h"
 #include "raymath.h"
 #include "scenes/gameplay/stage/PlayStateStage.h"
+#include "scenes/gameplay/characters/PlayStateExtraChars.h"
 
 #define SCREEN_W 1280.0f
 #define SCREEN_H 720.0f
@@ -69,8 +70,10 @@ void PlayStateIntro_Update(float dt, Girlfriend* gf) {
         }
 
         /* onCountdownTick(counter) do .lua: 0..3 = 3, 2, 1, go; 4 = comeco da musica. */
-        if (introHit <= 4)
+        if (introHit <= 4) {
             PlayStateStage_Trigger(STAGE_TRIGGER_COUNTDOWN, introHit - 4, (introHit - 4) * 4, 0, introHit);
+            PlayStateExtraChars_Countdown(introHit);
+        }
 
         if (gf) {
             gf->f = !gf->f;

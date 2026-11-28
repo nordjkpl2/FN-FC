@@ -8,6 +8,7 @@
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
 #include "scenes/gameplay/stage/PlayStateStage.h"
 #include "scenes/gameplay/characters/PlayStateBeat.h"
+#include "scenes/gameplay/characters/PlayStateExtraChars.h"
 #include "logic/notes/NoteTypes.h"
 #include "GameData.h"
 #include "Game.h"
@@ -594,30 +595,36 @@ static void HoldNote(int side, const Note* note) {
 
 void PlayStateAnimations_OpponentHit(const Note* note) {
     SingNote(0, note);
+    PlayStateExtraChars_NoteHit(0, note);
 }
 
 void PlayStateAnimations_OpponentHold(const Note* note) {
     HoldNote(0, note);
+    PlayStateExtraChars_NoteHold(0, note);
 }
 
 void PlayStateAnimations_BotHit(const Note* note) {
     if (gameOptions.hitSoundBotplay)
         PlayBotHitSound();
     SingNote(1, note);
+    PlayStateExtraChars_NoteHit(1, note);
 }
 
 void PlayStateAnimations_BotHold(const Note* note) {
     HoldNote(1, note);
+    PlayStateExtraChars_NoteHold(1, note);
 }
 
 void PlayStateAnimations_PlayerHit(const Note* note) {
     if (gameOptions.hitSound)
         PlayHitSound();
     SingNote(1, note);
+    PlayStateExtraChars_NoteHit(1, note);
 }
 
 void PlayStateAnimations_PlayerHold(const Note* note) {
     HoldNote(1, note);
+    PlayStateExtraChars_NoteHold(1, note);
 }
 
 void PlayStateAnimations_PlayerMiss(int lane, const Note* note) {
@@ -654,6 +661,7 @@ void PlayStateAnimations_Step(void) {
         AnimatedObject_UpdateFrame(&gf.object);
     AnimatedObject_UpdateFrame(&dad.object);
     AnimatedObject_UpdateFrame(&bf.object);
+    PlayStateExtraChars_Step();
 }
 
 /* Silhueta: cor do tint no lugar da textura, alpha da textura. */
@@ -665,16 +673,25 @@ static void DrawSilhouette(RayAnimatedObject* obj) {
 }
 
 void PlayStateAnimations_Draw(void) {
+    /* Personagens extras (scripts da musica) entre os slots: atras, depois da GF, do oponente e do BF. */
     if (silOn && silShaderOk) {
         BeginShaderMode(silShader);
+        PlayStateExtraChars_Draw(EXTRA_SLOT_BEHIND_CHARS, &silColor);
         if (!gfHidden) DrawSilhouette(&gf.object);
+        PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_GF, &silColor);
         DrawSilhouette(&dad.object);
+        PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_DAD, &silColor);
         DrawSilhouette(&bf.object);
+        PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_BF, &silColor);
         EndShaderMode();
         return;
     }
+    PlayStateExtraChars_Draw(EXTRA_SLOT_BEHIND_CHARS, NULL);
     if (!gfHidden)
         Render_DrawAnimatedObject(&gf.object);
+    PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_GF, NULL);
     Render_DrawAnimatedObject(&dad.object);
+    PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_DAD, NULL);
     Render_DrawAnimatedObject(&bf.object);
+    PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_BF, NULL);
 }
