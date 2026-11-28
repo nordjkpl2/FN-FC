@@ -55,6 +55,9 @@ void PlayStateEvents_ApplyShader(const char* name, double intensityPct, double a
  * Chamar no Create, depois de saber a pasta. */
 void PlayStateEvents_Load(const char* songDir, const char* diff);
 
+/* fn(alvo 0/1/2, nome) para cada Change Character carregado (pre-carga dos personagens). */
+void PlayStateEvents_ForEachCharChange(void (*fn)(int target, const char* name));
+
 /* Libera os eventos carregados, texturas e sons. */
 void PlayStateEvents_Unload(void);
 

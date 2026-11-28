@@ -295,6 +295,25 @@ static int PsychChangeTarget(const char* s) {
     return 1;
 }
 
+/* Change Character: alvo (0/1/2) e nome; -1 se o evento nao troca ninguem. */
+static int CharChangeOf(const PsEvent* e, const char** name) {
+    if (e->hasS1) {                     /* engine: [nome, alvo 0/1/2, v2, v3, personagem] */
+        *name = e->img;
+        return (int)e->v1;
+    }
+    *name = e->str2;                    /* Psych: [nome, bf/dad/gf, personagem] */
+    return e->str2[0] != 0 ? PsychChangeTarget(e->str1) : -1;
+}
+
+void PlayStateEvents_ForEachCharChange(void (*fn)(int target, const char* name)) {
+    for (int i = 0; i < evCount; i++) {
+        if (strcmp(evs[i].name, CHANGE_CHAR_NAME) != 0) continue;
+        const char* who;
+        const int target = CharChangeOf(&evs[i], &who);
+        if (target >= 0) fn(target, who);
+    }
+}
+
 /* "1, 0.05" -> duracao e intensidade (Screen Shake). */
 static void ParsePair(const char* s, double* a, double* b) {
     *a = 0.0;
@@ -689,10 +708,9 @@ static void Fire(const PsEvent* e) {
         return;
     }
     if (strcmp(e->name, CHANGE_CHAR_NAME) == 0) {
-        if (e->hasS1)                       /* engine: [nome, alvo 0/1/2, v2, v3, personagem] */
-            PlayStateAnimations_ChangeCharacter((int)e->v1, e->img);
-        else if (e->str2[0] != 0)           /* Psych: [nome, bf/dad/gf, personagem] */
-            PlayStateAnimations_ChangeCharacter(PsychChangeTarget(e->str1), e->str2);
+        const char* who;
+        const int target = CharChangeOf(e, &who);
+        if (target >= 0) PlayStateAnimations_ChangeCharacter(target, who);
         return;
     }
     if (strcmp(e->name, MUSIC_CREDIT_NAME) == 0) {

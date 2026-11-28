@@ -248,6 +248,7 @@ static void LoadSong(void) {
 static void PrefetchAssets(void) {
     PlayStateAnimations_Prefetch(&song, songDir, OpponentName()); // personagens primeiro (PNGs maiores)
     PlayStateStage_Prefetch(song.stage, songDir);
+    PlayStateEvents_ForEachCharChange(PlayStateAnimations_PrefetchCharacter); // alvos de Change Character
 }
 
 // Sons comuns (acerto, erro, contagem, morte) ficam carregados entre as musicas.
@@ -326,6 +327,7 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
     PlayStateAudio_SetSpeed(1.0f); // musica nova comeca em 1x (o restart mantem a Song speed)
     PlayStateHealth_SetMult(HEALTH_MULT_GAIN, 1.0f);   // idem para os multiplicadores de vida
     PlayStateHealth_SetMult(HEALTH_MULT_LOSS, 1.0f);
+    PlayStateHealth_SetMult(HEALTH_MULT_DRAIN, 1.0f);
     PlayStateChangers_Reset();                         // e Scroll Type/Speed, Instakill
     LoadMark_Begin();
     Log_WarnClear();
@@ -355,6 +357,7 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
     LoadSounds();               // roda enquanto o prefetch decodifica
     LoadMark("sounds");
     PlayStateAnimations_Load(&song, OpponentName());
+    PlayStateEvents_ForEachCharChange(PlayStateAnimations_PreloadCharacter); // troca sem disco
     LoadMark("characters");
 
     PlayStateStage_Load(&stage, song.stage, songDir,

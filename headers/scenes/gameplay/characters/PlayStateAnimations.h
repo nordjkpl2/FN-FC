@@ -45,6 +45,10 @@ Girlfriend* PlayStateAnimations_GfLoaded(void);
 /* Evento Change Character: troca o personagem do lado (target 0 = oponente, 1 = BF, 2 = GF) pelo
  * nome da pasta/xml em name. Mantem a posicao do slot. Vazio ou nome desconhecido cai no padrao. */
 void PlayStateAnimations_ChangeCharacter(int target, const char* name);
+/* Pre-carga dos alvos de Change Character (mesmo target/name do evento): Prefetch decodifica o png
+ * em fundo (antes do Load); Preload carrega no pool (depois do Load), e a troca vira so uma copia. */
+void PlayStateAnimations_PrefetchCharacter(int target, const char* name);
+void PlayStateAnimations_PreloadCharacter(int target, const char* name);
 
 /* ---- Eventos Psych. target: 0 = oponente, 1 = BF, 2 = GF. ResetEvents desfaz tudo (restart/seek). ---- */
 /* Play Animation / Hey!: toca a animacao (papel do JSON, ex.: "hey", ou nome do atlas) e segura holdSecs

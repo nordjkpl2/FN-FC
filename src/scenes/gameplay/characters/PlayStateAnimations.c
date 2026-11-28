@@ -11,8 +11,10 @@
 #include "logic/notes/NoteTypes.h"
 #include "GameData.h"
 #include "Game.h"
+#include "core/Log.h"
 #include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static Girlfriend gf;
@@ -50,6 +52,64 @@ static void SaveBaseIdles(void) {
     baseGfAnims[1] = gf.anims[1];
 }
 
+/* ------------------------------------------------------------------ */
+/* Pool de personagens: todo personagem da musica (inicial ou de Change Character) e carregado
+ * uma vez e fica aqui ate o Unload. dad/bf/gf sao copias rasas de uma entrada (textura e
+ * animacoes ficam no pool), entao trocar e copiar o struct, sem disco. */
+/* ------------------------------------------------------------------ */
+
+typedef struct {
+    char name[64];
+    int side;                       /* 0 = oponente, 1 = BF, 2 = GF */
+    union { Character c; Girlfriend g; };
+} PoolChar;
+
+static PoolChar* pool;
+static int poolCount, poolCap;
+static int active[3] = { -1, -1, -1 };     /* entrada em uso em cada lado; -1 = nenhuma (GF escondida) */
+static int startChar[3] = { -1, -1, -1 };  /* personagem do inicio da musica (Reset volta a ele) */
+static char startGfHidden;
+
+static int PoolFind(int side, const char* name) {
+    for (int i = 0; i < poolCount; i++)
+        if (pool[i].side == side && strncmp(pool[i].name, name, sizeof(pool[i].name) - 1) == 0) return i;
+    return -1;
+}
+
+/* Acha ou carrega (uma vez) o personagem do lado. */
+static int PoolGet(int side, const char* name) {
+    const int found = PoolFind(side, name);
+    if (found >= 0) return found;
+    if (poolCount == poolCap) {
+        const int cap = poolCap ? poolCap * 2 : 8;
+        PoolChar* p = realloc(pool, (size_t)cap * sizeof(*p));
+        if (p == NULL) Log_Fatal("PlayStateAnimations: sem memoria para o pool de personagens");
+        pool = p;
+        poolCap = cap;
+    }
+    PoolChar* e = &pool[poolCount];
+    snprintf(e->name, sizeof(e->name), "%s", name);
+    e->side = side;
+    if (side == 2) Girlfriend_Load(&e->g, name);
+    else Character_Load(&e->c, name, side == 0 ? CHAR_DAD : CHAR_BF);
+    return poolCount++;
+}
+
+static void PoolFree(void) {
+    for (int i = 0; i < poolCount; i++) {
+        if (pool[i].side == 2) {
+            AnimationSet_FreeAll(&pool[i].g.object.animationSet);
+        } else {
+            UnloadTexture(pool[i].c.icon);
+            AnimationSet_FreeAll(&pool[i].c.object.animationSet);
+        }
+    }
+    free(pool);
+    pool = NULL;
+    poolCount = poolCap = 0;
+    for (int s = 0; s < 3; s++) active[s] = startChar[s] = -1;
+}
+
 void PlayStateAnimations_Prefetch(const Song* song, const char* songDir, const char* opponent) {
     /* GF escondida no chart (gfVersion "empty"/"none"...) ou no stage: nao carrega nada dela. */
     gfHidden = 0;
@@ -71,6 +131,7 @@ void PlayStateAnimations_Prefetch(const Song* song, const char* songDir, const c
 }
 
 void PlayStateAnimations_Load(const Song* song, const char* opponent) {
+    PoolFree();   /* no-op depois do Unload */
     if (gfHidden) {
         /* Objeto vazio: o stage so soma posicao nele; nada e desenhado nem animado. */
         Render_DefaultAnimated(&gf.object);
@@ -78,12 +139,17 @@ void PlayStateAnimations_Load(const Song* song, const char* opponent) {
         gf.anims[0] = gf.anims[1] = 0;
         gfLoaded = 0;
     } else {
-        Girlfriend_Load(&gf, song->gfVersion);
+        active[2] = PoolGet(2, song->gfVersion);
+        gf = pool[active[2]].g;
         gfLoaded = 1;
     }
 
-    Character_Load(&dad, opponent, CHAR_DAD);
-    Character_Load(&bf, song->player1, CHAR_BF);
+    active[0] = PoolGet(0, opponent);
+    dad = pool[active[0]].c;
+    active[1] = PoolGet(1, song->player1);
+    bf = pool[active[1]].c;
+    for (int s = 0; s < 3; s++) startChar[s] = active[s];
+    startGfHidden = gfHidden;
     PlayStateDeath_LoadAnimations(&bf);
     PlayStateHealth_SetCharacterColors(&dad, &bf);
     SaveBaseIdles();
@@ -166,16 +232,11 @@ void PlayStateAnimations_Restart(void) {
 
 void PlayStateAnimations_HideGirlfriend(void) {
     gfHidden = 1;
+    startGfHidden = 1;   /* so chamado no load (stage sem GF) */
 }
 
 void PlayStateAnimations_Unload(void) {
-    UnloadTexture(dad.icon);
-    UnloadTexture(bf.icon);
-
-    AnimationSet_FreeAll(&dad.object.animationSet);
-    AnimationSet_FreeAll(&bf.object.animationSet);
-    if (gfLoaded)
-        AnimationSet_FreeAll(&gf.object.animationSet);
+    PoolFree();          /* dad/bf/gf sao copias do pool: libera cada personagem uma vez */
     gfLoaded = 0;
     if (silShaderOk) UnloadShader(silShader);
     silShaderOk = 0;
@@ -192,56 +253,98 @@ static int IsNoGfName(const char* name) {
     return 0;
 }
 
-/* Libera o que o personagem antigo usava (textura do icone e animacoes). */
-static void FreeCharacter(Character* c) {
-    UnloadTexture(c->icon);
-    AnimationSet_FreeAll(&c->object.animationSet);
+/* Devolve ao pool o estado do lado antes de trocar (stage pode ter mexido nele), sem o idle de evento. */
+static void PoolStore(int side) {
+    const int a = active[side];
+    if (a < 0) return;
+    if (side == 2) {
+        pool[a].g = gf;
+        pool[a].g.anims[0] = baseGfAnims[0];
+        pool[a].g.anims[1] = baseGfAnims[1];
+    } else {
+        pool[a].c = side == 0 ? dad : bf;
+        pool[a].c.animations.idle = baseIdle[side];
+    }
 }
 
-/* Troca um personagem (oponente/BF) mantendo a posicao que o stage deu ao slot. */
-static void SwapSide(Character* c, const char* name, CharRole role) {
+/* Troca oponente/BF pela entrada idx do pool. Mantem a posicao do slot e o alpha (Psych). */
+static void SwapSideTo(int side, int idx) {
+    if (idx == active[side]) return;   /* ja e ele (Psych tambem ignora) */
+    Character* c = side == 0 ? &dad : &bf;
     const Vector2 pos = c->object.position;
-    FreeCharacter(c);
-    Character_Load(c, name, role);
+    const unsigned char alpha = c->object.color.a;
+    PoolStore(side);
+    *c = pool[idx].c;
+    active[side] = idx;
     c->object.position = pos;
+    c->object.color.a = alpha;
+    c->idleTimer = 0.0f;
+    c->idled = false;
     AnimatedObject_SetAnimation(&c->object, c->animations.idle);
-    const int side = (c == &dad) ? 0 : 1;   /* personagem novo: sem sufixo nem animacao especial */
-    baseIdle[side] = c->animations.idle;
+    baseIdle[side] = c->animations.idle;   /* personagem novo: sem sufixo nem animacao especial */
     special[side].on = 0;
+    if (side == 1) PlayStateDeath_LoadAnimations(&bf);
+    PlayStateHealth_SetCharacterColors(&dad, &bf);
+}
+
+/* "empty"/"none": GF some da cena (fica no pool). */
+static void HideGfSlot(void) {
+    PoolStore(2);
+    const Vector2 pos = gf.object.position;
+    Render_DefaultAnimated(&gf.object);
+    gf.object.position = pos;
+    gf.f = 0;
+    gf.anims[0] = gf.anims[1] = 0;
+    active[2] = -1;
+    gfLoaded = 0;
+    gfHidden = 1;
+}
+
+static void SwapGfTo(int idx) {
+    gfHidden = 0;
+    if (idx == active[2]) return;
+    const Vector2 pos = gf.object.position;
+    const unsigned char alpha = gf.object.color.a;
+    PoolStore(2);
+    gf = pool[idx].g;
+    active[2] = idx;
+    gf.object.position = pos;
+    gf.object.color.a = alpha;
+    gfLoaded = 1;
+    AnimatedObject_SetAnimation(&gf.object, gf.anims[gf.f]);
+    baseGfAnims[0] = gf.anims[0];
+    baseGfAnims[1] = gf.anims[1];
+    special[2].on = 0;
+}
+
+/* Reset (restart/seek): volta aos personagens do inicio da musica. */
+static void RestoreStartCharacters(void) {
+    if (startChar[0] < 0) return;   /* nada carregado */
+    SwapSideTo(0, startChar[0]);
+    SwapSideTo(1, startChar[1]);
+    if (startChar[2] < 0) {
+        if (active[2] >= 0) HideGfSlot();
+    } else {
+        SwapGfTo(startChar[2]);
+    }
+    gfHidden = startGfHidden;
 }
 
 void PlayStateAnimations_ChangeCharacter(int target, const char* name) {
     if (name == NULL) name = "";
+    if (target == 0 || target == 1) SwapSideTo(target, PoolGet(target, name));
+    else if (target == 2 && IsNoGfName(name)) HideGfSlot();
+    else if (target == 2) SwapGfTo(PoolGet(2, name));
+}
 
-    if (target == 0) {
-        SwapSide(&dad, name, CHAR_DAD);
-        PlayStateHealth_SetCharacterColors(&dad, &bf);
-    } else if (target == 1) {
-        SwapSide(&bf, name, CHAR_BF);
-        PlayStateDeath_LoadAnimations(&bf);
-        PlayStateHealth_SetCharacterColors(&dad, &bf);
-    } else if (target == 2) {
-        const Vector2 pos = gf.object.position;
-        if (gfLoaded)
-            AnimationSet_FreeAll(&gf.object.animationSet);
-        if (IsNoGfName(name)) {
-            /* "empty"/"none": GF some da cena */
-            Render_DefaultAnimated(&gf.object);
-            gf.f = 0;
-            gf.anims[0] = gf.anims[1] = 0;
-            gfLoaded = 0;
-            gfHidden = 1;
-            return;
-        }
-        Girlfriend_Load(&gf, name);
-        gf.object.position = pos;
-        gfLoaded = 1;
-        gfHidden = 0;
-        AnimatedObject_SetAnimation(&gf.object, gf.anims[gf.f]);
-        baseGfAnims[0] = gf.anims[0];
-        baseGfAnims[1] = gf.anims[1];
-        special[2].on = 0;
-    }
+void PlayStateAnimations_PrefetchCharacter(int target, const char* name) {
+    if (name == NULL || target < 0 || target > 2 || (target == 2 && IsNoGfName(name))) return;
+    Character_PrefetchTexture(name, target == 2 ? CHAR_GF : target == 0 ? CHAR_DAD : CHAR_BF);
+}
+
+void PlayStateAnimations_PreloadCharacter(int target, const char* name) {
+    if (name == NULL || target < 0 || target > 2 || (target == 2 && IsNoGfName(name))) return;
+    (void)PoolGet(target, name);
 }
 
 /* ------------------------------------------------------------------ */
@@ -367,6 +470,7 @@ void PlayStateAnimations_SetSilhouette(char on, Color color) {
 }
 
 void PlayStateAnimations_ResetEvents(void) {
+    RestoreStartCharacters();   /* antes: baseIdle/baseGfAnims passam a ser os do inicial */
     silOn = 0;
     for (int i = 0; i < 3; i++) {
         if (special[i].on && i < 2) SideChar(i)->idleTimer = 0.0f;

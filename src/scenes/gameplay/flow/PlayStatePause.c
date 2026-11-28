@@ -4,7 +4,8 @@
  *
  * Lista a esquerda (Resume, Skip time, Restart, Exit, "> Playback", "> Notes", "> Health Multiplier"),
  * cabecalho com musica e dificuldade a direita e os paineis Playback (Song speed), Notes
- * (Scroll Type/Speed e Instakill on Miss da Psych) e Health Multiplier (Gain/Loss) que entram pela direita.
+ * (Scroll Type/Speed e Instakill on Miss da Psych) e Health Multiplier (Gain/Loss, "> Drain" abre o subpainel Drain)
+ * que entram pela direita.
  * Animacoes param sozinhas quando chegam no alvo; enquanto andam, pedem redesenho.
  */
 
@@ -25,16 +26,18 @@
 
 /* Menu principal */
 enum { OPT_RESUME, OPT_SKIP, OPT_RESTART, OPT_EXIT, OPT_MORE, OPT_NOTES, OPT_HEALTH, OPTION_COUNT };
-/* Paineis ">" (na ordem dos itens a partir de OPT_MORE) */
-enum { PANEL_PLAYBACK, PANEL_NOTES, PANEL_HEALTH };
+/* Paineis ">" (na ordem dos itens a partir de OPT_MORE); Drain abre de dentro do Health */
+enum { PANEL_PLAYBACK, PANEL_NOTES, PANEL_HEALTH, PANEL_DRAIN };
 /* Painel Playback */
 enum { SUB_SPEED, SUB_RESET, SUB_BACK, SUB_COUNT };
 /* Painel Notes */
 enum { NSUB_TYPE, NSUB_SPEED, NSUB_INSTAKILL, NSUB_RESET, NSUB_BACK, NSUB_COUNT };
-/* Painel Health Multiplier: GAIN/LOSS = indices de HealthMult */
-enum { HSUB_GAIN, HSUB_LOSS, HSUB_RESET, HSUB_BACK, HSUB_COUNT };
+/* Painel Health Multiplier: GAIN/LOSS = indices de HealthMult; DRAIN = "> Drain" */
+enum { HSUB_GAIN, HSUB_LOSS, HSUB_DRAIN, HSUB_RESET, HSUB_BACK, HSUB_COUNT };
+/* Painel Drain */
+enum { DSUB_DRAIN, DSUB_RESET, DSUB_BACK, DSUB_COUNT };
 /* Todos os paineis terminam em Reset, Back */
-static const int panelRows[] = {SUB_COUNT, NSUB_COUNT, HSUB_COUNT};
+static const int panelRows[] = {SUB_COUNT, NSUB_COUNT, HSUB_COUNT, DSUB_COUNT};
 
 #define SPEED_STEP 0.05f
 
@@ -202,8 +205,8 @@ static PlayStatePauseAction ChangeValue(const PauseInput* in) {
     const float dir = in->right ? 1.0f : (in->left ? -1.0f : 0.0f);
     if (panelKind == PANEL_PLAYBACK)
         return dir != 0.0f ? SetSpeed(PlayStateAudio_Speed() + dir * SPEED_STEP) : PLAYSTATE_PAUSE_NONE;
-    if (panelKind == PANEL_HEALTH) {
-        const HealthMult m = (HealthMult)subCurrent;
+    if (panelKind == PANEL_HEALTH || panelKind == PANEL_DRAIN) {
+        const HealthMult m = panelKind == PANEL_DRAIN ? HEALTH_MULT_DRAIN : (HealthMult)subCurrent;
         redraw |= PlayStateHealth_SetMult(m, PlayStateHealth_Mult(m) + dir * HEALTH_MULT_STEP);
         return PLAYSTATE_PAUSE_NONE;
     }
@@ -218,8 +221,12 @@ static PlayStatePauseAction ChangeValue(const PauseInput* in) {
 
 static PlayStatePauseAction ResetPanel(void) {
     if (panelKind == PANEL_PLAYBACK) return SetSpeed(1.0f);
-    if (panelKind == PANEL_HEALTH) {
-        redraw |= PlayStateHealth_SetMult(HEALTH_MULT_GAIN, 1.0f) | PlayStateHealth_SetMult(HEALTH_MULT_LOSS, 1.0f);
+    if (panelKind == PANEL_DRAIN) {
+        redraw |= PlayStateHealth_SetMult(HEALTH_MULT_DRAIN, 1.0f);
+        return PLAYSTATE_PAUSE_NONE;
+    }
+    if (panelKind == PANEL_HEALTH) { // tambem zera o Drain
+        for (int m = 0; m < HEALTH_MULT_COUNT; m++) redraw |= PlayStateHealth_SetMult((HealthMult)m, 1.0f);
         return PLAYSTATE_PAUSE_NONE;
     }
     const char scroll = PlayStateChangers_ScrollType() != SCROLL_TYPE_MULT || PlayStateChangers_ScrollValue() != 1.0f;
@@ -228,16 +235,30 @@ static PlayStatePauseAction ResetPanel(void) {
     return ScrollChanged(scroll);
 }
 
+/* Troca de painel sem fechar (Health <-> Drain): marcador pula direto para a linha. */
+static void SwitchPanel(char kind, int row) {
+    panelKind = kind;
+    subCurrent = row;
+    subCursor = (float)row;
+    redraw = 1;
+}
+
 static PlayStatePauseAction UpdatePanel(const PauseInput* in) {
     const int count = panelRows[(int)panelKind];
     if (in->move != 0) {
         subCurrent = Wrap(subCurrent + in->move, count);
         return PLAYSTATE_PAUSE_NONE;
     }
-    if (subCurrent < count - 2 && (in->left || in->right || in->accept))   // linhas de valor
+    const char isDrainRow = panelKind == PANEL_HEALTH && subCurrent == HSUB_DRAIN;
+    if (isDrainRow && (in->accept || (in->right && in->tap))) { // sem repeticao: segurar RIGHT nao mexe no valor
+        SwitchPanel(PANEL_DRAIN, DSUB_DRAIN);
+        return PLAYSTATE_PAUSE_NONE;
+    }
+    if (!isDrainRow && subCurrent < count - 2 && (in->left || in->right || in->accept))   // linhas de valor
         return ChangeValue(in);
-    if (in->back || in->left || (in->accept && subCurrent == count - 1)) {
-        panelOpen = 0;
+    if (in->back || (in->left && in->tap) || (in->accept && subCurrent == count - 1)) {
+        if (panelKind == PANEL_DRAIN) SwitchPanel(PANEL_HEALTH, HSUB_DRAIN); // volta para o Health
+        else panelOpen = 0;
         return PLAYSTATE_PAUSE_NONE;
     }
     if (in->accept && subCurrent == count - 2) return ResetPanel();
@@ -403,6 +424,7 @@ static void DrawMainList(char exitToEditor, float currentSecs, float totalSecs, 
         if (i >= OPT_MORE) { // ">" no fim: abrem os paineis escondidos; valor so quando fora de 1x
             DrawChevron(x, cy, 16.0f, c);
             const float g = PlayStateHealth_Mult(HEALTH_MULT_GAIN), l = PlayStateHealth_Mult(HEALTH_MULT_LOSS);
+            const float d = PlayStateHealth_Mult(HEALTH_MULT_DRAIN);
             const char* text = labels[i];
             char more[48];
             if (i == OPT_MORE && PlayStateAudio_Speed() != 1.0f) {
@@ -415,8 +437,10 @@ static void DrawMainList(char exitToEditor, float currentSecs, float totalSecs, 
                          PlayStateChangers_Instakill() ? "  Instakill" : "");
                 text = more;
             }
-            else if (i == OPT_HEALTH && (g != 1.0f || l != 1.0f)) {
-                snprintf(more, sizeof(more), "%s  %.1fx / %.1fx", text, g, l);
+            else if (i == OPT_HEALTH && (g != 1.0f || l != 1.0f || d != 1.0f)) {
+                int n = snprintf(more, sizeof(more), "%s", text);
+                if (g != 1.0f || l != 1.0f) n += snprintf(more + n, sizeof(more) - (size_t)n, "  %.1fx / %.1fx", g, l);
+                if (d != 1.0f) snprintf(more + n, sizeof(more) - (size_t)n, "  Drain %.1fx", d);
                 text = more;
             }
             Text(text, x + 34.0f, cy - FONT_SMALL * 0.5f, FONT_SMALL, c);
@@ -477,8 +501,8 @@ static void DrawNotesRow(int i, float x, float right, float y, float sel, float 
 }
 
 static void DrawPanel(float a) {
-    static const char* const titles[] = {"PLAYBACK", "NOTES", "HEALTH MULTIPLIER"};
-    static const char* const resets[] = {"Reset to 1.00x", "Reset to default", "Reset to 1.0x"};
+    static const char* const titles[] = {"PLAYBACK", "NOTES", "HEALTH MULTIPLIER", "DRAIN MULTIPLIER"};
+    static const char* const resets[] = {"Reset to 1.00x", "Reset to default", "Reset to 1.0x", "Reset to 1.0x"};
     const float t = 1.0f - (1.0f - panel) * (1.0f - panel); // ease-out
     const float px = SCREEN_W - PANEL_W * t;
     const float pa = panel * a;
@@ -507,16 +531,23 @@ static void DrawPanel(float a) {
             DrawSlider(&mVal[0], "Speed", val, x, right, y, (speed - PSA_SPEED_MIN) / (PSA_SPEED_MAX - PSA_SPEED_MIN),
                        (1.0f - PSA_SPEED_MIN) / (PSA_SPEED_MAX - PSA_SPEED_MIN), sel, pa, c);
         }
-        else { // Gain 0x..5x, Loss 0.5x..5x
-            const HealthMult m = (HealthMult)i;
+        else if (panelKind == PANEL_HEALTH && i == HSUB_DRAIN) { // "> Drain" com o valor atual
+            snprintf(val, sizeof(val), "%.1fx", PlayStateHealth_Mult(HEALTH_MULT_DRAIN));
+            DrawChoice(&mVal[i], "Drain", val, x, right - 34.0f, y, sel, c);
+            DrawChevron(right - 16.0f, y + 23.0f, 16.0f, c);
+        }
+        else { // Gain 0x..5x, Loss 0.5x..5x, Drain 0x..5x
+            static const char* const names[HEALTH_MULT_COUNT] = {"Gain", "Loss", "Drain"};
+            const HealthMult m = panelKind == PANEL_DRAIN ? HEALTH_MULT_DRAIN : (HealthMult)i;
             const float v = PlayStateHealth_Mult(m), lo = HEALTH_MULT_MIN(m), span = HEALTH_MULT_MAX - lo;
             snprintf(val, sizeof(val), "<  %.1fx  >", v);
-            DrawSlider(&mVal[i], m == HEALTH_MULT_GAIN ? "Gain" : "Loss", val, x, right, y, (v - lo) / span, (1.0f - lo) / span, sel, pa, c);
+            DrawSlider(&mVal[m], names[m], val, x, right, y, (v - lo) / span, (1.0f - lo) / span, sel, pa, c);
         }
     }
 
     const char* hint = "Pitch preserved";
     if (panelKind == PANEL_HEALTH) hint = "Gain: hits    Loss: misses";
+    else if (panelKind == PANEL_DRAIN) hint = "Opponent hits (Health Drain on)";
     else if (panelKind == PANEL_NOTES)
         hint = PlayStateChangers_ScrollType() == SCROLL_TYPE_CONST ? "Fixed speed, no events" : "Chart speed x value";
     Text(hint, x, y0 + (float)count * ROW_H + 18.0f, FONT_HINT, Alpha(WHITE, 0.4f * pa));

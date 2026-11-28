@@ -292,3 +292,33 @@ LOAD [absolute-zero] init: 33.2 ms, chart: 14.7 ms, sounds: 151.7 ms, characters
 LOAD [apostrophe] init: 4.8 ms, chart: 48.5 ms, sounds: 171.4 ms, characters: 458.8 ms, stage: 9.0 ms, song audio: 2.0 ms, notes: 0.2 ms, ui: 10.7 ms, warmup: 0.3 ms, (textures on main thread: 447.1 ms) total: 705.7 ms
 [WARN] evento de stage da Psych ignorado: stage test
 LOAD [apostrophe] init: 0.0 ms, chart: 44.3 ms, sounds: 0.8 ms, characters: 468.8 ms, stage: 3.7 ms, song audio: 1.9 ms, notes: 0.2 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 471.1 ms) total: 519.9 ms
+[WARN] evento desconhecido ignorado: ChangeSecondaryCharacter
+[WARN] evento desconhecido ignorado: lyrics
+LOAD [disregard] init: 18.8 ms, chart: 28.5 ms, sounds: 297.3 ms, characters: 540.7 ms, stage: 8.5 ms, song audio: 11.6 ms, notes: 0.1 ms, ui: 9.3 ms, warmup: 0.4 ms, (textures on main thread: 540.7 ms) total: 915.3 ms
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] evento desconhecido ignorado: ChangeSecondaryCharacter
+[WARN] evento desconhecido ignorado: lyrics
+LOAD [disregard] init: 21.0 ms, chart: 13.8 ms, sounds: 74.0 ms, characters: 589.0 ms, stage: 1.9 ms, song audio: 3.5 ms, notes: 0.1 ms, ui: 8.6 ms, warmup: 0.4 ms, (textures on main thread: 626.7 ms) total: 712.4 ms
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)

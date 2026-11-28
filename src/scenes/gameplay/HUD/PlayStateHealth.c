@@ -65,7 +65,7 @@ void PlayStateHealth_SetCharacterColors(const Character* dad, const Character* b
     if (bf->hasHealthColor) bfColor = bf->healthColor;
 }
 
-static float mult[HEALTH_MULT_COUNT] = {1.0f, 1.0f};
+static float mult[HEALTH_MULT_COUNT] = {1.0f, 1.0f, 1.0f};
 
 float PlayStateHealth_Mult(HealthMult which) {
     return mult[which];
@@ -100,7 +100,7 @@ void PlayStateHealth_AddForSide(float delta, char bfSide) {
 
 /* Drain do oponente: desce no maximo ate 0, sem matar o player (misses ainda podem matar). */
 void PlayStateHealth_Drain(float delta) {
-    const float h = health - delta;
+    const float h = health - delta * mult[HEALTH_MULT_DRAIN];
     if (h >= 0.0f) health = h;
     else if (health > 0.0f) health = 0.0f;
 }

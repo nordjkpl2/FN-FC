@@ -5,7 +5,7 @@
  * Input roda no Update (PlayStatePause_Update); o Draw so desenha o menu (sem camera, em
  * coordenadas do canvas 1280x720). Restart, saida e seek sao pedidos ao PlayState pelo
  * valor de retorno. Os ultimos itens (">") abrem os paineis Playback (Song speed),
- * Notes (Scroll Type/Speed e Instakill, em PlayStateChangers) e Health Multiplier (Gain/Loss, em PlayStateHealth).
+ * Notes (Scroll Type/Speed e Instakill, em PlayStateChangers) e Health Multiplier (Gain/Loss e "> Drain", em PlayStateHealth).
  * Sem trabalho por frame: PlayStatePause_TakeRedraw diz quando algo visivel mudou.
  */
 #pragma once
