@@ -415,3 +415,12 @@
 350	3208	8175931414083181	CMakeFiles/FunkinCengine.dir/lib/lua54/src/loadlib.c.obj	b25a99996be0ea78
 3208	7315	8175931442667991	D:/dev/funkin c/FunkinCengine.exe	95fa9e48aaec9568
 42	102	8175931486294947	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+3	50	8175938451379146	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+82	195	8175938452161413	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuWarns.c.obj	b82c92007414180
+60	209	8175938451941344	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuGameplayExtra.c.obj	aac068b995452654
+74	220	8175938452081409	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuScreens.c.obj	a0d4b1680574122
+64	239	8175938451981413	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuIcons.c.obj	994d23c5359c9ec3
+57	249	8175938451915224	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenu.c.obj	e422e837b5a50c1
+78	255	8175938452121424	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuValues.c.obj	63fc2c0bbfdbf58c
+70	263	8175938452041413	CMakeFiles/FunkinCengine.dir/src/scenes/menu/options/OptionsMenuNoteColors.c.obj	744fe5c5ca885fba
+263	3480	8175938453977969	D:/dev/funkin c/FunkinCengine.exe	95fa9e48aaec9568
