@@ -58,6 +58,8 @@ void PlayStateAnimations_SetGfSpeed(int beats);
 void PlayStateAnimations_GfBeat(int beat);
 /* Set Property <personagem>.alpha / .visible (0..1). */
 void PlayStateAnimations_SetAlpha(int target, float alpha);
+/* BnW bg: desenha os 3 personagens como silhueta de cor solida (on = 0 desliga). */
+void PlayStateAnimations_SetSilhouette(char on, Color color);
 void PlayStateAnimations_ResetEvents(void);
 
 /* Eventos de nota. O tipo da nota decide quem anima (Psych): sufixo -alt, GF Sing / gfSection,

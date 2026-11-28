@@ -24,7 +24,7 @@
 #define HEADER_FONT_SIZE 57
 #define HEADER_PADDING 2
 #define TEXT_SHADOW 6
-#define TEXT_SPACING 0.4f
+#define TEXT_SPACING 0.3f
 #define ROW_X 150.0f
 #define HEADER_X 45.0f
 #define ROW_HEIGHT (ROW_FONT_SIZE + ROW_PADDING)

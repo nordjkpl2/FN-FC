@@ -69,6 +69,10 @@ void PlayStateEvents_Update(double seconds);
 float PlayStateEvents_ScrollMult(void);
 
 /* Set Property camHUD / camGame .visible/.alpha: 0 = nao desenhar o HUD / o mundo. */
+/* onBeatHit dos eventos que pulsam no beat (Bopping HUD, NewBopping HUD). */
+void PlayStateEvents_BeatHit(int beat);
+/* BnW bg: 0 = desligado, 1 = fundo branco, 2 = fundo preto. */
+int PlayStateEvents_BnwMode(void);
 char PlayStateEvents_HudVisible(void);
 char PlayStateEvents_WorldVisible(void);
 

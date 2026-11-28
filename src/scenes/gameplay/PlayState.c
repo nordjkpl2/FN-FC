@@ -613,6 +613,13 @@ static void DrawWorld(float dt) {
         PlayStateAnimations_Step();
     }
 
+    const int bnw = PlayStateEvents_BnwMode();   // BnW bg: tela solida atras dos personagens
+    if (bnw != 0) {
+        Render_StopCamera();
+        DrawRectangle(0, 0, RayGame_CanvasWidth(), RayGame_CanvasHeight(), bnw == 1 ? WHITE : BLACK);
+        PlayStateCamera_BeginGame();
+    }
+
     PlayStateAnimations_Draw();
 
     PlayStateStage_DrawFront(&stage, paused);
@@ -697,9 +704,13 @@ static void DrawScene(float dt) {
     PlayStateCamera_BeginHUD();
     PlayStateEvents_DrawLetterbox(); // barras antes do HUD: notas ficam visiveis
     if (PlayStateEvents_HudVisible()) DrawHud(dt);   // Set Property camHUD.visible
-    PlayStateEvents_Draw(); // fades do events.json cobrem a tela (HUD incluso)
-    if (dialogueOn) DialogueBox_Draw();
     Render_StopCamera();
+    PlayStateEvents_Draw(); // camOther: fades cobrem a tela (HUD incluso), sem zoom/giro do HUD
+    if (dialogueOn) {
+        PlayStateCamera_BeginHUD();
+        DialogueBox_Draw();
+        Render_StopCamera();
+    }
 }
 
 static void PlayState_Draw([[maybe_unused]] RayScene* scene) {

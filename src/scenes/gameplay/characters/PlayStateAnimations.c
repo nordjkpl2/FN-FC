@@ -90,6 +90,19 @@ void PlayStateAnimations_Load(const Song* song, const char* opponent) {
 }
 
 /* Volume base do hitsound; o volume global (+/-) multiplica por cima. */
+/* BnW bg: silhueta (shader carregado so quando o evento liga). */
+static const char kFsSilhouette[] =
+    "#version 330\n"
+    "in vec2 fragTexCoord;\n"
+    "in vec4 fragColor;\n"
+    "uniform sampler2D texture0;\n"
+    "out vec4 finalColor;\n"
+    "void main() { finalColor = vec4(fragColor.rgb, texture(texture0, fragTexCoord).a * fragColor.a); }\n";
+static Shader silShader;
+static char silShaderOk;
+static char silOn;
+static Color silColor;
+
 #define HIT_SOUND_BASE_VOLUME 0.5f
 /* Intervalo minimo entre dois hitsounds: notas em rajada nao empilham a mesma amostra. */
 #define HIT_SOUND_COOLDOWN 0.10
@@ -164,6 +177,9 @@ void PlayStateAnimations_Unload(void) {
     if (gfLoaded)
         AnimationSet_FreeAll(&gf.object.animationSet);
     gfLoaded = 0;
+    if (silShaderOk) UnloadShader(silShader);
+    silShaderOk = 0;
+    silOn = 0;
 }
 
 /* ------------------------------------------------------------------ */
@@ -341,7 +357,17 @@ void PlayStateAnimations_SetAlpha(int target, float alpha) {
     if (obj != NULL) obj->color.a = (unsigned char)(alpha * 255.0f + 0.5f);
 }
 
+void PlayStateAnimations_SetSilhouette(char on, Color color) {
+    silOn = on;
+    silColor = color;
+    if (on && !silShaderOk) {
+        silShader = LoadShaderFromMemory(NULL, kFsSilhouette);
+        silShaderOk = IsShaderValid(silShader);
+    }
+}
+
 void PlayStateAnimations_ResetEvents(void) {
+    silOn = 0;
     for (int i = 0; i < 3; i++) {
         if (special[i].on && i < 2) SideChar(i)->idleTimer = 0.0f;
         special[i].on = 0;
@@ -526,7 +552,23 @@ void PlayStateAnimations_Step(void) {
     AnimatedObject_UpdateFrame(&bf.object);
 }
 
+/* Silhueta: cor do tint no lugar da textura, alpha da textura. */
+static void DrawSilhouette(RayAnimatedObject* obj) {
+    const Color keep = obj->color;
+    obj->color = (Color){silColor.r, silColor.g, silColor.b, keep.a};
+    Render_DrawAnimatedObject(obj);
+    obj->color = keep;
+}
+
 void PlayStateAnimations_Draw(void) {
+    if (silOn && silShaderOk) {
+        BeginShaderMode(silShader);
+        if (!gfHidden) DrawSilhouette(&gf.object);
+        DrawSilhouette(&dad.object);
+        DrawSilhouette(&bf.object);
+        EndShaderMode();
+        return;
+    }
     if (!gfHidden)
         Render_DrawAnimatedObject(&gf.object);
     Render_DrawAnimatedObject(&dad.object);

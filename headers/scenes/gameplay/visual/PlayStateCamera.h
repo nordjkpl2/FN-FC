@@ -55,4 +55,11 @@ void PlayStateCamera_SetBop(int everyBeats, float mult);
 /* Liga/desliga o pulso do beat sem mudar a frequencia (camZooming / Enable/Disable Camera Bop). */
 void PlayStateCamera_SetBopEnabled(char on);
 
+/* Angulo da camera (graus, gira em volta do centro da tela). hud = 1 HUD, 0 jogo. */
+typedef enum { CAM_EASE_LINEAR, CAM_EASE_BACK_OUT, CAM_EASE_CIRC_OUT } CamEase;
+/* Define o angulo na hora (cancela o tween). */
+void PlayStateCamera_SetAngle(char hud, float degrees);
+/* doTweenAngle: do angulo atual ate 'to' em 'seconds' (<= 0 = instantaneo). */
+void PlayStateCamera_TweenAngle(char hud, float to, float seconds, CamEase ease);
+
 #endif /* PLAYSTATE_CAMERA_H */

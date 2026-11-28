@@ -21,6 +21,7 @@
 #include "rendering/cpu/ImagePrefetch.h"
 #include "rendering/shaders/ShaderFx.h"
 #include "scenes/gameplay/characters/PlayStateAnimations.h"
+#include "scenes/gameplay/characters/PlayStateBeat.h"
 #include "scenes/gameplay/visual/PlayStateCamera.h"
 #include "scenes/api/FontLoader.h"
 
@@ -101,12 +102,23 @@ const PlayStateEventType playStateEventTypes[] = {
              "title", "creator"),
     PSYCH_EV("Camera Bopping", "camera bop every N beats (default 4; 0 turns off) and intensity (default 1)",
              "beats:", "intensity:", "4", "1"),
+    /* custom_events comuns (mods D&B) */
+    PSYCH_EV("FadeScreen", "black screen over everything (alpha 0..1; seconds)", "alpha:", "seconds:", "1", "1"),
+    PSYCH_EV("BnW bg", "solid background + character silhouettes (0 = off, 1 = white bg, 2 = black bg)",
+             "mode:", NULL, "0 / 1 / 2", NULL),
+    PSYCH_EV("Bopping HUD", "flash + game/HUD tilt every beat (strength, 12 deg each; empty = off)",
+             "strength:", NULL, "1", NULL),
+    PSYCH_EV("NewBopping HUD", "HUD tilt + zoom on beat (v1 'on' turns on; v2 'off' turns off)",
+             "on:", "off:", "on", "off"),
+    PSYCH_EV("ScreenStuff", "rotates game and HUD (degrees; time in steps/100, default 0.5)",
+             "angle:", "time:", "5", "0.1"),
 };
 const int playStateEventTypeCount = (int)(sizeof(playStateEventTypes) / sizeof(playStateEventTypes[0]));
 
 /* Eventos de stage da Psych (dependem de sprites do stage): reconhecidos e ignorados. */
 static const char* const ignoredEvents[] = {
     "Dadbattle Spotlight", "Philly Glow", "Kill Henchmen", "BG Freaks Expression", "Trigger BG Ghouls",
+    "stage test",   /* troca o script .lua do stage */
 };
 /* Outros nomes aceitos fora do picker. */
 static const char* const extraEvents[] = {"Enable Camera Bop", "Disable Camera Bop"};
@@ -167,6 +179,11 @@ static double flashStartMs;
 static double flashDurMs;
 static Color flashColor;
 static float curFlash;
+
+/* custom_events D&B */
+static int bnwMode;        /* BnW bg */
+static float bopAmp;       /* Bopping HUD: graus / 12 (0 = desligado) */
+static char newBop;        /* NewBopping HUD */
 
 static char hudVisible = 1;
 static char worldVisible = 1;
@@ -400,6 +417,73 @@ static void SetProperty(const PsEvent* e) {
 /* Disparo                                                             */
 /* ------------------------------------------------------------------ */
 
+static void StartFlash(double ms, double durMs, Color c) {
+    hasFlash = 1;
+    flashStartMs = ms;
+    flashDurMs = durMs;
+    flashColor = c;
+}
+
+/* custom_events comuns dos mods D&B (scripts .lua recriados em C). Retorna 1 se o nome era um deles. */
+static char FireCustom(const PsEvent* e) {
+    const char* n = e->name;
+    if (strcmp(n, "FadeScreen") == 0) {   /* doTweenAlpha linear num quadrado preto por cima de tudo */
+        float to = e->has1 ? (float)e->v1 : 0.0f;
+        to = to < 0.0f ? 0.0f : to > 1.0f ? 1.0f : to;
+        const double durMs = e->has2 && e->v2 > 0.0 ? e->v2 * 1000.0 : 0.0;
+        TweenStart(&fadeTween, e->timeMs, durMs, TweenAt(&fadeTween, e->timeMs, 0.0f), to);
+        return 1;
+    }
+    if (strcmp(n, "BnW bg") == 0) {
+        const int m = e->has1 ? (int)lround(e->v1) : 0;
+        bnwMode = (m == 1 || m == 2) ? m : 0;
+        PlayStateAnimations_SetSilhouette(bnwMode != 0, bnwMode == 1 ? BLACK : WHITE);
+        return 1;
+    }
+    if (strcmp(n, "Bopping HUD") == 0) {
+        StartFlash(e->timeMs, 1000.0, WHITE);
+        bopAmp = e->has1 ? (float)e->v1 : 0.0f;   /* vazio: o .lua quebra no beat = nada acontece */
+        return 1;
+    }
+    if (strcmp(n, "NewBopping HUD") == 0) {
+        if (strcmp(e->str1, "on") == 0) newBop = 1;
+        if (strcmp(e->str2, "off") == 0) newBop = 0;
+        return 1;
+    }
+    if (strcmp(n, "ScreenStuff") == 0) {
+        const float to = e->has1 ? (float)e->v1 : 0.0f;
+        const double mult = e->has2 ? e->v2 / 100.0 : 0.005;
+        /* Psych: stepCrochet (ms) * mult, em segundos */
+        const float secs = seeking ? 0.0f : (float)(PlayStateBeat_StepCrochet() * 1000.0 * mult);
+        PlayStateCamera_TweenAngle(0, to, secs, CAM_EASE_CIRC_OUT);
+        PlayStateCamera_TweenAngle(1, to, secs, CAM_EASE_CIRC_OUT);
+        return 1;
+    }
+    return 0;
+}
+
+void PlayStateEvents_BeatHit(int beat) {
+    if (bopAmp != 0.0f) {
+        const float a = (beat % 2 == 0 ? 12.0f : -12.0f) * bopAmp;
+        for (char hud = 0; hud < 2; hud++) {
+            PlayStateCamera_SetAngle(hud, a);
+            PlayStateCamera_TweenAngle(hud, 0.0f, 0.5f, CAM_EASE_BACK_OUT);
+        }
+    }
+    if (!newBop) return;
+    for (int every = 2; every <= 4; every += 2) {   /* % 2: +6 graus, zoom HUD 0.04; % 4: -6 graus, +0.01 */
+        if (beat % every != 0) continue;
+        PlayStateCamera_SetAngle(1, every == 2 ? 6.0f : -6.0f);
+        PlayStateCamera_TweenAngle(1, 0.0f, 1.2f, CAM_EASE_BACK_OUT);
+        if (PlayStateCamera_GameZoom() < ZOOM_BUMP_MAX)
+            PlayStateCamera_Bump((every == 2 ? 0.04f : 0.01f) * gameOptions.zoomFactorUI, 0.0f);
+    }
+}
+
+int PlayStateEvents_BnwMode(void) {
+    return bnwMode;
+}
+
 /* Eventos da Psych / JS Engine. Retorna 1 se o nome era um deles. */
 static char FirePsych(const PsEvent* e) {
     const char* n = e->name;
@@ -500,7 +584,7 @@ static char FirePsych(const PsEvent* e) {
         PlayStateCamera_SetBopEnabled(n[0] == 'E');
         return 1;
     }
-    return 0;
+    return FireCustom(e);
 }
 
 static void Fire(const PsEvent* e) {
@@ -770,6 +854,9 @@ void PlayStateEvents_Reset(void) {
     curFlash = 0.0f;
     hudVisible = 1;
     worldVisible = 1;
+    bnwMode = 0;
+    bopAmp = 0.0f;
+    newBop = 0;
     curImg = -1;
     hasCredit = 0;
     curMs = 0.0;

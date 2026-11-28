@@ -11,6 +11,7 @@
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
 #include "scenes/gameplay/flow/PlayStateIntro.h"
 #include "scenes/gameplay/stage/PlayStateStage.h"
+#include "scenes/gameplay/events/PlayStateEventsInGameplay.h"
 #include "logic/beatmanager/BeatManager.h"
 #include "GameData.h"
 
@@ -72,6 +73,7 @@ static void BeatHit(void) {
 
     /* a cada 4 batidas por padrao (Camera Bopping / camZooming mudam) */
     PlayStateCamera_BeatBump(beat, gameOptions.zoomFactorUI, gameOptions.zoomFactorGAME);
+    PlayStateEvents_BeatHit(beat);   /* Bopping HUD / NewBopping HUD */
 
     /* beat nunca e negativo: "& 1" equivale a "% 2" sem divisao */
 
@@ -162,6 +164,10 @@ char PlayStateBeat_SingerIsBf(void) {
 
 double PlayStateBeat_Time(void) {
     return songBeat.time;
+}
+
+double PlayStateBeat_StepCrochet(void) {
+    return songBeat.stepCrochet;
 }
 
 char PlayStateBeat_InCountdown(void) {

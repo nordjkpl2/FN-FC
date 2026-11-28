@@ -5,6 +5,7 @@
 
 #include "scenes/gameplay/visual/PlayStateCamera.h"
 #include "raymath.h"
+#include <math.h>
 #include "scenes/gameplay/events/PlayStateParallax.h"
 #include "scenes/gameplay/events/PlayStateCameraMove.h"
 #include "data/config/EffectsConfig.h"
@@ -36,6 +37,12 @@ typedef struct {
     Vector2 offset;   /* desta frame, em px do mundo */
 } Shake;
 static Shake shakeGame, shakeHud;
+typedef struct {
+    float from, to;
+    float dur, t;     /* segundos; t >= dur = parado */
+    CamEase ease;
+} AngleTween;
+static AngleTween angGame, angHud;
 
 void PlayStateCamera_SetSpeed(float speed) {
     followSpeed = speed > 0.0f ? speed : 1.0f;
@@ -50,6 +57,10 @@ void PlayStateCamera_ResetEvents(void) {
     bopOn = 1;
     shakeGame = (Shake){0};
     shakeHud = (Shake){0};
+    angGame = (AngleTween){0};
+    angHud = (AngleTween){0};
+    camGame.rotation = 0.0f;
+    camHUD.rotation = 0.0f;
 }
 
 void PlayStateCamera_Reset(Character* initialTarget) {
@@ -136,6 +147,39 @@ void PlayStateCamera_SetBopEnabled(char on) {
     bopOn = on;
 }
 
+void PlayStateCamera_SetAngle(char hud, float degrees) {
+    AngleTween* a = hud ? &angHud : &angGame;
+    *a = (AngleTween){0};
+    (hud ? &camHUD : &camGame)->rotation = degrees;
+}
+
+void PlayStateCamera_TweenAngle(char hud, float to, float seconds, CamEase ease) {
+    if (seconds <= 0.0f) {
+        PlayStateCamera_SetAngle(hud, to);
+        return;
+    }
+    AngleTween* a = hud ? &angHud : &angGame;
+    *a = (AngleTween){(hud ? &camHUD : &camGame)->rotation, to, seconds, 0.0f, ease};
+}
+
+/* FlxEase backOut / circOut. */
+static float Ease(CamEase e, float t) {
+    if (e == CAM_EASE_BACK_OUT) {
+        const float s = 1.70158f;
+        t -= 1.0f;
+        return t * t * ((s + 1.0f) * t + s) + 1.0f;
+    }
+    if (e == CAM_EASE_CIRC_OUT) return sqrtf(t * (2.0f - t));
+    return t;
+}
+
+static void UpdateAngle(AngleTween* a, Camera2D* cam, float deltaTime) {
+    if (a->t >= a->dur) return;
+    a->t += deltaTime;
+    const float p = a->t >= a->dur ? 1.0f : a->t / a->dur;
+    cam->rotation = a->from + (a->to - a->from) * Ease(a->ease, p);
+}
+
 /* Flixel: deslocamento aleatorio de ate intensidade * tamanho da tela, novo a cada frame. */
 static void UpdateShake(Shake* s, float deltaTime) {
     if (s->timeLeft <= 0.0f) {
@@ -172,6 +216,8 @@ void PlayStateCamera_Update(float deltaTime, float defaultGameZoom) {
 
     UpdateShake(&shakeGame, deltaTime);
     UpdateShake(&shakeHud, deltaTime);
+    UpdateAngle(&angGame, &camGame, deltaTime);
+    UpdateAngle(&angHud, &camHUD, deltaTime);
     PlayStateCameraMove_Update(deltaTime);
     PlayStateParallax_Update(deltaTime);
 }

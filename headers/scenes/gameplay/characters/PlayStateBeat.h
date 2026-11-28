@@ -22,6 +22,8 @@ void PlayStateBeat_SeekTo(double t);
 
 /* songBeat.time (segundos desde o inicio da musica; negativo na contagem). */
 double PlayStateBeat_Time(void);
+/* Duracao de um step em segundos (60 / bpm / 4). */
+double PlayStateBeat_StepCrochet(void);
 
 /* 1 = BF canta na secao atual (mustHit), 0 = Dad. Usado pelo Hidden Notes (Alternate). */
 char PlayStateBeat_SingerIsBf(void);
