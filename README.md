@@ -37,6 +37,11 @@ Multi threading(cpu) manager
 💻 WindowsApi (windows.h) for Windows - 💻 P Threads (pthread.h) for All Platforms
 ```
 
+```text
+.lua and funcions of Lua language (Lua.org) by PUC Rio
+🌕 Lua 5.4.9
+```
+
   </details>
 
   <details>
@@ -45,7 +50,7 @@ Multi threading(cpu) manager
   <div align="left">
 
 ```text
-(60%) ███████████░░░░░
+(79/81%) █████████████░░░
 ```
 
 - [x] v0.1 — Basis
@@ -54,7 +59,7 @@ Multi threading(cpu) manager
 - [x] v0.4 — Additional features (WeekEditor, better grafics, pending)
 - [x] v0.5 — Tests and tuning
 - [x] v0.6 - full visual and events working
-- [ ] v0.7 - completed performance and visual
+- [x] v0.7 - completed performance and visual
 - [ ] v0.9 — Game Polish and Bug Testing
 - [ ] v1.0 — Release
 
