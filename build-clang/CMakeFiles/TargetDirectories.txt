@@ -1,4 +1,0 @@
-D:/dev/funkin c/build-clang/CMakeFiles/raylib_objects.dir
-D:/dev/funkin c/build-clang/CMakeFiles/FunkinCengine.dir
-D:/dev/funkin c/build-clang/CMakeFiles/edit_cache.dir
-D:/dev/funkin c/build-clang/CMakeFiles/rebuild_cache.dir

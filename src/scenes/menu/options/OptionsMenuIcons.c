@@ -351,7 +351,7 @@ static void DrawMouseIcon(float cx, float cy, Color color) {
 }
 
 /* Circulo com setinha (mesmo desenho do Restart da pausa), centrado em (cx, cy). */
-void DrawResetIcon(float cx, float cy, Color color) {
+static void DrawResetIcon(float cx, float cy, Color color) {
     const float size = 36.0f, stroke = 5.0f;
     const float r = size * 0.5f - stroke * 0.5f;
     const float endDeg = 330.0f, rad = endDeg * DEG2RAD;

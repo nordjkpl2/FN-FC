@@ -24,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void File_ReadString(FILE *file, char str[SONG_NAME_MAX])
+static void File_ReadString(FILE *file, char str[SONG_NAME_MAX])
 {
     int32_t length;
     if (fread(&length, sizeof(length), 1, file) != 1 || length < 1 || length > SONG_NAME_MAX - 1)

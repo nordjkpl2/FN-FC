@@ -26,7 +26,6 @@ int WeekList_Scan(WeekEntry** outEntries, char includeHidden);
 void WeekList_Free(WeekEntry* entries);
 char Week_Delete(const WeekEntry* e);
 void WeekRun_Start(const WeekEntry* e, int diff);
-void WeekRun_Stop(void);
 const char* WeekRun_Dir(void);
 const char* WeekRun_Char(void);
 const char* WeekRun_DiffSuffix(void);

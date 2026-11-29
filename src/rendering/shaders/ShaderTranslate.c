@@ -40,7 +40,7 @@ static int StartsDirective(const char* line, const char* name) {
     return strncmp(line, name, strlen(name)) == 0;
 }
 
-char* ShaderTranslate_Flixel(const char* src) {
+static char* ShaderTranslate_Flixel(const char* src) {
     if (src == NULL) return NULL;
 
     const size_t srcLen = strlen(src);
@@ -76,7 +76,7 @@ char* ShaderTranslate_Flixel(const char* src) {
     return out;
 }
 
-char* ShaderTranslate_FlixelFile(const char* path) {
+static char* ShaderTranslate_FlixelFile(const char* path) {
     FILE* f = fopen(path, "rb");
     if (f == NULL) return NULL;
 

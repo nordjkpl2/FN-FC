@@ -36,10 +36,6 @@ typedef struct ModImportUsage {
  * Se srcMod/modName for "mods", importa o conteudo diretamente em dstRoot.
  * Se essa pasta for um container, importa cada mod filho em dstRoot/<modName>.
  */
-char ModImport_Run(const char *srcMod, const char *dstRoot,
-                   const char *modName, char *msg, size_t msgSize,
-                   ModImportStats *stats);
-
 /* Import em segundo plano: a copia roda numa thread propria e os arquivos grandes
  * (>= 2 MB) vao para o Jobs em paralelo.
  * Start: 0 se ja ha um import rodando. Poll (todo frame): atualiza prog e devolve 1
@@ -62,10 +58,7 @@ void ModImport_Cancel(void);
 char ModImport_Poll(ModImportProgress *prog, char *msg, size_t msgSize,
                     ModImportStats *stats, char *ok);
 
-/* Lista o conteudo de assets/mods sem incluir a propria pasta raiz. */
-char ModImport_ScanMods(const char *dstRoot, ModImportUsage *out);
-
-/* Mesma varredura, em thread de fundo (Jobs). Nao trava a tela.
+/* Lista o conteudo de assets/mods (sem a propria pasta raiz) em thread de fundo (Jobs). Nao trava a tela.
  * Start: dispara (se ja houver uma rodando, refaz ao terminar).
  * Poll: chamar a cada frame; devolve 1 quando uma varredura terminou (out preenchido).
  * Busy: 1 enquanto estiver varrendo. */

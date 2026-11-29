@@ -70,7 +70,7 @@ static int ReadLegacy(yyjson_val* sections, SongEventsFn fn, void* user) {
     return n;
 }
 
-int SongEvents_Read(yyjson_val* root, SongEventsFn fn, void* user) {
+static int SongEvents_Read(yyjson_val* root, SongEventsFn fn, void* user) {
     if (!yyjson_is_obj(root) || fn == NULL) return 0;
     int n = ReadList(yyjson_obj_get(root, "events"), fn, user);
     n += ReadLegacy(yyjson_obj_get(root, "notes"), fn, user);

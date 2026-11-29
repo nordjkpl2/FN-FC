@@ -14,8 +14,6 @@
 
 #include <string.h>
 
-#define SPLASH_DEFAULT_SCALE 0.8f /* padrao do Effects Editor (scalePct 80) */
-
 /* Vida = 4 frames / 24fps ~= 0.167s. Em spam de 32avos (~0.04s por nota) ficam ~5 vivos por coluna. */
 #define SPLASH_LANE_MAX_ALIVE 8
 

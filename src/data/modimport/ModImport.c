@@ -259,18 +259,6 @@ static void MI_ResetCounters(void)
     atomic_store(&mi_dupSkipped, 0);
 }
 
-/* Versao bloqueante (sem workers). */
-char ModImport_Run(const char *srcMod, const char *dstRoot, const char *modName,
-                   char *msg, size_t msgSize, ModImportStats *stats)
-{
-    char ok;
-    MI_ResetCounters();
-    atomic_store(&mi_useDefer, 0);
-    ok = MI_RunImpl(srcMod, dstRoot, modName, msg, msgSize, stats);
-    MI_ClassifyCacheClear();
-    return ok;
-}
-
 /* ---- import em segundo plano ---- */
 enum { MI_RUN_IDLE = 0, MI_RUN_RUNNING = 1, MI_RUN_DONE = 2 };
 
@@ -434,7 +422,7 @@ static int MI_ScanChildCb(const char *name, void *user)
 }
 
 /* Sem raylib alem de DirectoryExists (so stat): seguro para rodar numa thread do Jobs. */
-char ModImport_ScanMods(const char *dstRoot, ModImportUsage *out)
+static char ModImport_ScanMods(const char *dstRoot, ModImportUsage *out)
 {
     ModImportUsage usage;
     MI_ScanCtx ctx;

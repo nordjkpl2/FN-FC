@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-float scrollOffset; // posicao suavizada da lista (em linhas)
+static float scrollOffset; // posicao suavizada da lista (em linhas)
 float windowLogoX;  // calculado uma vez no Create
 float otherLogoX;
 float gameplayLogoX;

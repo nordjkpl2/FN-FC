@@ -7,8 +7,8 @@
 // Escrita baixo nivel, sem stdio bufferizado:
 // Windows -> WriteFile, resto -> write(fileno).
 void Log_Info(const char* msg);
-void Log_Fatal(const char* msg); // stderr + exit(1), nao retorna
-void Log_FatalF(const char* fmt, ...); // nao retorna
+[[noreturn]] void Log_Fatal(const char* msg); // stderr + exit(1)
+[[noreturn]] void Log_FatalF(const char* fmt, ...);
 
 // Avisos: vao pro log ("[WARN] ...") e ficam guardados para a tela de avisos do PlayState.
 // Guarda ate LOG_WARN_MAX mensagens de LOG_WARN_LEN caracteres; as extras so vao pro log.

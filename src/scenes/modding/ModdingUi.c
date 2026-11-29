@@ -185,7 +185,7 @@ void MUi_TextShadow(const char *t, float x, float y, float size, Color c)
     DrawTextEx(mainFont, t, (Vector2){x, y}, size, 1.0f, c);
 }
 
-float MUi_TextWidth(const char *t, float size)
+static float MUi_TextWidth(const char *t, float size)
 {
     return MeasureTextEx(mainFont, t, size, 1.0f).x;
 }
@@ -283,11 +283,6 @@ void MUi_DrawBottomBar(void)
 /* ------------------------------------------------------------------------- */
 
 static bool helpOpen;
-
-bool MUi_HelpOpen(void)
-{
-    return helpOpen;
-}
 
 bool MUi_HelpUpdate(void)
 {
@@ -650,11 +645,6 @@ static void Focus(char *buf, size_t cap, unsigned flags)
     blink = 0.0f;
 }
 
-void MUi_TextFocus(char *buf, size_t cap)
-{
-    Focus(buf, cap, 0);
-}
-
 void MUi_TextBlur(void)
 {
     tf.buf = NULL;
@@ -671,12 +661,7 @@ bool MUi_TextIsFocused(const char *buf)
     return buf && tf.buf == buf;
 }
 
-MUiTextEvent MUi_TextField(Rectangle r, char *buf, size_t cap)
-{
-    return MUi_TextFieldEx(r, buf, cap, 0);
-}
-
-MUiTextEvent MUi_TextFieldEx(Rectangle r, char *buf, size_t cap, unsigned flags)
+static MUiTextEvent MUi_TextFieldEx(Rectangle r, char *buf, size_t cap, unsigned flags)
 {
     if (tf.lost == buf) {
         tf.lost = NULL;
@@ -811,6 +796,11 @@ MUiTextEvent MUi_TextFieldEx(Rectangle r, char *buf, size_t cap, unsigned flags)
     if (changed)
         blink = 0.0f;
     return changed ? MUI_TXT_EDIT : MUI_TXT_IDLE;
+}
+
+MUiTextEvent MUi_TextField(Rectangle r, char *buf, size_t cap)
+{
+    return MUi_TextFieldEx(r, buf, cap, 0);
 }
 
 void MUi_DrawTextField(Rectangle r, const char *buf, const char *hint)

@@ -16,7 +16,7 @@
 #endif
 
 // Trava simples (spin) para o log poder ser usado por threads de fundo.
-// Todas as funcoes publicas travam; as internas (Emit, EmitF, WriteToFile) nao.
+// Todas as funcoes publicas travam; as internas (Emit, WriteToFile) nao.
 static atomic_flag logBusy;
 
 static void LogLock(void) {
@@ -108,30 +108,9 @@ static void ShowFatalPopup(const char* msg) {
 #endif
 }
 
-static void EmitF(int fd, int fatal, const char* fmt, va_list ap) {
-    char buf[512];
-    int len = vsnprintf(buf, sizeof(buf) - 1, fmt, ap);
-    if(len < 0) len = 0;
-    if(len > (int)sizeof(buf) - 2) len = (int)sizeof(buf) - 2;
-    buf[len] = '\n';
-    
-    RawWrite(fd, buf, (size_t)len + 1);
-    WriteToFile(buf, (size_t)len + 1, 1);
-    
-    if(fatal) {
-        buf[len] = '\0';
-        ShowFatalPopup(buf);
-        if (logFile) {
-            fclose(logFile);
-            logFile = NULL;
-        }
-        exit(1);
-    }
-}
-
 void Log_Info(const char* msg)  { LogLock(); Emit(STDOUT_FILENO, msg, 0); LogUnlock(); }
 
-void Log_Fatal(const char* msg) {
+[[noreturn]] void Log_Fatal(const char* msg) {
     LogLock(); // nao destrava: o processo vai sair
     Emit(STDERR_FILENO, msg, 1);
     ShowFatalPopup(msg);
@@ -139,9 +118,8 @@ void Log_Fatal(const char* msg) {
         fclose(logFile);
         logFile = NULL;
     }
-    exit(1); 
+    exit(1);
 }
-
 
 static char warnText[LOG_WARN_MAX][LOG_WARN_LEN];
 static int warnTotal = 0;
@@ -173,10 +151,11 @@ const char* Log_WarnAt(int index) {
     return warnText[index];
 }
 
-void Log_FatalF(const char* fmt, ...) {
-    va_list ap; 
+[[noreturn]] void Log_FatalF(const char* fmt, ...) {
+    char buf[512];
+    va_list ap;
     va_start(ap, fmt);
-    LogLock(); // nao destrava: o processo vai sair
-    EmitF(STDERR_FILENO, 1, fmt, ap);
+    vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
+    Log_Fatal(buf);
 }

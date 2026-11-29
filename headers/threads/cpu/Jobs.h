@@ -30,6 +30,5 @@ void Jobs_Shutdown(void);
 // Estatisticas (para o overlay e teste de estresse)
 int Jobs_ThreadCount(void);              // limite atual de threads
 int Jobs_Pending(void);                  // enviadas e ainda sem JobDone chamado
-unsigned long long Jobs_Completed(void); // total com JobDone ja chamado
 
 #endif

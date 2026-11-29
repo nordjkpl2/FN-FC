@@ -93,11 +93,6 @@ static int FindIn(const char* name, int from, int to) {
     return -1;
 }
 
-int NoteTypes_Find(const char* name) {
-    if (name == NULL) return -1;
-    return FindIn(name, 0, Count());
-}
-
 int NoteTypes_Intern(const char* name) {
     if (name == NULL || name[0] == 0) return NOTETYPE_NORMAL;
     int n = Count();

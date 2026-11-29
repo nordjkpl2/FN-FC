@@ -25,8 +25,6 @@ typedef struct {
     int active;  /* indice em entries usado pela gameplay */
 } NotesplashList;
 
-/* Lista padrao do engine (o splash sparkles vermelho de sempre). */
-void NotesplashConfig_Defaults(NotesplashList* out);
 /* Lista em uso. Carrega assets/notesplashes.json na primeira chamada (ausente/invalido = padrao). */
 const NotesplashList* NotesplashConfig_Get(void);
 /* Troca a lista em memoria (usado pelo editor antes de gravar). */

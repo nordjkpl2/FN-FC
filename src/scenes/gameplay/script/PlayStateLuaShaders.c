@@ -79,7 +79,7 @@ int LuaShader_Init(const char* name) {
     return shaderCount - 1;
 }
 
-FlixelShader* LuaShader_Get(int i) {
+static FlixelShader* LuaShader_Get(int i) {
     return (i >= 0 && i < shaderCount && shaders[i].fs.ok) ? &shaders[i].fs : NULL;
 }
 

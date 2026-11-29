@@ -505,7 +505,7 @@ void ShaderFx_Reset(void) {
     orderLen = 0;
 }
 
-void ShaderFx_Remove(ShaderFxKind kind) {
+static void ShaderFx_Remove(ShaderFxKind kind) {
     if (!IsValidKind(kind) || !slots[kind - 1].on) return;
     for (int i = 0; i < orderLen; i++) {
         if (order[i] == kind) {
@@ -527,16 +527,6 @@ void ShaderFx_Push(ShaderFxKind kind, float intensity, float speed) {
     if (orderLen == FX_STACK_MAX) StackRemoveAt(0);   /* cheia: sai o mais antigo */
     order[orderLen++] = kind;
     s->on = 1;
-}
-
-void ShaderFx_Set(ShaderFxKind kind, float intensity, float speed) {
-    ShaderFx_Reset();
-    ShaderFx_Push(kind, intensity, speed);
-}
-
-int ShaderFx_IsActive(void) {
-    FxSlot* act[FX_STACK_MAX];
-    return CollectActive(act) > 0;
 }
 
 /* Desenha o canvas (src) em dst passando pela pilha. Sem efeito: so DrawTexturePro.

@@ -12,12 +12,6 @@
 
 #include "raylib.h"
 
-/* Retorna string nova (free()) com o GLSL 3.30 pronto para LoadShaderFromMemory, ou NULL. */
-char* ShaderTranslate_Flixel(const char* src);
-
-/* Le o arquivo .frag e traduz. Retorna string nova (free()) ou NULL. */
-char* ShaderTranslate_FlixelFile(const char* path);
-
 /* Shader traduzido + localizacao do uniform openfl_TextureSize (setado no BeginDraw). */
 typedef struct {
     Shader sh;

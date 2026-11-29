@@ -38,7 +38,7 @@ const char *const tabs[TAB_COUNT] = {
     "Import Mod"
 };
 
-ModdingMode mode;
+static ModdingMode mode;
 int selected;
 float offset;
 const char *stubTitle;
@@ -57,7 +57,6 @@ int impLastDup;
 char impLastValid;
 ModImportProgress impProg;
 
-Color outlineColor = {0, 0, 0, 0};
 Color fontColor = {255, 255, 255, 255};
 const Color selectedColor = {42, 209, 86, 255};
 

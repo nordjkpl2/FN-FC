@@ -1,27 +1,38 @@
 # included ia, backup, and map files 
 # for all people want contribute to project (for automatic not upload trash files)
 *.exe
+
+#private
+.private/
+*.private
+#exe
 *.o
 *.obj
 *.clangd
-.private/
-*.private
+*.vscode
 compile_flags.txt
+#ide
 .vscode/
 *.code-workspace
+#OS
 Thumbs.db
 Desktop.ini
+desktop.ini
+#RAR
 src.rar
 lib.rar
 build-clang.rar
 headers.rar
+#pasta
 build/
+build-clang/
 dist/
 .claude/
 claude/
 assets/mods
 assets/weeks
 exports/
+#MD, and no-util
 CLAUDE.md
 claude.md
 CODEX.md
@@ -29,6 +40,4 @@ codex.md
 MAPA.md
 mapa.md
 MapOfFiles.md
-MapOfFiles.md
-assets/mods
 logs.txt

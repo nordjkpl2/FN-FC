@@ -33,7 +33,6 @@ bool AnimParse_Float(const char *text, float *out);
 bool AnimParse_Bool(const char *text, bool *out);
 bool AnimParse_Color(const char *text, Color *out);
 bool AnimParse_AppendAttr(char *buffer, size_t capacity, size_t *length, const char *data);
-bool AnimParse_EndsWithXML(const char *path);
 bool AnimParse_IsLikelyXML(const char *path);
 void AnimationSet_FreeArrays(RayAnimationHandler *animations);
 

@@ -61,8 +61,6 @@ typedef struct {
 int NoteTypes_Intern(const char* name);
 /* Numero do chart antigo (Psych 0.1-0.3 / Week 7): indice da lista padrao, fora dela = 0. */
 int NoteTypes_FromNumber(double value);
-/* -1 se o nome nao existe. */
-int NoteTypes_Find(const char* name);
 int NoteTypes_Count(void);
 /* Fora do intervalo = normal. */
 const char* NoteTypes_Name(int type);

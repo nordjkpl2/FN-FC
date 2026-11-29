@@ -25,7 +25,6 @@ extern char edPlayHasBf;
 extern char edPlayHasOpp;
 extern int edSoloMix;
 void Audio_SetVolume(float v);
-void Audio_ApplyVolumes(void);
 void Audio_SetSolo(int mix);
 void Audio_Update(void);
 void Audio_SeekAll(double ms);

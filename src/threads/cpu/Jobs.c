@@ -28,7 +28,6 @@ static char alive[JOBS_MAX_THREADS]; // 1 = thread ainda no loop (protegido por 
 static int target = 0;               // quantas threads podem trabalhar
 static int stopping = 0;
 static int pending = 0;
-static unsigned long long completed = 0;
 
 static void List_Push(JobList* l, JobNode* n) {
     n->next = NULL;
@@ -161,7 +160,6 @@ void Jobs_Poll(void) {
     if(n > 0) {
         Mutex_Lock(mtx);
         pending -= n;
-        completed += (unsigned long long)n;
         Mutex_Unlock(mtx);
     }
 }
@@ -186,7 +184,6 @@ void Jobs_Shutdown(void) {
         free(n);
     pending = 0;
     target = 0;
-    completed = 0;
     Mutex_Free(mtx);
     Cond_Free(cv);
     mtx = NULL;
@@ -204,13 +201,4 @@ int Jobs_Pending(void) {
     int p = pending;
     Mutex_Unlock(mtx);
     return p;
-}
-
-unsigned long long Jobs_Completed(void) {
-    if(mtx == NULL)
-        return 0;
-    Mutex_Lock(mtx);
-    unsigned long long c = completed;
-    Mutex_Unlock(mtx);
-    return c;
 }

@@ -230,7 +230,6 @@ extern SearchBox search;
 extern bool capturing;
 extern bool threadsScreen;
 extern bool noteColorScreen;
-extern float scrollOffset;
 extern float windowLogoX;
 extern float otherLogoX;
 extern float gameplayLogoX;
@@ -295,6 +294,5 @@ void DrawHealthIcons(float rowY, Color fill, Color shadow);
 void DrawKeyArrow(float rowY, Color fill, Color shadow);
 void DrawExtraIcon(int i, float rowY, Color fill, Color shadow);
 void DrawNotesLabelIcon(float x, float cy); /* icone de notas ao lado do rotulo "Notes" */
-void DrawResetIcon(float cx, float cy, Color color);
 
 #endif

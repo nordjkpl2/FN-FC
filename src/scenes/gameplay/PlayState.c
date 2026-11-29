@@ -456,7 +456,6 @@ static char LeavesToEditor(char allowEditor) {
 // Volta para a tela de origem: semana > editor (se permitido) > freeplay.
 static void LeaveGameplay(char allowEditor) {
     if (returnToWeek) {
-        WeekRun_Stop();
         StoryMode_SetScene();
     } else if (allowEditor && returnToEditor) {
         ChartEditor_SetSongDir(songDir);

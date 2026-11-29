@@ -15,7 +15,7 @@
 static NotesplashList current;
 static char loaded;
 
-void NotesplashConfig_Defaults(NotesplashList* out) {
+static void NotesplashConfig_Defaults(NotesplashList* out) {
     memset(out, 0, sizeof(*out));
     out->count = 1;
     out->active = 0;

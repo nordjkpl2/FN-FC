@@ -17,19 +17,19 @@ SongEntry* pickerSongs;
 
 int pickerCount;
 
-char charNames[NAME_LIST_MAX][SONG_NAME_MAX];
+static char charNames[NAME_LIST_MAX][SONG_NAME_MAX];
 
-int charCount = 0;
+static int charCount = 0;
 
 // lista de girlfriends (so precisa de png + animset, nao tem icone)
-char gfNames[NAME_LIST_MAX][SONG_NAME_MAX];
+static char gfNames[NAME_LIST_MAX][SONG_NAME_MAX];
 
-int gfCount = 0;
+static int gfCount = 0;
 
 // stages que existem nas musicas (pro seletor de Stage)
-char stageNames[32][SONG_NAME_MAX];
+static char stageNames[32][SONG_NAME_MAX];
 
-int stageCount = 0;
+static int stageCount = 0;
 
 static char StageOfDir(const char* dir, char out[SONG_NAME_MAX]) {
     char p[300];
@@ -250,7 +250,7 @@ static void StageNames_AddRoot(const char* root) {
     StageNames_AddDir(d, ".json");
 }
 
-void StageList_Scan(void) {
+static void StageList_Scan(void) {
     stageCount = 0;
     strcpy(stageNames[stageCount++], "__not_have_a_stage"); // primeira opcao: sem stage
     if(songStageCap != pickerCount) {
@@ -354,7 +354,7 @@ static void NameList_ScanDir(char (*names)[SONG_NAME_MAX], int* count, const cha
 }
 
 /* Refaz as listas de personagens (Boyfriend/Opponent) e de girlfriends (global + mod da musica). */
-void CharList_Scan(void) {
+static void CharList_Scan(void) {
     charCount = 0;
     gfCount = 0;
     ModList_Rescan();
@@ -386,9 +386,9 @@ void CharList_Scan(void) {
 }
 
 // note skin list (scan assets/images/notes/ e mod/images/notes/)
-char skinNames[SKIN_LIST_MAX][SONG_NAME_MAX];
+static char skinNames[SKIN_LIST_MAX][SONG_NAME_MAX];
 
-int skinCount = 0;
+static int skinCount = 0;
 
 TxtBox skinBox;
 
@@ -491,7 +491,7 @@ void Editor_ApplyNoteSkin(const char* name, const char* songDir) {
     EdArrows_Reset();   // as notas da grade copiam a skin: refaz com a nova
 }
 
-void NoteSkinList_Scan(void) {
+static void NoteSkinList_Scan(void) {
     skinCount = 0;
     NoteSkinList_ScanDir("assets/images/notes");
     NoteSkinList_ScanAssets("assets/images");

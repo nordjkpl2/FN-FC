@@ -48,9 +48,9 @@
 // Include pseudo-random numbers generator (rprand.h), based on Xoshiro128** and SplitMix64
 #define SUPPORT_RPRAND_GENERATOR        1
 // Mouse gestures are directly mapped like touches and processed by gestures system
-#define SUPPORT_MOUSE_GESTURES          1
+/* #define SUPPORT_MOUSE_GESTURES          1 */
 // Reconfigure standard input to receive key inputs, works with SSH connection.
-#define SUPPORT_SSH_KEYBOARD_RPI        1
+/* #define SUPPORT_SSH_KEYBOARD_RPI        1 */
 // Setting a higher resolution can improve the accuracy of time-out intervals in wait functions.
 // However, it can also reduce overall system performance, because the thread scheduler switches tasks more often.
 #define SUPPORT_WINMM_HIGHRES_TIMER     1
@@ -167,7 +167,7 @@
 #define SUPPORT_FILEFORMAT_PNG      1
 //#define SUPPORT_FILEFORMAT_BMP      1
 //#define SUPPORT_FILEFORMAT_TGA      1
-//#define SUPPORT_FILEFORMAT_JPG      1
+#define SUPPORT_FILEFORMAT_JPG      1     // assets/images/loading/loadingBG.jpg
 //#define SUPPORT_FILEFORMAT_GIF      1
 //#define SUPPORT_FILEFORMAT_QOI      1
 //#define SUPPORT_FILEFORMAT_PSD      1
@@ -276,7 +276,7 @@
 
 // Enable partial support for clipboard image, only working on SDL3 or
 // being on both Windows OS + GLFW or Windows OS + RGFW
-#define SUPPORT_CLIPBOARD_IMAGE    1
+/* #define SUPPORT_CLIPBOARD_IMAGE    1 */  // pulled BMP+JPG; JPG is now explicit above
 
 #if defined(SUPPORT_CLIPBOARD_IMAGE)
     #ifndef STBI_REQUIRED

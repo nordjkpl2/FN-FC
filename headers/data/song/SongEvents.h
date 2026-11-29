@@ -15,9 +15,6 @@
 /* Um evento: vals[0..3] = posicoes 1..4 do evento (value1, value2, value3, s1). NULL = ausente. */
 typedef void (*SongEventsFn)(void* user, double timeMs, const char* name, yyjson_val* const vals[4]);
 
-/* Eventos de um documento ja lido. Retorna quantos entregou. */
-int SongEvents_Read(yyjson_val* root, SongEventsFn fn, void* user);
-
 /* Le o arquivo (ausente = 0 eventos). quickCheck = 1 (chart grande): so faz o parse se o texto
  * tem "events" ou cara de nota legada. */
 int SongEvents_ReadFile(const char* path, char quickCheck, SongEventsFn fn, void* user);

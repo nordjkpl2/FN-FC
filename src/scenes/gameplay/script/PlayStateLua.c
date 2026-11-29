@@ -66,7 +66,7 @@ typedef struct {
 } LuaVar;
 
 char luaRootDir[256];
-char luaSongDir[256];
+static char luaSongDir[256];
 
 static Script scripts[LUA_SCRIPTS_MAX];
 static int scriptCount;
@@ -200,7 +200,7 @@ double LuaVars_Num(const char* name) {
     return v->num;
 }
 
-void LuaVars_Clear(void) {
+static void LuaVars_Clear(void) {
     for (int i = 0; i < varCount; i++) VarReset(&vars[i]);
     varCount = 0;
 }

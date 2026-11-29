@@ -22,7 +22,6 @@
 
 #include "yyjson.h"
 
-#define MI_ANALYZE_MAX_BYTES (32L * 1024L * 1024L)
 #define MI_NPS_WINDOW_MS     1000.0f
 
 static int MI_LevelByPeak(int peakNps)
@@ -141,28 +140,6 @@ char MI_AnalyzeChartRoot(yyjson_val *root, MI_ChartCost *out)
     return 1;
 }
 
-char MI_AnalyzeChart(const char *chartPath, MI_ChartCost *out)
-{
-    long size = 0;
-    char *buffer;
-    yyjson_doc *doc;
-    char ok;
-
-    if (out == NULL) return 0;
-    memset(out, 0, sizeof(*out));
-    if (chartPath == NULL) return 0;
-
-    buffer = MI_ReadFile(chartPath, &size, MI_ANALYZE_MAX_BYTES);
-    if (buffer == NULL) return 0;
-    doc = yyjson_read(buffer, (size_t)size, 0);
-    free(buffer);
-    if (doc == NULL) return 0;
-
-    ok = MI_AnalyzeChartRoot(yyjson_doc_get_root(doc), out);
-    yyjson_doc_free(doc);
-    return ok;
-}
-
 void MI_AddChartCost(ModImportStats *stats, const MI_ChartCost *cost)
 {
     if (stats == NULL || cost == NULL) return;
@@ -172,7 +149,7 @@ void MI_AddChartCost(ModImportStats *stats, const MI_ChartCost *cost)
     if (cost->level > stats->costLevel) stats->costLevel = cost->level;
 }
 
-const char *MI_CostLevelName(int level)
+static const char *MI_CostLevelName(int level)
 {
     switch (level) {
     case 2: return "alto";

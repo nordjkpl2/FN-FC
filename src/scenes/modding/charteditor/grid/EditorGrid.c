@@ -174,7 +174,7 @@ void EdArrows_DrawIcon(int lane, float cx, float cy, float size, Color tint) {
 
 // ---------- geometria ----------
 
-float EdPxPerMs(void) {
+static float EdPxPerMs(void) {
     return (GRID_Y1 - GRID_Y0) / (float)VIEW_MS;
 }
 

@@ -162,7 +162,7 @@ bool AnimParse_AppendAttr(char *buffer, size_t capacity, size_t *length, const c
     return true;
 }
 
-bool AnimParse_EndsWithXML(const char *path)
+static bool AnimParse_EndsWithXML(const char *path)
 {
     const char *extension = strrchr(path, '.');
     if (!extension) return false;

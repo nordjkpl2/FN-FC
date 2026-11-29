@@ -180,7 +180,6 @@ char Week_Delete(const WeekEntry* e){
 
 // ---------- campanha ----------
 static WeekEntry runWeek;
-static char runActive=0;
 static int runDiff=1, runPos=0, runTotal=0;
 static char runDirs[WEEK_MAX_SONGS][256];
 static char runMissing[64];
@@ -196,13 +195,11 @@ static inline int DirBaseMatch(const char* dirPath, const char* songName){
 void WeekRun_Start(const WeekEntry* e, int diff){
     runWeek=*e; runDiff=(diff<0)?0:(diff>2?2:diff); runPos=0; runTotal=0; runMissing[0]=0; memset(runDirs,0,sizeof(runDirs));
     SongEntry* songs=NULL; int n=SongList_Scan(&songs);
-    int resolved=0;
     for(int i=0;i<e->songCount;i++){
-        for(int k=0;k<n;k++) if(DirBaseMatch(songs[k].dir,e->songs[i].song)){ strncpy(runDirs[i],songs[k].dir,sizeof(runDirs[i])-1); resolved++; break; }
+        for(int k=0;k<n;k++) if(DirBaseMatch(songs[k].dir,e->songs[i].song)){ strncpy(runDirs[i],songs[k].dir,sizeof(runDirs[i])-1); break; }
     }
-    SongList_Free(songs); runActive=(resolved>0);
+    SongList_Free(songs);
 }
-void WeekRun_Stop(void){ runActive=0; }
 static inline void SkipMissing(void){
     while(runPos<runWeek.songCount && runDirs[runPos][0]==0){ strncpy(runMissing,runWeek.songs[runPos].song,sizeof(runMissing)-1); runMissing[sizeof(runMissing)-1]=0; runPos++; }
 }
@@ -218,7 +215,6 @@ int WeekRun_LastTotal(const WeekEntry* e){
     return 0;
 }
 void WeekRun_Finish(void){
-    runActive=0;
     for(int i=0;i<weekScoreCount;i++) if(strcmp(weekScores[i].file,runWeek.file)==0){ weekScores[i].score=runTotal; return; }
     if(weekScoreCount<WEEK_SCORE_SLOTS){
         strncpy(weekScores[weekScoreCount].file,runWeek.file,sizeof(weekScores[0].file)-1);

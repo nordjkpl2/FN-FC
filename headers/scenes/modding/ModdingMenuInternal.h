@@ -29,7 +29,6 @@ typedef enum {
 
 /* Estado (definido em ModdingMenu.c). */
 extern const char *const tabs[TAB_COUNT];
-extern ModdingMode mode;
 extern int selected;
 extern float offset;
 extern const char *stubTitle;
@@ -47,7 +46,6 @@ extern int impLastDup;
 extern char impLastValid;
 extern ModImportProgress impProg;
 
-extern Color outlineColor;
 extern Color fontColor;
 extern const Color selectedColor;
 

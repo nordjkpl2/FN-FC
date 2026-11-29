@@ -363,7 +363,6 @@ static void StartSelectedWeek(void) {
             snprintf(message, sizeof(message), "THIS WEEK HAS NO PLAYABLE SONGS");
 
         SetStatus(message);
-        WeekRun_Stop();
         return;
     }
 

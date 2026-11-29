@@ -86,7 +86,6 @@ bool MUi_Hover(Rectangle r);
 /* ---------------- texto ---------------- */
 void  MUi_Text(const char *t, float x, float y, float size, Color c);
 void  MUi_TextShadow(const char *t, float x, float y, float size, Color c);
-float MUi_TextWidth(const char *t, float size);
 void  MUi_TextCenter(const char *t, Rectangle r, float size, Color c);
 void  MUi_TextRight(const char *t, float right, float y, float size, Color c);
 void  MUi_ClipBegin(Rectangle r);   /* recorte (aninhavel, 4 niveis) */
@@ -99,7 +98,6 @@ void MUi_DrawBottomBar(void);   /* so status (quando ativo) ou "TAB shortcuts" a
 
 /* ---------------- overlay de atalhos (TAB) ---------------- */
 typedef struct { const char *key; const char *what; } MUiHelpRow;
-bool MUi_HelpOpen(void);
 bool MUi_HelpUpdate(void);   /* Update: TAB abre; TAB/Esc fecha. Devolve true se o editor deve parar aqui */
 void MUi_DrawHelp(const char *title, const MUiHelpRow *rows, int count);   /* Draw: por ultimo */
 void MUi_DrawPanel(Rectangle r);
@@ -117,9 +115,7 @@ void MUi_DrawSwatch(Rectangle r, Color c, bool selected);
 
 /* ---------------- campo de texto ---------------- */
 MUiTextEvent MUi_TextField(Rectangle r, char *buf, size_t cap);
-MUiTextEvent MUi_TextFieldEx(Rectangle r, char *buf, size_t cap, unsigned flags);
 void MUi_DrawTextField(Rectangle r, const char *buf, const char *hint);
-void MUi_TextFocus(char *buf, size_t cap);   /* foca por codigo, tudo selecionado */
 void MUi_TextBlur(void);
 bool MUi_TextActive(void);
 bool MUi_TextIsFocused(const char *buf);

@@ -56,7 +56,7 @@ static float StreamVolume(const Music* m) {
     return 0.0f;
 }
 
-void Audio_ApplyVolumes(void) {
+static void Audio_ApplyVolumes(void) {
     Music* s[4];
     int n = Audio_Streams(s);
     for(int i = 0; i < n; i++)

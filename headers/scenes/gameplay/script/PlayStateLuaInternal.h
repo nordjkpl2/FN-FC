@@ -77,7 +77,6 @@ typedef struct {
 
 /* ---- PlayStateLua.c ---- */
 extern char luaRootDir[256];   /* raiz do mod da musica ("" = so assets) */
-extern char luaSongDir[256];
 void LuaCore_CallTweenDone(const char* tag);
 void LuaCore_CallTimerDone(const char* tag, int loops, int loopsLeft);
 void LuaCore_CallEvent(const char* name, const char* v1, const char* v2);
@@ -95,7 +94,6 @@ void LuaVars_SetBool(const char* name, char b);
 /* Empilha o valor (nil se nao existe). Retorna 1 se existia. */
 int LuaVars_Push(lua_State* L, const char* name);
 void LuaVars_SetFromLua(lua_State* L, const char* name, int idx);
-void LuaVars_Clear(void);
 double LuaVars_Num(const char* name);   /* numero/bool como numero; 0 se nao existe */
 
 /* ---- PlayStateLuaObjects.c ---- */
@@ -142,7 +140,6 @@ typedef struct {
 } PropRef;
 
 int LuaEase_Parse(const char* s);
-float LuaEase_Apply(int ease, float t);
 void LuaTween_Start(const char* tag, const PropRef* ref, float to, float dur, int ease);
 void LuaTween_StartColor(const char* tag, const PropRef* ref, Color to, float dur, int ease);
 void LuaTween_Cancel(const char* tag);
@@ -172,7 +169,6 @@ void LuaProp_ResetChars(void);   /* escala/alpha/visible dos personagens mexidos
 /* ---- PlayStateLuaShaders.c ---- */
 int LuaShader_Init(const char* name);        /* initLuaShader: indice ou -1 */
 int LuaShader_Find(const char* name);
-FlixelShader* LuaShader_Get(int i);
 void LuaShader_Begin(LuaObj* o, float texW, float texH);
 void LuaShader_End(const LuaObj* o);
 void LuaShader_SetUniform(LuaObj* o, const char* name, const float* v, int n);

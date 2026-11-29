@@ -207,14 +207,6 @@ static CachedNoteSkin* ResolveNoteSkin(const char* skinName, const char* songDir
 /* API do cache                                                        */
 /* ------------------------------------------------------------------ */
 
-RayAnimationHandler Cache_GetNoteSkin(const char* skinName, const char* songDir) {
-    const CachedNoteSkin* skin = ResolveNoteSkin(skinName, songDir);
-    if (skin) return skin->animations;
-
-    EnsureDefaultLoaded();
-    return defaultSkin;
-}
-
 RayAnimationHandler* Cache_GetNoteSkinPtr(const char* skinName, const char* songDir) {
     CachedNoteSkin* skin = ResolveNoteSkin(skinName, songDir);
     return skin ? &skin->animations : Cache_GetDefaultNoteSkinPtr();
