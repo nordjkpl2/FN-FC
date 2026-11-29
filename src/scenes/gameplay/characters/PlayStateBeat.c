@@ -14,6 +14,7 @@
 #include "scenes/gameplay/events/PlayStateEventsInGameplay.h"
 #include "scenes/gameplay/characters/PlayStateExtraChars.h"
 #include "logic/beatmanager/BeatManager.h"
+#include "scenes/gameplay/script/PlayStateLua.h"
 #include "GameData.h"
 
 static const Song* beatSong;   /* musica da cena (ponteiro para o Song do PlayState) */
@@ -34,11 +35,13 @@ static void UpdateSection(void) {
 
     const Section* section = beatSong->sections + currentSection;
     PlayStateCamera_Follow(section->mustHit ? PlayStateAnimations_Bf() : PlayStateAnimations_Dad());
+    PlayStateLua_MoveCamera(section->mustHit);
     SetBpm(section->bpm);
 }
 
 static void StepHit(void) {
     PlayStateStage_Trigger(STAGE_TRIGGER_STEP, songBeat.step >> 2, songBeat.step, currentSection, 0);
+    PlayStateLua_Step(songBeat.step);
     if (currentSection >= beatSong->sectionCount)
         return;
 
@@ -50,6 +53,7 @@ static void StepHit(void) {
         currentSection++;
         UpdateSection();
         PlayStateStage_Trigger(STAGE_TRIGGER_SECTION, songBeat.step >> 2, songBeat.step, currentSection, 0);
+        PlayStateLua_Section(currentSection, currentSection < beatSong->sectionCount && beatSong->sections[currentSection].mustHit);
     }
 }
 
@@ -76,6 +80,7 @@ static void BeatHit(void) {
     /* a cada 4 batidas por padrao (Camera Bopping / camZooming mudam) */
     PlayStateCamera_BeatBump(beat, gameOptions.zoomFactorUI, gameOptions.zoomFactorGAME);
     PlayStateEvents_BeatHit(beat);   /* Bopping HUD / NewBopping HUD */
+    PlayStateLua_Beat(beat);
 
     /* beat nunca e negativo: "& 1" equivale a "% 2" sem divisao */
 
@@ -170,6 +175,10 @@ double PlayStateBeat_Time(void) {
 
 double PlayStateBeat_StepCrochet(void) {
     return songBeat.stepCrochet;
+}
+
+void PlayStateBeat_SkipCountdown(void) {
+    if (songBeat.time < 0) songBeat.time = 0;
 }
 
 char PlayStateBeat_InCountdown(void) {

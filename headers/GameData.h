@@ -29,6 +29,7 @@ typedef struct GameOptions {
     char shaders;             /* efeitos de tela dos eventos (TV, Glitch, Blackness, Grayscale): 0 = off, 1 = on (padrao: on) */
     char hitSoundBotplay;     /* som de acerto tambem quando o botplay acerta (padrao: off) */
     char noteSplashes;        /* splash nos receptores ao acertar uma nota (padrao: on) */
+    char noteStyle;           /* NOTE_STYLE_*: Global (atual) ou Vanilla (hold cover do FNF nos sustains) */
     char strumBgPercent;      /* fundo preto atras dos receptores: 0 = off, 10..100 = opacidade em % */
     char strumMobileVisible;  /* 1 = tela dividida em 4 colunas com as cores das notas */
     char hiddenNotesAlt;      /* Hidden Notes: 0 Off, 1 Alternate, 2 Only Playable, 3 Alternate Playable (ver GameData_HiddenShowsSide) */
@@ -71,6 +72,10 @@ typedef struct GameOptions {
 #define TIME_TEXT_DEFAULT 0
 #define TIME_TEXT_LEFT    1
 #define TIME_TEXT_ELAPSED 2
+
+/* Note Style: Global = como sempre foi; Vanilla = brilho do FNF (hold cover) enquanto segura o sustain. */
+#define NOTE_STYLE_GLOBAL  0
+#define NOTE_STYLE_VANILLA 1
 
 /* Estilo de scroll (gameOptions.scroll): Middledown = middlescroll + downscroll ao mesmo tempo. */
 #define SCROLL_UP         0

@@ -30,6 +30,8 @@ char PlayStateBeat_SingerIsBf(void);
 
 /* Contagem regressiva ativa (songBeat.time < 0). */
 char PlayStateBeat_InCountdown(void);
+/* skipCountdown dos scripts: o relogio vai direto para 0 (sem 3, 2, 1, vai). */
+void PlayStateBeat_SkipCountdown(void);
 
 /* Avanca a contagem e anima o texto/GF da intro. Chamar so com InCountdown. */
 void PlayStateBeat_Countdown(float deltaTime);

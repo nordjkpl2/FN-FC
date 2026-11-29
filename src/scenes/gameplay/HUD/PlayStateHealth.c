@@ -88,6 +88,15 @@ static float Scaled(float delta) {
     return delta * mult[delta > 0.0f ? HEALTH_MULT_GAIN : HEALTH_MULT_LOSS];
 }
 
+/* Scripts (escala Psych 0..2 convertida pelo chamador): valor cru, sem multiplicador. */
+float PlayStateHealth_Get(void) {
+    return health;
+}
+
+void PlayStateHealth_Set(float value) {
+    AddRaw(value - health);
+}
+
 void PlayStateHealth_Add(float delta) {
     AddRaw(Scaled(delta));
 }

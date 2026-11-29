@@ -143,6 +143,11 @@ static void FinalizeCamera(Character* c, char isDad, const float* stageOffset) {
 static StageSprite sprites[STAGE_MAX_SPRITES]; // compartilhado por Prefetch e LoadModStage
 static StageScript script;                     // animacoes e playAnim do .lua (so no load)
 static PlayStateStage* activeStage;            // stage carregado: recebe as batidas
+static char scriptOwned;                       // o .lua roda na VM (gameplay/script): aqui so o .json
+
+void PlayStateStage_SetScriptOwned(char on) {
+    scriptOwned = on;
+}
 
 // Inicia a decodificacao das imagens do stage em fundo. Mesma busca do Load; erros ficam para ele.
 void PlayStateStage_Prefetch(const char* name, const char* songDir) {
@@ -330,7 +335,7 @@ static char LoadModStage(PlayStateStage* stage, const char* name, const char* so
 
     int count = 0;
     memset(&script, 0, sizeof(script));
-    if (hasLua) {
+    if (hasLua && !scriptOwned) {
         char* text = LoadFileText(luaPath);
         if (text != NULL) {
             count = Stage_ParseLuaScript(text, sprites, STAGE_MAX_SPRITES, &script);

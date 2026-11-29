@@ -13,7 +13,6 @@
 #include "data/modimport/ModImportVSlice.h"
 #include "data/modimport/ModImportPath.h"
 #include "data/modimport/ModImportFiles.h"
-#include "logic/stage/ExtraCharScript.h"
 #include "data/modimport/ModImportParse.h"
 
 #include "threads/cpu/Jobs.h"
@@ -172,14 +171,6 @@ static void MI_ScanChartOnce(const char *chartPath, MI_ImportContext *context)
     yyjson_doc_free(doc);
 }
 
-static int MI_IsExtraCharScript(const char *path)
-{
-    char *text = LoadFileText(path);
-    if (text == NULL) return 0;
-    const int yes = ExtraCharScript_Parse(text, NULL);
-    UnloadFileText(text);
-    return yes;
-}
 
 static int MI_CopyChartsFromDirectory(const char *sourceDir, const char *destinationSong,
                                      MI_ImportContext *context, int *chartCount)
@@ -194,8 +185,9 @@ static int MI_CopyChartsFromDirectory(const char *sourceDir, const char *destina
         char destination[MI_PATH_MAX];
         if (MI_IsDirectoryPath(entries.paths[i])) continue;
         if (MI_EndsWithI(base, ".lua")) {
-            /* Personagem extra do modelo ItsCapp: a gameplay le sem VM (PlayStateExtraChars). */
-            if (MI_IsExtraCharScript(entries.paths[i]) && MI_IsSafeComponent(base) &&
+            /* Scripts da musica: a gameplay roda na VM Lua (gameplay/script); os de personagem
+               extra (modelo ItsCapp) continuam em C (PlayStateExtraChars). */
+            if (MI_IsSafeComponent(base) &&
                 MI_Join(destination, sizeof(destination), destinationSong, base))
                 (void)MI_CopyFile(entries.paths[i], destination, &context->stats->bytes);
             else

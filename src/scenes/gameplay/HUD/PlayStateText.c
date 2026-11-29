@@ -103,8 +103,9 @@ static int lastTimeText = -1;
 static float timeProgress;      // 0..1 da musica (barra do estilo bar)
 static float timeBarX, timeBarY; // canto superior esquerdo da barra (coordenadas logicas)
 // Layout do HUD Editor (HudConfig), lido no Init.
-static float timeScale = 1.0f, scoreScale = 1.0f;
-static char showTime = 1, showScoreEl = 1, showTitle = 1, showBotplay = 1;
+static float timeScale = 1.0f, scoreScale = 1.0f, markScale = 1.0f;
+static float markOffX, markOffY;
+static char showTime = 1, showScoreEl = 1, showTitle = 1, showBotplay = 1, showMark = 1;
 
 static void HudText_Style(HudText* t, float size, Color color, Color shadow,
                           float shadowX, float shadowY, HudAlign align) {
@@ -302,12 +303,17 @@ void PlayStateText_Init(const char* songDir) {
     const HudElement* eScore = &hud->el[HUD_EL_SCORE];
     const HudElement* eTitle = &hud->el[HUD_EL_TITLE];
     const HudElement* eBot = &hud->el[HUD_EL_BOTPLAY];
+    const HudElement* eMark = &hud->el[HUD_EL_MARK];
     timeScale = (float)eTime->scalePct / 100.0f;
     scoreScale = (float)eScore->scalePct / 100.0f;
     showTime = eTime->visible;
     showScoreEl = eScore->visible;
     showTitle = eTitle->visible;
     showBotplay = eBot->visible;
+    showMark = eMark->visible;
+    markScale = (float)eMark->scalePct / 100.0f;
+    markOffX = (float)eMark->offsetX;
+    markOffY = (float)eMark->offsetY;
     lastTimePos = -1; // escala pode ter mudado: refaz o layout do tempo
 
     HudText_StyleOutline(&hTime, 20.0f * timeScale, WHITE, BLACK, OUTLINE_TIME, HUD_ALIGN_CENTER);
@@ -332,11 +338,11 @@ void PlayStateText_Init(const char* songDir) {
 
     HudText_Style(&hBotplay, 22.0f * (float)eBot->scalePct / 100.0f, (Color){255, 255, 255, 125}, (Color){0, 0, 0, 110}, 2.0f, 2.0f, HUD_ALIGN_LEFT);
     HudText_SetAnchor(&hBotplay, 22.0f, 20.0f);
-    HudText_SetText(&hBotplay, "BOTPLAY");
+    HudText_SetText(&hBotplay, HudConfig_Text(hud, HUD_EL_BOTPLAY));
 
-    HudText_Style(&hMark, MARK_FONT, (Color){255, 255, 255, 150}, (Color){0, 0, 0, 140}, 1.0f, 1.0f, HUD_ALIGN_RIGHT);
+    HudText_Style(&hMark, MARK_FONT * markScale, (Color){255, 255, 255, 150}, (Color){0, 0, 0, 140}, 1.0f, 1.0f, HUD_ALIGN_RIGHT);
     HudText_SetAnchor(&hMark, MARK_RIGHTUP_X, MARK_RIGHTUP_Y);
-    HudText_SetText(&hMark, ENGINE_VERSION_TEXT);
+    HudText_SetText(&hMark, HudConfig_Text(hud, HUD_EL_MARK));
 
     // lyrics.lua (D&B): makeLuaText(x 0, y 480, largura 1250) centrado, vcr 28, contorno preto.
     HudText_StyleOutline(&hLyrics, LYRICS_FONT, WHITE, BLACK, OUTLINE_TIME, HUD_ALIGN_CENTER);
@@ -417,17 +423,18 @@ static void ApplyTimePosition(int lift) {
     HudText_SetAnchor(&hTime, x, y);
 }
 
-// Aplica gameOptions.engineMarkPos a marca. Barato (so muda ancora), entao roda todo refresh.
+// Aplica gameOptions.engineMarkPos a marca (+ deslocamento do HUD Editor). Barato, roda todo refresh.
 static void ApplyEngineMarkPosition(void) {
     if (gameOptions.engineMarkPos == ENGINE_MARK_POS_RIGHTUP) {
-        hMark.offX = hMark.offY = 0.0f; // so segue o tempo na posicao Default
+        hMark.offX = markOffX; // so segue o tempo na posicao Default
+        hMark.offY = markOffY;
         HudText_SetAlign(&hMark, HUD_ALIGN_RIGHT);
         HudText_SetAnchor(&hMark, MARK_RIGHTUP_X, MARK_RIGHTUP_Y);
         return;
     }
-    const float y = SCROLL_IS_DOWN(gameOptions.scroll) ? timeTopY - MARK_FONT - MARK_GAP : timeBottomY + MARK_GAP;
-    hMark.offX = hTime.offX;
-    hMark.offY = hTime.offY;
+    const float y = SCROLL_IS_DOWN(gameOptions.scroll) ? timeTopY - MARK_FONT * markScale - MARK_GAP : timeBottomY + MARK_GAP;
+    hMark.offX = hTime.offX + markOffX;
+    hMark.offY = hTime.offY + markOffY;
     HudText_SetAlign(&hMark, HUD_ALIGN_CENTER);
     HudText_SetAnchor(&hMark, TEXT_CENTER_X, y);
 }
@@ -520,7 +527,7 @@ void PlayStateText_Refresh(int score, int misses, int accuracy, float songTime, 
     HudText_Flush(&hBotplay);
     HudText_Flush(&hLyrics);
 
-    if (gameOptions.engineMark) HudText_Flush(&hMark);
+    if (gameOptions.engineMark && showMark) HudText_Flush(&hMark);
 }
 
 // Desenha so os blits (ja rasterizados em Refresh). Dentro da camera do HUD.
@@ -539,7 +546,7 @@ void PlayStateText_Draw(char showScore, char scorePosition) {
 
     if (showTime) HudText_Blit(&hTime);
     if (showTitle) HudText_Blit(&hTitle);
-    if (gameOptions.engineMark) HudText_Blit(&hMark);
+    if (gameOptions.engineMark && showMark) HudText_Blit(&hMark);
 
     if (showScore && OneLine(scorePosition)) {
         HudText_BlitScaled(&hPsych, 1.0f + SCORE_BUMP_SCALE * scoreBump);

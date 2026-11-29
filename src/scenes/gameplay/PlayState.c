@@ -30,9 +30,11 @@
 #include "scenes/gameplay/characters/PlayStateAnimations.h"
 #include "scenes/gameplay/HUD/PlayStateRatingPopups.h"
 #include "scenes/gameplay/visual/PlayStateNoteSplash.h"
+#include "scenes/gameplay/visual/PlayStateHoldCover.h"
 #include "logic/notes/NoteTypes.h"
 #include "scenes/gameplay/events/PlayStateEventsInGameplay.h"
 #include "scenes/gameplay/characters/PlayStateExtraChars.h"
+#include "scenes/gameplay/script/PlayStateLua.h"
 #include "core/Log.h"
 #include "core/ModPath.h"
 #include "data/dialogue/Dialogue.h"
@@ -73,6 +75,7 @@ static DialogueFile dialogueFile;
 static PlayStateStage stage;
 
 // vida: taxas por evento, decididas uma vez por cena (ver ConfigureHealthRates)
+static char luaDeadSent; // onGameOver ja chamado nesta tentativa
 static float oppDrain;   // perda por nota do oponente (0 = drain desligado)
 static float botGain;    // ganho por nota do botplay (0 = desligado)
 
@@ -110,6 +113,7 @@ static void Event_OpponentHit(Note* note) {
         PlayStateHealth_Drain(oppDrain);   // drain nunca mata: para em 0
     PlayStateAnimations_OpponentHit(note);
     PlayStateStrums_ConfirmDad(note->id);
+    PlayStateLua_NoteHit(note);
 }
 
 /* Acerto automatico do lado do BF (botplay, ou a IA no Play as oponente). */
@@ -124,14 +128,33 @@ static void Event_BotHit(Note* note) {
         PlayStateHealth_Drain(oppDrain);    // a IA do BF acertando desconta a vida, como o oponente
     PlayStateAnimations_BotHit(note);
     PlayStateStrums_ConfirmBf(note->id);
+    PlayStateLua_NoteHit(note);
     if (!NoteTypes_Get(note->type)->noSplash)
         PlayStateNoteSplash_Spawn(note->id, 1);
+}
+
+/* Note Style Vanilla: cover no receptor do lado da nota; estouro final so no lado de quem joga (ou do botplay). */
+static void HoldCover(const Note* note) {
+    if (NoteTypes_Get(note->type)->noSplash) return;
+    const char burst = PlayStatePlayerInput_Owner(note) >= 0 || (gameOptions.botplay && note->mustHit);
+    PlayStateHoldCover_Hold(note->id, (char)note->mustHit, note->time + note->length, burst);
+}
+
+static void Event_OpponentHold(const Note* note) {
+    PlayStateAnimations_OpponentHold(note);
+    HoldCover(note);
+}
+
+static void Event_BotHold(const Note* note) {
+    PlayStateAnimations_BotHold(note);
+    HoldCover(note);
 }
 
 static void Event_PlayerHold(const Note* note) {
     PlayStateHealth_AddForSide(0.04f * RayGame_DeltaTime(), (char)note->mustHit);
     if (note->mustHit) PlayStateAnimations_PlayerHold(note);
     else PlayStateAnimations_OpponentHold(note);   // jogador no lado do oponente (Co-Op ou Play as)
+    HoldCover(note);
 }
 
 static void Event_PlayerHit(Note* note, PlayerRating rating) {
@@ -141,20 +164,26 @@ static void Event_PlayerHit(Note* note, PlayerRating rating) {
     else PlayStateAnimations_OpponentHit(note);
     if (!NoteTypes_Get(note->type)->noSplash)
         PlayStateNoteSplash_Spawn(note->id, note->mustHit);   // splash no receptor do lado que acertou
+    PlayStateLua_NoteHit(note);
+}
+
+static void Event_PlayerMiss(int lane, const Note* note) {
+    PlayStateAnimations_PlayerMiss(lane, note);
+    PlayStateLua_NoteMiss(lane, note);
 }
 
 static void SetupEvents(void) {
     static const PlayStateNoteEvents noteEvents = {
         .opponentHit = Event_OpponentHit,
         .botHit = Event_BotHit,
-        .opponentHold = PlayStateAnimations_OpponentHold,
-        .botHold = PlayStateAnimations_BotHold,
+        .opponentHold = Event_OpponentHold,
+        .botHold = Event_BotHold,
         .playerHold = Event_PlayerHold,
         .miss = PlayStatePlayerInput_MissNote,
     };
     static const PlayStatePlayerInputEvents inputEvents = {
         .hit = Event_PlayerHit,
-        .miss = PlayStateAnimations_PlayerMiss,
+        .miss = Event_PlayerMiss,
     };
 
     PlayStateNoteSpawn_SetEvents(&noteEvents);
@@ -193,6 +222,7 @@ static void ConfigureHealthRates(void) {
 static void ResetState(void) {
     ConfigureHealthRates();
     lastAppliedMusicVolume = -1.0f;
+    luaDeadSent = 0;
 
     PlayStatePlayerInput_Reset();
     PlayStateText_Reset();
@@ -201,6 +231,7 @@ static void ResetState(void) {
     PlayStateCamera_Reset(PlayStateAnimations_Dad());
     PlayStateRatingPopups_Reset();
     PlayStateNoteSplash_Reset();
+    PlayStateHoldCover_Reset();
     PlayStatePause_Reset();
     PlayStateDeath_Reset();
 }
@@ -220,6 +251,8 @@ static void Restart(void) {
 
     PlayStateBeat_Start(&song);
     PlayStateEvents_Reset();
+    PlayStateLua_Restart();
+    if (PlayStateLua_SkipCountdown()) PlayStateBeat_SkipCountdown();
 
     const Vector2 dad = DadPosition();
     PlayStateCamera_SetPosition(dad.x + SCREEN_W / 2, dad.y + SCREEN_H / 2);
@@ -362,12 +395,11 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
     PlayStateEvents_ForEachCharChange(PlayStateAnimations_PreloadCharacter); // troca sem disco
     LoadMark("characters");
 
+    // Scripts Lua (VM so se houver): o stage .lua roda la, aqui o stage le so o .json.
+    PlayStateStage_SetScriptOwned(PlayStateLua_Load(&song, songDir, song.stage));
     PlayStateStage_Load(&stage, song.stage, songDir,
                         PlayStateAnimations_Gf(), PlayStateAnimations_Dad(), PlayStateAnimations_Bf());
-    PlayStateExtraChars_Load(songDir, PlayStateStage_BackCount(&stage), PlayStateStage_FrontCount(&stage),
-                             PlayStateEvents_LuaBackSprites());   // scripts da musica (modelo ItsCapp)
-    PlayStateEvents_WarnMissingExtraChars();
-    ImagePrefetch_Clear();      // descarta o que ninguem usou
+    PlayStateStage_SetScriptOwned(0);
     if (stage.hideGirlfriend)
         PlayStateAnimations_HideGirlfriend();
     LoadMark("stage");
@@ -380,7 +412,17 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
     PlayStateAudio_StartPaused();
     LoadMark("notes");
 
+    PlayStateLua_Create();      // onCreate (custom_notetypes precisam das notas)
+    PlayStateExtraChars_Load(songDir, PlayStateStage_BackCount(&stage) + PlayStateLua_WorldBackCount(),
+                             PlayStateStage_FrontCount(&stage) + PlayStateLua_WorldFrontCount(),
+                             PlayStateEvents_LuaBackSprites());   // scripts da musica (modelo ItsCapp)
+    PlayStateEvents_WarnMissingExtraChars();
+    PlayStateEvents_WarnUnsupported();
+    ImagePrefetch_Clear();      // descarta o que ninguem usou
+    LoadMark("scripts");
+
     PlayStateNoteSplash_Load();
+    PlayStateHoldCover_Load();
     PlayStateBeat_Start(&song);
     const Vector2 dad = DadPosition();
     PlayStateCamera_SetPosition(dad.x, dad.y);
@@ -391,6 +433,8 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
 
     PlayStateCamera_SetGameZoom(stage.defaultCameraZoom);
     PlayStateCamera_SetSpeed(stage.cameraSpeed);
+    PlayStateLua_CreatePost();
+    if (PlayStateLua_SkipCountdown()) PlayStateBeat_SkipCountdown();
 
     // Aquece os streams de audio antes do primeiro frame.
     ClearBackground(BLACK);
@@ -488,6 +532,7 @@ static char UpdateSong(void) {
     // Hits automaticos, hold e miss das notas (antes ficava no Draw).
     const PlayStateNoteView view = NoteView();
     PlayStateNoteSpawn_Update(&view);
+    PlayStateHoldCover_Update(view.time, view.paused);
 
     return 0;
 }
@@ -596,8 +641,15 @@ static void PlayState_Update(RayScene* scene) {
         scene->staticWhenIdle = true;
     }
 
+    if (PlayStateHealth_IsDead()) {
+        if (!luaDeadSent) PlayStateLua_GameOver();
+        luaDeadSent = 1;
+    } else {
+        PlayStateLua_Update(dt);
+    }
     PlayStateHealth_Update(dt);
     PlayStateCamera_Update(dt, stage.defaultCameraZoom);
+    if (!PlayStateHealth_IsDead()) PlayStateLua_UpdatePost(dt);
 }
 
 /* ------------------------------------------------------------------ */
@@ -614,10 +666,12 @@ static void DrawWorld(float dt) {
         return;
     }
 
+    const char filtered = PlayStateLua_BeginWorldFilters();   // camGame.setFilters (runHaxeCode)
     PlayStateCamera_BeginGame();
 
     PlayStateExtraChars_Draw(EXTRA_SLOT_BEHIND_STAGE, NULL);
     PlayStateStage_DrawBack(&stage, paused);
+    PlayStateLua_DrawWorld(0);
 
     if (!paused) {
         PlayStateBeat_UpdateIdle(dt);
@@ -634,9 +688,11 @@ static void DrawWorld(float dt) {
     PlayStateAnimations_Draw();
 
     PlayStateStage_DrawFront(&stage, paused);
+    PlayStateLua_DrawWorld(1);
     PlayStateExtraChars_Draw(EXTRA_SLOT_FRONT, NULL);
 
     Render_StopCamera();
+    if (filtered) PlayStateLua_EndWorldFilters();
 }
 
 /* Nome do jogador no Co-Op (vazio = "Player N"). */
@@ -664,6 +720,7 @@ static void DrawHud(float dt) {
 
     const PlayStateNoteView view = NoteView();
     PlayStateNoteSpawn_Draw(&view);
+    PlayStateHoldCover_Draw(dt);
     PlayStateStrums_DrawKeyMonitor();
 
     PlayStateHealth_Draw(PlayStateAnimations_Dad()->icon, PlayStateAnimations_Bf()->icon);
@@ -713,11 +770,18 @@ static void DrawScene(float dt) {
 
     DrawWorld(dt);
 
+    const char hudFiltered = PlayStateLua_BeginHudFilters();   // camHUD.setFilters
     PlayStateCamera_BeginHUD();
     PlayStateEvents_DrawLetterbox(); // barras antes do HUD: notas ficam visiveis
-    if (PlayStateEvents_HudVisible()) DrawHud(dt);   // Set Property camHUD.visible
+    if (PlayStateEvents_HudVisible()) {   // Set Property camHUD.visible
+        PlayStateLua_DrawHud(0);
+        DrawHud(dt);
+        PlayStateLua_DrawHud(1);
+    }
     Render_StopCamera();
+    if (hudFiltered) PlayStateLua_EndHudFilters();
     PlayStateEvents_Draw(); // camOther: fades cobrem a tela (HUD incluso), sem zoom/giro do HUD
+    PlayStateLua_DrawOther();
     PlayStateChartInfo_Draw(); // debug: por cima de tudo
     if (dialogueOn) {
         PlayStateCamera_BeginHUD();
@@ -823,6 +887,7 @@ static void PlayState_Destroy([[maybe_unused]] RayScene* scene) {
     // Sons comuns e ui continuam carregados (reuso na proxima musica); so garante que nada toca.
     PlayStateDeath_Stop();
 
+    PlayStateLua_Unload();      // antes das notas/personagens: onDestroy ainda le o estado
     PlayStateNoteSpawn_Unload();
     PlayStateChartInfo_Unload();
     PlayStateEvents_Unload();

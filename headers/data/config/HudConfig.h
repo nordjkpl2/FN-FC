@@ -13,6 +13,7 @@ typedef enum {
     HUD_EL_SCORE,      /* score / misses / precisao */
     HUD_EL_TITLE,      /* nome da musica */
     HUD_EL_BOTPLAY,    /* marca BOTPLAY */
+    HUD_EL_MARK,       /* marca d'agua da engine (aparece com a opcao Engine Mark ligada) */
     HUD_ELEMENTS
 } HudElementId;
 
@@ -21,6 +22,7 @@ typedef struct {
     int offsetY;
     int scalePct;   /* 100 = padrao (barra de vida: escala dos icones) */
     char visible;
+    char text[40];  /* texto proprio (so elementos com HudConfig_HasText); vazio = padrao */
 } HudElement;
 
 typedef struct {
@@ -41,6 +43,10 @@ void HudConfig_Set(const HudConfig* cfg);
 /* Grava assets/hud.json. Retorna 1 se gravou. */
 char HudConfig_Save(void);
 void HudConfig_Defaults(HudConfig* out);
+/* 1 se o texto do elemento pode ser editado (botplay, marca d'agua). */
+char HudConfig_HasText(int id);
+/* Texto do elemento: o proprio ou o padrao. */
+const char* HudConfig_Text(const HudConfig* cfg, int id);
 /* Nome legivel do elemento (editor). */
 const char* HudConfig_Name(int id);
 

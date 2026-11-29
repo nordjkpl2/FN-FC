@@ -725,6 +725,8 @@ void PlayStateNoteSpawn_Draw(const PlayStateNoteView* view) {
             continue;
 
         const StrumNote* strum = (note->mustHit ? view->bfStrums : view->dadStrums) + note->id;
+        if (strum->object.color.a == 0)
+            continue;   /* Psych: a nota copia o alpha do receptor (scripts escondem a coluna) */
 
         renderNote.position.x = strum->object.position.x;
         renderNote.position.y = strum->object.position.y - speedMult * (note->time - time);
@@ -766,7 +768,7 @@ void PlayStateNoteSpawn_Draw(const PlayStateNoteView* view) {
         if (!note->pressed) {
             drawBudget--;
             renderNote.scaleX = renderNote.scaleY = HeadScale(note);
-            renderNote.color = WHITE;
+            renderNote.color = (Color){255, 255, 255, strum->object.color.a};
             const int ts = typeSkinOf[note->type];
             if (ts >= 0) {   /* textura do tipo: copia com a animacao da skin dele (lane state intacto) */
                 RayAnimatedObject head = renderNote;

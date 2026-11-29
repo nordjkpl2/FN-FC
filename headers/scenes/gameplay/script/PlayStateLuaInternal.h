@@ -1,0 +1,185 @@
+/*
+ * Friday Night Funkin' C Engine (c) 2026 nordjkpl
+ * PlayStateLuaInternal.h - estado compartilhado entre os arquivos de gameplay/script (nao incluir fora dele).
+ *
+ * Objetos (makeLuaSprite/makeLuaText), tweens/timers, propriedades (setProperty) e shaders.
+ * Sem alocacao por frame: objetos e animacoes alocam no create; tweens/timers vivem em pools fixos.
+ */
+#pragma once
+#ifndef PLAYSTATE_LUA_INTERNAL_H
+#define PLAYSTATE_LUA_INTERNAL_H
+
+#include <stdint.h>
+#include "Render.h"
+#include "lua54/src/lua.h"
+#include "lua54/src/lauxlib.h"
+#include "lua54/src/lualib.h"
+#include "rendering/shaders/ShaderTranslate.h"
+
+#define LUA_TAG_MAX 64
+#define LUAOBJ_MAX 768
+#define LUAOBJ_UNIFORMS 8
+#define LUA_MEMBERS_MAX (LUAOBJ_MAX + 3)
+#define LUA_MARK_GF  (-1)
+#define LUA_MARK_DAD (-2)
+#define LUA_MARK_BF  (-3)
+
+typedef enum { LCAM_GAME = 0, LCAM_HUD, LCAM_OTHER } LuaCam;
+typedef enum { LOBJ_SPRITE = 1, LOBJ_TEXT } LuaObjKind;
+
+typedef struct {
+    char name[40];
+    short atlasAnim;      /* animacao do atlas (prefixo); -1 = nenhuma */
+    uint8_t loop;
+    uint8_t idxCount;     /* addAnimationByIndices: frames escolhidos (0 = todos) */
+    float fps;
+    float offX, offY;     /* addOffset */
+    uint8_t* idx;
+} LuaAnim;
+
+typedef struct {
+    char name[32];
+    float v[4];
+    uint8_t n;            /* 1..4 floats */
+    int loc;              /* cache do GetShaderLocation para o programa locProg */
+    unsigned int locProg;
+} LuaUniform;
+
+typedef struct {
+    char tag[LUA_TAG_MAX];
+    uint32_t hash;
+    uint8_t kind, cam, added, visible, flipX, flipY, isGraphic, glitch, hitboxSet;
+    short tex;            /* LuaTex; -1 = sem imagem */
+    short shader;         /* LuaShader; -1 = nenhum */
+    short font;           /* LuaFont (texto) */
+    float x, y, sfX, sfY, scaleX, scaleY, angle, alpha;
+    float offX, offY;     /* offset do Flixel */
+    float originX, originY;
+    char originSet;
+    float gw, gh;         /* frameWidth/frameHeight (graphic, imagem ou 1o frame) */
+    Color color;
+    /* animacao */
+    LuaAnim* anims;
+    int animCount, animCap;
+    int curAnim;          /* -1 = nenhuma */
+    int frame;
+    float animTime;
+    char animFinished;
+    /* uniforms proprios (cada sprite tem o seu shader na Psych) */
+    LuaUniform uni[LUAOBJ_UNIFORMS];
+    int uniCount;
+    /* texto */
+    char* text;
+    float textSize, borderSize, fieldWidth;
+    Color borderColor;
+    uint8_t align;        /* 0 = esquerda, 1 = centro, 2 = direita */
+} LuaObj;
+
+/* ---- PlayStateLua.c ---- */
+extern char luaRootDir[256];   /* raiz do mod da musica ("" = so assets) */
+extern char luaSongDir[256];
+void LuaCore_CallTweenDone(const char* tag);
+void LuaCore_CallTimerDone(const char* tag, int loops, int loopsLeft);
+void LuaCore_CallEvent(const char* name, const char* v1, const char* v2);
+void LuaCore_SetGlobalAll(const char* name, double value);   /* setOnLuas (numero) */
+int LuaCore_CallGlobalFrom(lua_State* from, const char* fn); /* callOnLuas: soma de quem tem */
+/* Arquivo do mod: <root>/<rel>, depois assets/<rel>. */
+char LuaCore_Find(const char* rel, char* out, size_t cap);
+uint32_t LuaCore_Hash(const char* s);
+const char* LuaCore_ScriptName(lua_State* L);
+
+/* Variaveis livres (setVar/getVar e setProperty de nome desconhecido). */
+void LuaVars_SetNum(const char* name, double v);
+void LuaVars_SetStr(const char* name, const char* s);
+void LuaVars_SetBool(const char* name, char b);
+/* Empilha o valor (nil se nao existe). Retorna 1 se existia. */
+int LuaVars_Push(lua_State* L, const char* name);
+void LuaVars_SetFromLua(lua_State* L, const char* name, int idx);
+void LuaVars_Clear(void);
+double LuaVars_Num(const char* name);   /* numero/bool como numero; 0 se nao existe */
+
+/* ---- PlayStateLuaObjects.c ---- */
+LuaObj* LuaObj_Find(const char* tag);
+int LuaObj_Index(const LuaObj* o);
+LuaObj* LuaObj_At(int i);
+LuaObj* LuaObj_Make(const char* tag, LuaObjKind kind);   /* substitui se ja existe */
+void LuaObj_Remove(const char* tag, char destroy);
+char LuaObj_LoadImage(LuaObj* o, const char* image, char animated);
+void LuaObj_MakeGraphic(LuaObj* o, float w, float h, Color c);
+void LuaObj_UpdateHitbox(LuaObj* o);
+void LuaObj_SetGraphicSize(LuaObj* o, float w, float h);
+void LuaObj_ScreenCenter(LuaObj* o, char axis);   /* 'x', 'y' ou 0 = ambos */
+float LuaObj_Width(const LuaObj* o);
+float LuaObj_Height(const LuaObj* o);
+char LuaObj_AddAnim(LuaObj* o, const char* name, const char* prefix, float fps, char loop, const char* indices);
+void LuaObj_AddOffset(LuaObj* o, const char* name, float x, float y);
+char LuaObj_Play(LuaObj* o, const char* name, char forced);
+const char* LuaObj_AnimName(const LuaObj* o);
+void LuaObj_Add(LuaObj* o, char front);
+void LuaObj_SetOrder(LuaObj* o, int pos);
+int LuaObj_GetOrder(const char* tag);   /* tags e gfGroup/dadGroup/boyfriendGroup; -1 = nao achou */
+void LuaObj_SetText(LuaObj* o, const char* text);
+void LuaObj_SetFont(LuaObj* o, const char* file);
+void LuaObj_UpdateAll(float dt);
+void LuaObj_DrawLayer(LuaCam cam, int part);   /* part: 0 = atras do marcador, 1 = na frente, 2 = todos */
+int LuaObj_CountWorld(char front);
+void LuaObj_Clear(char keepCache);
+void LuaObj_FreeCache(void);
+Sound* LuaObj_Sound(const char* name);           /* sounds/<name>.ogg (cache) */
+Texture2D LuaObj_Precache(const char* image);    /* precacheImage */
+
+/* ---- PlayStateLuaTween.c ---- */
+typedef enum {
+    PR_NONE = 0, PR_OBJ, PR_CHAR, PR_CAM, PR_STRUM, PR_GLOBAL, PR_VAR, PR_HUDITEM
+} PropKind;
+typedef struct {
+    uint8_t kind;
+    uint8_t field;
+    short idx;
+    char name[LUA_TAG_MAX];   /* PR_VAR */
+} PropRef;
+
+int LuaEase_Parse(const char* s);
+float LuaEase_Apply(int ease, float t);
+void LuaTween_Start(const char* tag, const PropRef* ref, float to, float dur, int ease);
+void LuaTween_StartColor(const char* tag, const PropRef* ref, Color to, float dur, int ease);
+void LuaTween_Cancel(const char* tag);
+void LuaTween_DropObj(int objIndex);   /* sprite removido: os tweens dele param */
+void LuaTimer_Start(const char* tag, float secs, int loops);
+void LuaTimer_Cancel(const char* tag);
+void LuaTween_Update(float dt);
+void LuaTween_Clear(void);
+
+/* ---- PlayStateLuaProps.c ---- */
+PropRef LuaProp_Resolve(const char* path);
+double LuaProp_Get(const PropRef* r);
+void LuaProp_Set(const PropRef* r, double v);
+/* Empilha o valor com o tipo certo (bool/string/numero). */
+void LuaProp_Push(lua_State* L, const char* path);
+/* Valor do Lua no indice idx (numero, bool ou string). */
+void LuaProp_SetFromLua(lua_State* L, const char* path, int idx);
+PropRef LuaProp_Strum(int index, const char* field);   /* 0..3 oponente, 4..7 jogador */
+void LuaProp_PushGroup(lua_State* L, const char* group, int i, const char* field);
+void LuaProp_SetGroup(lua_State* L, const char* group, int i, const char* field, int idx);
+void LuaProp_PushClass(lua_State* L, const char* cls, const char* field);
+int LuaProp_CharTarget(const char* name);   /* 0 dad, 1 bf, 2 gf, -1 */
+Color LuaProp_ParseColor(lua_State* L, int idx);   /* numero 0xAARRGGBB ou texto "FF0000"/"0xFF..." */
+Color LuaProp_ColorFromHex(const char* s);
+void LuaProp_ResetChars(void);   /* escala/alpha/visible dos personagens mexidos por script */
+
+/* ---- PlayStateLuaShaders.c ---- */
+int LuaShader_Init(const char* name);        /* initLuaShader: indice ou -1 */
+int LuaShader_Find(const char* name);
+FlixelShader* LuaShader_Get(int i);
+void LuaShader_Begin(LuaObj* o, float texW, float texH);
+void LuaShader_End(const LuaObj* o);
+void LuaShader_SetUniform(LuaObj* o, const char* name, const float* v, int n);
+void LuaShader_RunHaxe(lua_State* L, const char* code);
+void LuaShader_AddEffect(const char* fn, const char* cam, float a, float b);
+void LuaShader_Clear(char keepCache);
+
+/* ---- PlayStateLuaApi.c ---- */
+void LuaApi_Register(lua_State* L);
+int LuaApi_KeyCode(const char* name);   /* nome do FlxKey -> KEY_* do raylib (0 = desconhecido) */
+
+#endif /* PLAYSTATE_LUA_INTERNAL_H */

@@ -246,6 +246,15 @@ void Render_DrawAnimatedObject(const RayAnimatedObject *restrict obj)
         frameH * scaleY
     };
 
+    if (obj->rotation != 0.0f)
+    {
+        /* Flixel gira em volta do centro do frame (angle de personagens/receptores nos scripts). */
+        const Vector2 origin = { destination.width * 0.5f, destination.height * 0.5f };
+        const Rectangle centered = { destination.x + origin.x, destination.y + origin.y, destination.width, destination.height };
+        DrawTexturePro(obj->animationSet.texture, source, centered, origin, obj->rotation, obj->color);
+        return;
+    }
+
     DrawTexturePro(
         obj->animationSet.texture,
         source,

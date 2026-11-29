@@ -22,6 +22,7 @@ static const char* time_style_names[2] = {"Default", "Bar"};
 static const char* engine_mark_pos_names[2] = {"Default", "Right Top"};
 static const char* time_text_names[3] = {"Default", "Time Left", "Elapsed"};
 static const char* note_colors_names[1] = {"Edit"};
+static const char* note_style_names[2] = {"Global", "Vanilla"};
 static const char* hidden_notes_names[4] = {"Off", "Alternate", "Only Playable", "Alternate Playable"};
 static const char* strum_bg_names[11] = {"Off", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%"};
 
@@ -68,6 +69,7 @@ Option options[OPTION_COUNT] = {
     [OPTION_ZOOMFACTOR_UI] = {.text = "UI beat zoom", .type = OPTION_VALUE_FLOAT, .max = 3, .min = 0, .step = 0.1f, .altStep = 1},
     [OPTION_ZOOMFACTOR_GAME] = {.text = "Game beat zoom", .type = OPTION_VALUE_FLOAT, .max = 3, .min = 0, .step = 0.1f, .altStep = 1},
     [OPTION_NOTES_LABEL] = {.text = "Notes", .type = OPTION_VALUE_LABEL},
+    [OPTION_NOTE_STYLE] = {.text = "Note Style", .type = OPTION_VALUE_LIST, .options = note_style_names, .step = 1, .min = 0, .max = 1},
     [OPTION_NOTE_SPLASH] = {.text = "Note Splashes", .type = OPTION_VALUE_BOOL},
     [OPTION_STRUM_BG] = {.text = "Strumline Background", .type = OPTION_VALUE_LIST, .options = strum_bg_names, .step = 1, .min = 0, .max = 10},
     [OPTION_STRUM_MOBILE] = {.text = "Keys Monitor", .type = OPTION_VALUE_BOOL},
@@ -173,6 +175,7 @@ void ApplyNumValue(void) {
         case OPTION_SCROLL_STYLE:     gameOptions.scroll = (char)(int)o->value; break;
         case OPTION_GHOST:             gameOptions.ghost = (char)(int)o->value; break;
         case OPTION_HIDDEN_NOTES:      gameOptions.hiddenNotesAlt = (char)(int)o->value; break;
+        case OPTION_NOTE_STYLE:        gameOptions.noteStyle = (char)(int)o->value; break;
         case OPTION_ZOOMFACTOR_GAME:   gameOptions.zoomFactorGAME = o->value; break;
         case OPTION_ZOOMFACTOR_UI:     gameOptions.zoomFactorUI = o->value; break;
         case OPTION_SCORE_POSITION:    gameOptions.scorePosition = (char)(int)o->value; break;
@@ -431,6 +434,7 @@ void Options_LoadValues(void) {
     options[OPTION_STRUM_MOBILE].value = gameOptions.strumMobileVisible;
     options[OPTION_NOTE_SPLASH].value = gameOptions.noteSplashes;
     options[OPTION_HIDDEN_NOTES].value = gameOptions.hiddenNotesAlt;
+    options[OPTION_NOTE_STYLE].value = gameOptions.noteStyle;
     options[OPTION_VSYNC].value = gameOptions.vsync;
     // Mesma regra do VSYNC ligado: Uncapped FPS e Framerate ficam inativos (vermelhos) ao entrar na cena.
     options[OPTION_UNCAPPED_FPS].active = !gameOptions.vsync;

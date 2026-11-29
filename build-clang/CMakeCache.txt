@@ -223,6 +223,9 @@ CMAKE_VERBOSE_MAKEFILE:BOOL=FALSE
 //Confirma o uso do GCC (GNU) quando o clang nao for usado/funcionar
 FNF_ALLOW_GCC:BOOL=OFF
 
+//CSPGO: 2o estagio instrumentado (precisa FNF_PGO_USE)
+FNF_CSPGO_GEN:BOOL=OFF
+
 //Value Computed by CMake
 FNF_C_ENGINE_BINARY_DIR:STATIC=D:/dev/funkin c/build-clang
 
@@ -234,6 +237,9 @@ FNF_C_ENGINE_SOURCE_DIR:STATIC=D:/dev/funkin c
 
 //F3 overlay with frame times and draw calls
 FNF_DEBUG_STATS:BOOL=ON
+
+//LTO completo em vez de thin (clang)
+FNF_LTO_FULL:BOOL=ON
 
 //PGO: build instrumentado (gera perfil ao rodar)
 FNF_PGO_GEN:BOOL=OFF

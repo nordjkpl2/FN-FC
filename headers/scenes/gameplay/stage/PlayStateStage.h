@@ -47,6 +47,8 @@ typedef struct {
 /* Callbacks do .lua para o stage carregado (StageTrigger: contagem, batida, passo, secao). */
 void PlayStateStage_Trigger(int trigger, int beat, int step, int section, int counter);
 
+/* 1 = o .lua do stage roda na VM Lua (PlayStateLua): o Load le so o .json. Vale ate mudar. */
+void PlayStateStage_SetScriptOwned(char on);
 /* Carrega o stage (mod .json/.lua, "void" vazio ou o padrao) e posiciona gf, dad e bf. */
 void PlayStateStage_Load(PlayStateStage* stage, const char* stageName, const char* songDir,
                          Girlfriend* gf, Character* dad, Character* bf);

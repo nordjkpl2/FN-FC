@@ -59,7 +59,7 @@
 // Use a partial-busy wait loop, in this case frame sleeps for most of the time, but then runs a busy loop at the end for accuracy
 #define SUPPORT_PARTIALBUSY_WAIT_LOOP    1
 // Allow automatic screen capture of current screen pressing F12, defined in KeyCallback()
-#define SUPPORT_SCREEN_CAPTURE          1
+/* #define SUPPORT_SCREEN_CAPTURE          1 */
 // Allow automatic gif recording of current screen pressing CTRL+F12, defined in KeyCallback()
 //#define SUPPORT_GIF_RECORDING           1
 // Support CompressData() and DecompressData() functions
@@ -196,7 +196,7 @@
 #define SUPPORT_DEFAULT_FONT            1
 // Selected desired font fileformats to be supported for loading
 #define SUPPORT_FILEFORMAT_TTF          1
-#define SUPPORT_FILEFORMAT_FNT          1
+/* #define SUPPORT_FILEFORMAT_FNT          1 */
 //#define SUPPORT_FILEFORMAT_BDF          1
 
 // Support text management functions

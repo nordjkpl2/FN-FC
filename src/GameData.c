@@ -85,7 +85,7 @@ static const SaveField saveFields[] = {
     SAVE_FIELD(24, loseIcon,           1,                    0,                  1),
     SAVE_FIELD(25, streamingJsonParse, 0,                    0,                  1),
     SAVE_FIELD(26, hitSoundBotplay,    0,                    0,                  1),
-    SAVE_FIELD(27, noteSplashes,       1,                    0,                  1),
+    SAVE_FIELD(27, noteSplashes,       0,                    0,                  1),
     { 28, game_scheme_keys[SCHEME_CUSTOM], (uint16_t)sizeof(game_scheme_keys[SCHEME_CUSTOM]), SF_RAW, 0, 0, 0 },
     SAVE_FIELD(29, shaders,            1,                    0,                  1),
     SAVE_FIELD(30, coopOn,             0,                    0,                  1),
@@ -100,6 +100,7 @@ static const SaveField saveFields[] = {
     SAVE_FIELD(39, engineMarkPos,      ENGINE_MARK_POS_DEFAULT, ENGINE_MARK_POS_DEFAULT, ENGINE_MARK_POS_RIGHTUP),
     SAVE_FIELD(40, showMemory,         0,                    0,                  1),
     SAVE_FIELD(41, chartInfo,          0,                    0,                  1),
+    SAVE_FIELD(42, noteStyle,          NOTE_STYLE_VANILLA,   NOTE_STYLE_GLOBAL,  NOTE_STYLE_VANILLA),
 };
 #define SAVE_FIELD_COUNT (sizeof(saveFields) / sizeof(saveFields[0]))
 

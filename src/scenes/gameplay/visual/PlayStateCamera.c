@@ -112,6 +112,10 @@ void PlayStateCamera_ForceFocus(char on, float x, float y) {
     focusPos = (Vector2){x, y};
 }
 
+Camera2D* PlayStateCamera_Get(char hud) {
+    return hud ? &camHUD : &camGame;
+}
+
 Vector2 PlayStateCamera_Target(void) {
     return camGame.target;
 }

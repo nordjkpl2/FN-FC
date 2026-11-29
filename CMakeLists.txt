@@ -64,10 +64,17 @@ set(FNF_COMPILE_FLAGS
     -DPLATFORM_DESKTOP
     -DGRAPHICS_API_OPENGL_33
 )
-# LTO e linker: thin/lld/icf so no clang; gcc usa -flto normal e o ld padrao.
+# LTO e linker: full/thin/lld/icf so no clang; gcc usa -flto normal e o ld padrao.
+# Full: um modulo so (exe menor, link mais lento). Thin: -DFNF_LTO_FULL=OFF.
+option(FNF_LTO_FULL "LTO completo em vez de thin (clang)" ON)
 if(FNF_TOOLCHAIN STREQUAL "clang")
-    list(APPEND FNF_COMPILE_FLAGS -flto=thin)
-    set(FNF_LINK_FLAGS -Os -flto=thin -fuse-ld=lld -Wl,--gc-sections,--icf=all,-O12)
+    if(FNF_LTO_FULL)
+        set(FNF_LTO_MODE -flto=full)
+    else()
+        set(FNF_LTO_MODE -flto=thin)
+    endif()
+    list(APPEND FNF_COMPILE_FLAGS ${FNF_LTO_MODE})
+    set(FNF_LINK_FLAGS -Os ${FNF_LTO_MODE} -fuse-ld=lld -Wl,--gc-sections,--icf=all,-O12)
     set(FNF_NOLTO_FLAGS -fno-lto -fuse-ld=lld)
 else()
     list(APPEND FNF_COMPILE_FLAGS -flto)
@@ -83,10 +90,19 @@ list(APPEND FNF_NOLTO_FLAGS -ffunction-sections -fdata-sections -funroll-loops -
 #   2) llvm-profdata merge -output=engine.profdata <*.profraw>
 #   3) cmake -B build-pgo-use -G Ninja -DCMAKE_C_COMPILER=clang -DFNF_PGO_USE=<caminho>/engine.profdata
 #      cmake --build build-pgo-use
+# CSPGO (opcional, 2o estagio): mede de novo depois do inline, em cima do perfil do passo 2.
+#   3b) cmake -B build-cspgo -G Ninja -DCMAKE_C_COMPILER=clang -DFNF_PGO_USE=<caminho>/engine.profdata -DFNF_CSPGO_GEN=ON
+#       cmake --build build-cspgo ; rodar o jogo de novo (gera default_*.profraw)
+#   3c) llvm-profdata merge -output=engine-cs.profdata engine.profdata <default_*.profraw>
+#   3d) passo 3 com -DFNF_PGO_USE=<caminho>/engine-cs.profdata (e FNF_CSPGO_GEN=OFF)
 option(FNF_PGO_GEN "PGO: build instrumentado (gera perfil ao rodar)" OFF)
 set(FNF_PGO_USE "" CACHE FILEPATH "PGO: arquivo .profdata (llvm-profdata merge) para otimizar com o perfil")
+option(FNF_CSPGO_GEN "CSPGO: 2o estagio instrumentado (precisa FNF_PGO_USE)" OFF)
 if(FNF_PGO_GEN AND FNF_PGO_USE)
     message(FATAL_ERROR "Use FNF_PGO_GEN ou FNF_PGO_USE, nao os dois.")
+endif()
+if(FNF_CSPGO_GEN AND NOT FNF_PGO_USE)
+    message(FATAL_ERROR "FNF_CSPGO_GEN precisa de FNF_PGO_USE (perfil do 1o estagio).")
 endif()
 if((FNF_PGO_GEN OR FNF_PGO_USE) AND NOT FNF_TOOLCHAIN STREQUAL "clang")
     message(FATAL_ERROR "PGO so esta configurado para clang.")
@@ -105,6 +121,12 @@ elseif(FNF_PGO_USE)
     list(APPEND FNF_NOLTO_FLAGS -fprofile-instr-use=${FNF_PGO_USE_PATH} -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date)
     list(APPEND FNF_LINK_FLAGS -fprofile-instr-use=${FNF_PGO_USE_PATH})
     message(STATUS "FNF_C_ENGINE: PGO usando ${FNF_PGO_USE_PATH}")
+    if(FNF_CSPGO_GEN)
+        list(APPEND FNF_COMPILE_FLAGS -fcs-profile-generate)
+        list(APPEND FNF_NOLTO_FLAGS -fcs-profile-generate)
+        list(APPEND FNF_LINK_FLAGS -fcs-profile-generate)
+        message(STATUS "FNF_C_ENGINE: CSPGO gerar perfil (2o estagio instrumentado)")
+    endif()
 endif()
 
 # Strip (opcional): remove a tabela de simbolos do exe. Menor, mas stack traces ficam sem nomes.

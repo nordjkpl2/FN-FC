@@ -1,8 +1,8 @@
 /* // * Friday Night Funkin´ c engine (c) 2026 nordjkpl */
 /*
  * HudEditor.c - HUD Editor: preview 1:1 do HUD do gameplay. Cada elemento (barra de vida,
- * tempo, score, titulo, botplay) pode ser arrastado, escalado e escondido; grava em assets/hud.json
- * (HudConfig). O gameplay le o layout no Create da cena.
+ * tempo, score, titulo, botplay, marca d'agua) pode ser arrastado, escalado e escondido; grava em assets/hud.json
+ * (HudConfig). Botplay e marca d'agua tambem tem texto editavel. O gameplay le o layout no Create da cena.
  *
  * Desenho em poucos draw calls: formas usam o retangulo branco do atlas da fonte (Modding_BatchWith),
  * entao preview, textos e painel sao um batch cada (so os icones trocam de textura).
@@ -56,6 +56,10 @@
 #define TOP_SCORE_UNDER_TIME 44.0f
 #define TITLE_FONT 13.0f
 #define BOT_FONT 22.0f
+#define MARK_FONT 13.0f       /* marca d'agua (PlayStateText.c) */
+#define MARK_RIGHTUP_X 1258.0f
+#define MARK_RIGHTUP_Y 27.0f
+#define MARK_GAP 2.0f
 #define LANE_SPACING 110.0f
 #define STRUM_SIZE 104.0f
 
@@ -69,6 +73,7 @@ enum {
     BTN_WM, BTN_WP,
     BTN_VIS, BTN_SCROLL,
     BTN_SAVE, BTN_UNDO, BTN_RESET,
+    BTN_TEXT,                        /* campo de texto (botplay / marca d'agua) */
     BTN_COUNT
 };
 
@@ -87,6 +92,11 @@ static float statusT;
 static Font vcr;
 static Texture2D iconDad, iconBf;
 static int cursorShown;
+/* edicao de texto: buffer local, grava no draft no Enter / clique fora */
+static char editing;
+static int editSel;
+static char editBuf[sizeof(((HudElement *)0)->text)];
+static float caretT;
 
 /* Geometria do frame (preview + caixas). Refeita no fim do Update. */
 typedef struct {
@@ -99,14 +109,16 @@ typedef struct {
     const char *scoreText[3];
     Vector2 scorePos[3];
     float scoreSize;
-    Vector2 titlePos, botPos;
-    float titleSize, botSize;
+    Vector2 titlePos, botPos, markPos;
+    float titleSize, botSize, markSize;
+    const char *botText, *markText;
     Rectangle box[HUD_ELEMENTS];
 } HudLayout;
 
 static HudLayout L;
-/* medidas em cache: 0 tempo, 1-3 linhas do score, 4 titulo, 5 botplay, 6 toast, 7-10 valores do painel, 11 tag */
-static TextMeasure measure[12];
+/* medidas em cache: 0 tempo, 1-3 linhas do score, 4 titulo, 5 botplay, 6 toast, 7-10 valores do painel, 11 tag,
+ * 12 marca d'agua */
+static TextMeasure measure[13];
 
 static const Color ACCENT = {42, 209, 86, 255};
 static const Color MUTED = {150, 150, 160, 255};
@@ -143,7 +155,7 @@ static char Same(const HudConfig *a, const HudConfig *b)
     for (int i = 0; i < HUD_ELEMENTS; ++i) {
         const HudElement *x = &a->el[i], *y = &b->el[i];
         if (x->offsetX != y->offsetX || x->offsetY != y->offsetY ||
-            x->scalePct != y->scalePct || (x->visible != 0) != (y->visible != 0))
+            x->scalePct != y->scalePct || (x->visible != 0) != (y->visible != 0) || strcmp(x->text, y->text) != 0)
             return 0;
     }
     return 1;
@@ -202,6 +214,7 @@ static void Hud_Redo(void)
 static void Hud_Layout(void)
 {
     const HudElement *e = draft.el;
+    float timeTop = TIME_TOP_Y, timeBottom = TIME_TOP_Y + TIME_FONT;
 
     /* barra de vida + icones (vida em 50%) */
     {
@@ -235,9 +248,13 @@ static void Hud_Layout(void)
         else if (gameOptions.timeText == TIME_TEXT_ELAPSED) L.timeText = "1:23";
         else                                                L.timeText = "1:23 / 3:45";
         L.timeSize = TIME_FONT * ts;
+        /* faixa do tempo sem deslocamento (a marca na posicao Default fica colada nela) */
+        timeTop = y;
+        timeBottom = y + TIME_FONT * ts;
 
         L.timeBarOn = gameOptions.timeStyle == TIME_STYLE_BAR;
         if (L.timeBarOn) {
+            timeBottom = y + (TIME_BAR_H + 2.0f * TIME_BAR_BORDER) * ts;
             const float bw = TIME_BAR_W * ts, bh = TIME_BAR_H * ts, b = TIME_BAR_BORDER * ts;
             const float bx = roundf(right ? x - b - bw : x - bw * 0.5f);
             L.timeBar = (Rectangle){bx + (float)t->offsetX, y + b + (float)t->offsetY, bw, bh};
@@ -297,9 +314,28 @@ static void Hud_Layout(void)
         L.titlePos = (Vector2){22.0f + (float)ti->offsetX, 46.0f + (float)ti->offsetY};
         L.botPos = (Vector2){22.0f + (float)bo->offsetX, 20.0f + (float)bo->offsetY};
         const Vector2 mt = Measure(4, vcr, "Song Name", L.titleSize);
-        const Vector2 mb = Measure(5, vcr, "BOTPLAY", L.botSize);
+        L.botText = (editing && editSel == HUD_EL_BOTPLAY) ? editBuf : HudConfig_Text(&draft, HUD_EL_BOTPLAY);
+        const Vector2 mb = Measure(5, vcr, L.botText, L.botSize);
         L.box[HUD_EL_TITLE] = Pad((Rectangle){L.titlePos.x, L.titlePos.y, mt.x, fmaxf(mt.y, L.titleSize)}, 4.0f);
-        L.box[HUD_EL_BOTPLAY] = Pad((Rectangle){L.botPos.x, L.botPos.y, mb.x, fmaxf(mb.y, L.botSize)}, 4.0f);
+        L.box[HUD_EL_BOTPLAY] = Pad((Rectangle){L.botPos.x, L.botPos.y, fmaxf(mb.x, 8.0f), fmaxf(mb.y, L.botSize)}, 4.0f);
+    }
+
+    /* marca d'agua: Right Top fixa no canto; Default centrada e colada no tempo (segue o deslocamento dele) */
+    {
+        const HudElement *mk = &e[HUD_EL_MARK], *t = &e[HUD_EL_TIME];
+        L.markText = (editing && editSel == HUD_EL_MARK) ? editBuf : HudConfig_Text(&draft, HUD_EL_MARK);
+        L.markSize = MARK_FONT * (float)mk->scalePct / 100.0f;
+        const Vector2 m = Measure(12, vcr, L.markText, L.markSize);
+        float x, y;
+        if (gameOptions.engineMarkPos == ENGINE_MARK_POS_RIGHTUP) {
+            x = MARK_RIGHTUP_X - m.x;
+            y = MARK_RIGHTUP_Y;
+        } else {
+            x = TXT_CENTER_X - m.x * 0.5f + (float)t->offsetX;
+            y = (previewDown ? timeTop - L.markSize - MARK_GAP : timeBottom + MARK_GAP) + (float)t->offsetY;
+        }
+        L.markPos = (Vector2){x + (float)mk->offsetX, y + (float)mk->offsetY};
+        L.box[HUD_EL_MARK] = Pad((Rectangle){L.markPos.x, L.markPos.y, fmaxf(m.x, 8.0f), fmaxf(m.y, L.markSize)}, 4.0f);
     }
 }
 
@@ -311,10 +347,12 @@ static Rectangle Hud_PanelRect(void) { return (Rectangle){panelX, PANEL_Y, PANEL
 
 #define ROW_EL_Y 74.0f
 #define ROW_EL_H 32.0f
-#define ROW_PROP_Y 292.0f
+#define ROW_SEP_Y (ROW_EL_Y + ROW_EL_H * HUD_ELEMENTS + 12.0f)
+#define ROW_PROP_Y (ROW_SEP_Y + 46.0f)
 #define ROW_PROP_H 36.0f
-#define ROW_TOGGLE_Y 444.0f
-#define ROW_BTN_Y 488.0f
+#define ROW_TOGGLE_Y (ROW_PROP_Y + 152.0f)
+#define ROW_BTN_Y (ROW_TOGGLE_Y + 44.0f)
+#define ROW_TEXT_Y (ROW_BTN_Y + 66.0f)
 
 static Rectangle Hud_Button(int id)
 {
@@ -333,6 +371,8 @@ static Rectangle Hud_Button(int id)
         const float bw = (w - 50.0f) * 0.5f;
         return (Rectangle){x + 20.0f + (id == BTN_SCROLL ? bw + 10.0f : 0.0f), y + ROW_TOGGLE_Y, bw, 32.0f};
     }
+    if (id == BTN_TEXT)
+        return (Rectangle){x + 20.0f, y + ROW_TEXT_Y, w - 40.0f, 34.0f};
     {
         const float bw = (w - 60.0f) / 3.0f;
         return (Rectangle){x + 20.0f + (bw + 10.0f) * (float)(id - BTN_SAVE), y + ROW_BTN_Y, bw, 34.0f};
@@ -343,6 +383,7 @@ static char Hud_ButtonEnabled(int id)
 {
     if (id == BTN_WM || id == BTN_WP) return sel == HUD_EL_HEALTH;
     if (id == BTN_UNDO) return undoN > 0;
+    if (id == BTN_TEXT) return HudConfig_HasText(sel);
     return 1;
 }
 
@@ -382,6 +423,47 @@ static void Hud_Save(void)
     }
 }
 
+/* ------------------------------------------------------------------------- */
+/* Texto                                                                     */
+/* ------------------------------------------------------------------------- */
+
+static void Hud_TextBegin(void)
+{
+    if (!HudConfig_HasText(sel)) return;
+    editing = 1;
+    editSel = sel;
+    caretT = 0.0f;
+    snprintf(editBuf, sizeof(editBuf), "%s", HudConfig_Text(&draft, sel));
+}
+
+/* Grava o buffer no draft (vazio ou igual ao padrao = volta ao padrao). */
+static void Hud_TextCommit(void)
+{
+    if (!editing) return;
+    editing = 0;
+    const char *keep = strcmp(editBuf, HudConfig_Text(NULL, editSel)) == 0 ? "" : editBuf;
+    if (strcmp(keep, draft.el[editSel].text) == 0) return;
+    Hud_Push();
+    snprintf(draft.el[editSel].text, sizeof(draft.el[editSel].text), "%s", keep);
+}
+
+/* Teclado durante a edicao: ASCII imprimivel, Backspace (Ctrl: limpa tudo), Enter grava. */
+static void Hud_TextInput(void)
+{
+    size_t n = strlen(editBuf);
+    for (int c = GetCharPressed(); c > 0; c = GetCharPressed())
+        if (c >= 32 && c < 127 && n + 1 < sizeof(editBuf)) {
+            editBuf[n++] = (char)c;
+            editBuf[n] = '\0';
+            caretT = 0.0f;
+        }
+    if ((IsKeyPressed(KEY_BACKSPACE) || IsKeyPressedRepeat(KEY_BACKSPACE)) && n > 0) {
+        editBuf[CtrlDown() ? 0 : n - 1] = '\0';
+        caretT = 0.0f;
+    }
+    if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) Hud_TextCommit();
+}
+
 /* Acao de botao (fresh = clique novo, nao repeticao do segurar). */
 static void Hud_Press(int id, char fresh)
 {
@@ -403,6 +485,7 @@ static void Hud_Press(int id, char fresh)
         case BTN_SAVE: Hud_Save(); break;
         case BTN_UNDO: Hud_Undo(); break;
         case BTN_RESET: Hud_Push(); Hud_ResetElement(sel); break;
+        case BTN_TEXT: Hud_TextBegin(); break;
         default:
             if (id >= BTN_EYE0 && id < BTN_XM) {
                 Hud_Push();
@@ -456,6 +539,7 @@ static void Hud_Keyboard(void)
     if (IsKeyPressed(KEY_V)) Hud_Press(BTN_VIS, 1);
     if (IsKeyPressed(KEY_D)) previewDown = !previewDown;
     if (IsKeyPressed(KEY_H)) panelShown = !panelShown;
+    if (IsKeyPressed(KEY_T)) Hud_TextBegin();
     if (IsKeyPressed(KEY_R)) {
         Hud_Push();
         if (shift) { HudConfig_Defaults(&draft); SetStatus("All elements reset"); }
@@ -471,6 +555,10 @@ static void Hud_Mouse(void)
 
     hover = -1;
     hoverBtn = -1;
+
+    /* clique fora do campo grava o texto */
+    if (editing && IsMouseButtonPressed(MOUSE_BUTTON_LEFT) && !(inPanel && CheckCollisionPointRec(m, Hud_Button(BTN_TEXT))))
+        Hud_TextCommit();
 
     if (dragging) {
         if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
@@ -560,6 +648,7 @@ void Hud_Enter(void)
     status[0] = '\0';
     statusT = 0.0f;
     cursorShown = MOUSE_CURSOR_DEFAULT;
+    editing = 0;
 
     if (vcr.texture.id == 0) {
         vcr = LoadFontEx("assets/fonts/vcr.ttf", 32, 0, 0);
@@ -592,7 +681,9 @@ char Hud_Update(void)
         return 0;
 
     if (IsKeyPressed(KEY_ESCAPE)) {
-        if (dragging) {
+        if (editing) {
+            editing = 0;   /* cancela a edicao do texto */
+        } else if (dragging) {
             /* cancela o arraste em andamento */
             if (dragMoved) Hud_Undo();
             dragging = 0;
@@ -605,7 +696,8 @@ char Hud_Update(void)
         }
     }
 
-    if (!dragging) Hud_Keyboard();
+    if (editing) { Hud_TextInput(); caretT += dt; }
+    else if (!dragging) Hud_Keyboard();
     Hud_Mouse();
     Hud_Layout();
 
@@ -708,8 +800,14 @@ static void Hud_DrawTexts(void)
     }
     {
         const float k = Hud_Vis(HUD_EL_BOTPLAY);
-        Hud_TextShadow("BOTPLAY", L.botPos, L.botSize, 2.0f * (float)draft.el[HUD_EL_BOTPLAY].scalePct / 100.0f,
+        Hud_TextShadow(L.botText, L.botPos, L.botSize, 2.0f * (float)draft.el[HUD_EL_BOTPLAY].scalePct / 100.0f,
                        Alpha((Color){255, 255, 255, 125}, k), Alpha((Color){0, 0, 0, 110}, k));
+    }
+    {
+        /* opcao Engine Mark desligada: aparece apagada (no jogo nao aparece) */
+        const float k = Hud_Vis(HUD_EL_MARK) * (gameOptions.engineMark ? 1.0f : 0.5f);
+        Hud_TextShadow(L.markText, L.markPos, L.markSize, 1.0f,
+                       Alpha((Color){255, 255, 255, 150}, k), Alpha((Color){0, 0, 0, 140}, k));
     }
 }
 
@@ -814,8 +912,10 @@ static void Hud_DrawPanel(void)
         DrawTextEx(mainFont, vis ? "ON" : "OFF", (Vector2){eye.x + (vis ? 13.0f : 9.0f), eye.y + 2.0f}, 16, 1, vis ? text : muted);
     }
 
-    DrawRectangle((int)p.x + 20, (int)(p.y + 246.0f), (int)p.width - 40, 1, Alpha((Color){255, 255, 255, 40}, a));
-    DrawTextEx(mainFont, HudConfig_Name(sel), (Vector2){p.x + 20.0f, p.y + 256.0f}, 22, 1, text);
+    DrawRectangle((int)p.x + 20, (int)(p.y + ROW_SEP_Y), (int)p.width - 40, 1, Alpha((Color){255, 255, 255, 40}, a));
+    DrawTextEx(mainFont, HudConfig_Name(sel), (Vector2){p.x + 20.0f, p.y + ROW_SEP_Y + 10.0f}, 22, 1, text);
+    if (sel == HUD_EL_MARK && !gameOptions.engineMark)
+        DrawTextEx(mainFont, "off in Options", (Vector2){p.x + p.width - 130.0f, p.y + ROW_SEP_Y + 14.0f}, 16, 1, Alpha(YELLOW, a));
 
     {
         static const char *const labels[4] = {"X", "Y", "Scale", "Width"};
@@ -859,6 +959,25 @@ static void Hud_DrawPanel(void)
         }
     }
 
+    /* campo de texto: clique ou T edita, Enter grava, Esc cancela */
+    {
+        const Rectangle r = Hud_Button(BTN_TEXT);
+        DrawTextEx(mainFont, "TEXT", (Vector2){p.x + 20.0f, r.y - 22.0f}, 16, 2, muted);
+        Hud_DrawButtonBg(BTN_TEXT, editing, a);
+        if (Hud_ButtonEnabled(BTN_TEXT)) {
+            const char *t = editing ? editBuf : HudConfig_Text(&draft, sel);
+            /* texto longo: mostra o fim (onde fica o cursor) */
+            Vector2 m = MeasureTextEx(mainFont, t, 18, 1);
+            while (m.x > r.width - 26.0f && *t != 0)
+                m = MeasureTextEx(mainFont, ++t, 18, 1);
+            DrawTextEx(mainFont, t, (Vector2){r.x + 10.0f, r.y + 7.0f}, 18, 1, text);
+            if (editing && fmodf(caretT, 1.0f) < 0.5f)
+                DrawRectangleRec((Rectangle){r.x + 12.0f + m.x, r.y + 7.0f, 2.0f, 20.0f}, Alpha(ACCENT, a));
+        } else {
+            DrawTextEx(mainFont, "-", (Vector2){r.x + 10.0f, r.y + 7.0f}, 18, 1, Alpha(muted, 0.5f));
+        }
+    }
+
 }
 
 static const MUiHelpRow kHelp[] = {
@@ -871,6 +990,7 @@ static const MUiHelpRow kHelp[] = {
     {"R / Shift+R", "reset element / reset all"},
     {"D", "toggle upscroll / downscroll"},
     {"H", "hide panel"},
+    {"T / Enter", "edit text (Botplay, Watermark) / apply"},
     {"Ctrl+S / Ctrl+Z", "save / undo"},
     {"Esc", "return to editor menu"},
 };

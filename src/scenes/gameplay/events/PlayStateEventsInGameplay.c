@@ -32,6 +32,7 @@
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
 #include "scenes/gameplay/HUD/PlayStateText.h"
 #include "scenes/gameplay/notes/PlayStateStrums.h"
+#include "scenes/gameplay/script/PlayStateLua.h"
 #define SCREEN_H 720.0f
 #define HEALTH_BAR_NAME "Health Bar"
 #define SHOW_IMAGE_NAME "Show Image"
@@ -450,6 +451,10 @@ static PropKind PropOf(const char* key, int* target) {
 static void SetProperty(const PsEvent* e) {
     int target = 0;
     const PropKind kind = PropOf(e->str1, &target);
+    if (kind == PROP_NONE && PlayStateLua_Active()) {   /* resto das variaveis: propriedades dos scripts */
+        PlayStateLua_SetProperty(e->str1, e->str2);
+        return;
+    }
     char vs[16];
     LowerTrim(e->str2, vs, sizeof(vs));
     double v;
@@ -853,8 +858,27 @@ static char InList(const char* name, const char* const* list, size_t count) {
     return 0;
 }
 
+/* 1 se o C trata o evento (os .lua de custom_events com o mesmo nome nao rodam). */
+char PlayStateEvents_HandledInC(const char* name) {
+    if (strncmp(name, "Shader ", 7) == 0) return 1;
+    if (InList(name, ignoredEvents, sizeof(ignoredEvents) / sizeof(ignoredEvents[0])) ||
+        InList(name, extraEvents, sizeof(extraEvents) / sizeof(extraEvents[0])) || FindVig(name) >= 0)
+        return 1;
+    for (int k = 0; k < playStateEventTypeCount; k++)
+        if (strcmp(playStateEventTypes[k].name, name) == 0) return 1;
+    return 0;
+}
+
+void PlayStateEvents_ForEachName(void (*fn)(const char* name, void* user), void* user) {
+    for (int i = 0; i < evCount; i++) {
+        char seen = 0;
+        for (int k = 0; k < i && !seen; k++) seen = strcmp(evs[k].name, evs[i].name) == 0;
+        if (!seen) fn(evs[i].name, user);
+    }
+}
+
 /* Um aviso por nome desconhecido / evento de stage ignorado / variavel do Set Property sem suporte. */
-static void WarnUnsupported(void) {
+void PlayStateEvents_WarnUnsupported(void) {
     const char* warned[16];
     int nw = 0;
     for (int i = 0; i < evCount && nw < 16; i++) {
@@ -865,7 +889,7 @@ static void WarnUnsupported(void) {
         if (InList(e->name, ignoredEvents, sizeof(ignoredEvents) / sizeof(ignoredEvents[0]))) {
             what = "evento de stage da Psych ignorado";
         } else if (strcmp(e->name, "Set Property") == 0) {
-            if (PropOf(e->str1, &target) == PROP_NONE) {
+            if (PropOf(e->str1, &target) == PROP_NONE && !PlayStateLua_Active()) {
                 what = "Set Property: variavel sem suporte";
                 key = e->str1;
             }
@@ -874,7 +898,7 @@ static void WarnUnsupported(void) {
                          FindVig(e->name) >= 0;
             for (int k = 0; k < playStateEventTypeCount && !known; k++)
                 known = (strcmp(playStateEventTypes[k].name, e->name) == 0);
-            if (!known) what = "evento desconhecido ignorado";
+            if (!known && !PlayStateLua_HandlesEvent(e->name)) what = "evento desconhecido ignorado";
         }
         if (what == NULL) continue;
         char seen = 0;
@@ -990,7 +1014,6 @@ void PlayStateEvents_Load(const char* songDir, const char* diff) {
     LoadImages(root);
     LoadSounds(root);
     LoadVignettes(root);
-    WarnUnsupported();
 }
 
 /* ------------------------------------------------------------------ */
@@ -1053,10 +1076,31 @@ static void UpdateTimed(double ms) {
 static void FireUntil(double ms) {
     curMs = ms;
     while (nextIdx < evCount && evs[nextIdx].timeMs <= ms) {
-        Fire(&evs[nextIdx]);
-        nextIdx++;
+        const PsEvent* e = &evs[nextIdx++];
+        Fire(e);
+        if (!seeking) PlayStateLua_Event(e->name, e->str1, e->str2);
     }
     UpdateTimed(ms);
+}
+
+void PlayStateEvents_Trigger(const char* name, const char* v1, const char* v2) {
+    PsEvent e = {.timeMs = curMs};
+    snprintf(e.name, sizeof(e.name), "%s", name);
+    snprintf(e.str1, sizeof(e.str1), "%s", v1 != NULL ? v1 : "");
+    snprintf(e.str2, sizeof(e.str2), "%s", v2 != NULL ? v2 : "");
+    e.has1 = ParseNum(e.str1, &e.v1);
+    e.has2 = ParseNum(e.str2, &e.v2);
+    e.v3 = 100.0;
+    Fire(&e);
+}
+
+void PlayStateEvents_Flash(Color c, float seconds) {
+    StartFlash(curMs, seconds * 1000.0, c);
+}
+
+void PlayStateEvents_SetLayerVisible(char hud, char on) {
+    if (hud) hudVisible = on;
+    else worldVisible = on;
 }
 
 void PlayStateEvents_SeekTo(double seconds) {

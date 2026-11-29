@@ -8,6 +8,7 @@
 #include "raymath.h"
 #include "scenes/gameplay/stage/PlayStateStage.h"
 #include "scenes/gameplay/characters/PlayStateExtraChars.h"
+#include "scenes/gameplay/script/PlayStateLua.h"
 
 #define SCREEN_W 1280.0f
 #define SCREEN_H 720.0f
@@ -73,6 +74,7 @@ void PlayStateIntro_Update(float dt, Girlfriend* gf) {
         if (introHit <= 4) {
             PlayStateStage_Trigger(STAGE_TRIGGER_COUNTDOWN, introHit - 4, (introHit - 4) * 4, 0, introHit);
             PlayStateExtraChars_Countdown(introHit);
+            PlayStateLua_Countdown(introHit);
         }
 
         if (gf) {

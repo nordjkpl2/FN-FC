@@ -333,3 +333,573 @@ LOAD [end-of-the-world] init: 1.1 ms, chart: 35.0 ms, sounds: 83.6 ms, character
 LOAD [moribund-3] init: 0.0 ms, chart: 151.2 ms, sounds: 88.9 ms, characters: 471.7 ms, stage: 22.0 ms, song audio: 2.3 ms, notes: 0.9 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 469.5 ms) total: 737.1 ms
 LOAD [moribund-3] init: 1.6 ms, chart: 127.0 ms, sounds: 66.7 ms, characters: 404.9 ms, stage: 18.5 ms, song audio: 1.8 ms, notes: 1.8 ms, ui: 8.4 ms, warmup: 0.2 ms, (textures on main thread: 416.4 ms) total: 631.1 ms
 LOAD [moribund-3] init: 28.7 ms, chart: 162.9 ms, sounds: 58.1 ms, characters: 402.7 ms, stage: 17.3 ms, song audio: 1.8 ms, notes: 1.5 ms, ui: 8.4 ms, warmup: 0.2 ms, (textures on main thread: 439.6 ms) total: 681.6 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
+LOAD [absolute-zero] init: 16.7 ms, chart: 13.6 ms, sounds: 237.7 ms, characters: 355.9 ms, stage: 1440.7 ms, song audio: 2.2 ms, notes: 0.4 ms, ui: 86.4 ms, warmup: 0.2 ms, (textures on main thread: 1774.1 ms) total: 2153.9 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
+LOAD [absolute-zero] init: 0.0 ms, chart: 11.3 ms, sounds: 1.2 ms, characters: 463.6 ms, stage: 1242.9 ms, song audio: 1.8 ms, notes: 0.5 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 1691.9 ms) total: 1721.3 ms
+LOAD [ampersand] init: 2.8 ms, chart: 20.5 ms, sounds: 143.6 ms, characters: 388.8 ms, stage: 19.9 ms, song audio: 11.0 ms, notes: 0.1 ms, ui: 11.4 ms, warmup: 0.2 ms, (textures on main thread: 362.9 ms) total: 598.3 ms
+[WARN] evento de stage da Psych ignorado: stage test
+[WARN] Stage: imagem nao encontrada: background2
+LOAD [heartsore] init: 13.2 ms, chart: 58.7 ms, sounds: 368.1 ms, characters: 543.3 ms, stage: 18.4 ms, song audio: 2.0 ms, notes: 0.6 ms, ui: 68.1 ms, warmup: 0.2 ms, (textures on main thread: 546.0 ms) total: 1072.5 ms
+LOAD [b] init: 0.0 ms, chart: 2.3 ms, sounds: 18.1 ms, characters: 177.0 ms, stage: 13.6 ms, song audio: 11.4 ms, notes: 0.1 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 159.7 ms) total: 222.8 ms
+LOAD [execution] init: 0.0 ms, chart: 1.2 ms, sounds: 50.3 ms, characters: 139.4 ms, stage: 21.4 ms, song audio: 12.2 ms, notes: 0.0 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 128.8 ms) total: 224.8 ms
+[WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+LOAD [end-of-the-world] init: 6.5 ms, chart: 57.1 ms, sounds: 182.2 ms, characters: 54.5 ms, stage: 23.1 ms, song audio: 2.0 ms, notes: 0.5 ms, ui: 41.7 ms, warmup: 0.3 ms, (textures on main thread: 76.3 ms) total: 368.0 ms
+LOAD [end-of-the-world] init: 0.0 ms, chart: 26.7 ms, sounds: 0.9 ms, characters: 98.6 ms, stage: 37.7 ms, song audio: 1.6 ms, notes: 0.5 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 121.7 ms) total: 166.0 ms
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(84) : error C1503: undefined variable "flixel_texture2D"
+0(85) : error C1503: undefined variable "flixel_texture2D"
+0(86) : error C1503: undefined variable "flixel_texture2D"
+0(92) : error C1503: undefined variable "flixel_texture2D"
+0(94) : error C1013: function "main" is already defined at 0(66)
+0(94) : error C1104: too many parameters in function call
+
+[WARN] Lua: shader nao compilou: glitch
+[WARN] Lua onCreatePost (Disregard\script.lua): assets/mods/songs/Disregard\script.lua:25: attempt to perform arithmetic on a nil value
+Lua (Disregard\shader2.lua): 
+LOAD [Disregard] init: 38.1 ms, chart: 173.4 ms, sounds: 354.8 ms, characters: 797.8 ms, stage: 55.0 ms, song audio: 31.1 ms, notes: 0.1 ms, scripts: 203.6 ms, ui: 12.5 ms, warmup: 75.7 ms, (textures on main thread: 959.4 ms) total: 1742.1 ms
+[WARN] Lua opponentNoteHit (Disregard\script.lua): assets/mods/songs/Disregard\script.lua:113: attempt to call a nil value (global 'doChromaticPulse')
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(84) : error C1503: undefined variable "flixel_texture2D"
+0(85) : error C1503: undefined variable "flixel_texture2D"
+0(86) : error C1503: undefined variable "flixel_texture2D"
+0(92) : error C1503: undefined variable "flixel_texture2D"
+0(94) : error C1013: function "main" is already defined at 0(66)
+0(94) : error C1104: too many parameters in function call
+
+[WARN] Lua: shader nao compilou: glitch
+[WARN] Lua onCreatePost (disregard\script.lua): assets/mods/songs/disregard\script.lua:25: attempt to perform arithmetic on a nil value
+Lua (disregard\shader2.lua): 
+LOAD [disregard] init: 27.3 ms, chart: 23.4 ms, sounds: 92.9 ms, characters: 612.7 ms, stage: 28.9 ms, song audio: 3.4 ms, notes: 0.1 ms, scripts: 158.5 ms, ui: 11.1 ms, warmup: 1.0 ms, (textures on main thread: 788.5 ms) total: 959.2 ms
+[WARN] Lua opponentNoteHit (disregard\script.lua): assets/mods/songs/disregard\script.lua:113: attempt to call a nil value (global 'doChromaticPulse')
+[WARN] Lua onCreatePost (disregard\script.lua): assets/mods/songs/disregard\script.lua:25: attempt to perform arithmetic on a nil value
+Lua (disregard\shader2.lua): 
+[WARN] Lua opponentNoteHit (disregard\script.lua): assets/mods/songs/disregard\script.lua:113: attempt to call a nil value (global 'doChromaticPulse')
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+SHADER: [ID 5] Failed to compile fragment shader code
+SHADER: [ID 5] Compile error: 0(84) : error C1503: undefined variable "flixel_texture2D"
+0(85) : error C1503: undefined variable "flixel_texture2D"
+0(86) : error C1503: undefined variable "flixel_texture2D"
+0(92) : error C1503: undefined variable "flixel_texture2D"
+0(94) : error C1013: function "main" is already defined at 0(66)
+0(94) : error C1104: too many parameters in function call
+
+[WARN] Lua: shader nao compilou: glitch
+[WARN] Lua onCreatePost (disregard\script.lua): assets/mods/songs/disregard\script.lua:25: attempt to perform arithmetic on a nil value
+Lua (disregard\shader2.lua): 
+LOAD [disregard] init: 0.0 ms, chart: 17.1 ms, sounds: 2.7 ms, characters: 651.3 ms, stage: 28.1 ms, song audio: 3.4 ms, notes: 0.1 ms, scripts: 113.5 ms, ui: 0.0 ms, warmup: 1.0 ms, (textures on main thread: 750.8 ms) total: 817.1 ms
+[WARN] Lua opponentNoteHit (disregard\script.lua): assets/mods/songs/disregard\script.lua:113: attempt to call a nil value (global 'doChromaticPulse')
+ sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(84) : error C1503: undefined variable "flixel_texture2D"
+0(85) : error C1503: undefined variable "flixel_texture2D"
+0(86) : error C1503: undefined variable "flixel_texture2D"
+0(92) : error C1503: undefined variable "flixel_texture2D"
+0(94) : error C1013: function "main" is already defined at 0(66)
+0(94) : error C1104: too many parameters in function call
+
+[WARN] Lua: shader nao compilou: glitch
+[WARN] Lua onCreatePost (Disregard\script.lua): assets/mods/songs/Disregard\script.lua:25: attempt to perform arithmetic on a nil value
+Lua (Disregard\shader2.lua): 
+LOAD [Disregard] init: 22.7 ms, chart: 27.8 ms, sounds: 91.4 ms, characters: 741.4 ms, stage: 35.0 ms, song audio: 3.3 ms, notes: 0.1 ms, scripts: 194.9 ms, ui: 33.5 ms, warmup: 55.3 ms, (textures on main thread: 947.3 ms) total: 1205.4 ms
+[WARN] Lua opponentNoteHit (Disregard\script.lua): assets/mods/songs/Disregard\script.lua:113: attempt to call a nil value (global 'doChromaticPulse')
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+Lua (Disregard\shader2.lua): 
+LOAD [Disregard] init: 21.5 ms, chart: 23.1 ms, sounds: 72.5 ms, characters: 681.6 ms, stage: 29.6 ms, song audio: 3.3 ms, notes: 0.1 ms, scripts: 239.8 ms, ui: 15.9 ms, warmup: 59.4 ms, (textures on main thread: 909.9 ms) total: 1146.9 ms
+[WARN] Skin '@AstrayNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Lua: imagem nao encontrada: thisIsForTheScreen
+LOAD [Astray] init: 26.4 ms, chart: 32.2 ms, sounds: 120.5 ms, characters: 472.7 ms, stage: 28.5 ms, song audio: 1.6 ms, notes: 0.1 ms, scripts: 26.6 ms, ui: 11.8 ms, warmup: 0.3 ms, (textures on main thread: 521.1 ms) total: 720.7 ms
+[WARN] evento desconhecido ignorado: ScreenFlash
+LOAD [Crisis] init: 21.5 ms, chart: 23.9 ms, sounds: 251.0 ms, characters: 546.0 ms, stage: 43.4 ms, song audio: 1.8 ms, notes: 0.2 ms, scripts: 98.6 ms, ui: 12.1 ms, warmup: 0.2 ms, (textures on main thread: 566.7 ms) total: 998.5 ms
+[WARN] Skin '@NOTE_dave_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] evento desconhecido ignorado: Gain
+LOAD [Fatigue] init: 23.0 ms, chart: 67.3 ms, sounds: 142.4 ms, characters: 409.1 ms, stage: 43.2 ms, song audio: 1.9 ms, notes: 0.1 ms, scripts: 19.7 ms, ui: 13.3 ms, warmup: 0.3 ms, (textures on main thread: 446.2 ms) total: 720.2 ms
+[WARN] Skin '@SingularityNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] ImagePrefetch: nao e PNG valido (assets/mods/images/singularitybg.png)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/spacisingu2.png)
+IMAGE: Failed to load image data
+[WARN] Lua: imagem invalida: assets/mods/images/singularitybg.png
+[WARN] Lua: imagem nao encontrada: singularitybg
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [Singularity] init: 22.5 ms, chart: 61.3 ms, sounds: 260.7 ms, characters: 575.3 ms, stage: 31.1 ms, song audio: 1.6 ms, notes: 0.0 ms, scripts: 16.3 ms, ui: 12.6 ms, warmup: 0.2 ms, (textures on main thread: 522.6 ms) total: 981.7 ms
+[WARN] ImagePrefetch: nao e PNG valido (assets/mods/images/singularitybg.png)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/J1407Bi.png)
+IMAGE: Failed to load image data
+[WARN] Lua: imagem invalida: assets/mods/images/singularitybg.png
+[WARN] Lua: imagem nao encontrada: singularitybg
+[WARN] Personagem extra 'Spave': nenhum prefixo do script em characters/Spave.xml (parado, como na Psych)
+LOAD [Spacathon] init: 21.3 ms, chart: 4.5 ms, sounds: 273.3 ms, characters: 705.0 ms, stage: 30.7 ms, song audio: 3.4 ms, notes: 0.1 ms, scripts: 506.3 ms, ui: 11.9 ms, warmup: 0.3 ms, (textures on main thread: 1184.2 ms) total: 1556.6 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [Trauma] init: 22.5 ms, chart: 17.0 ms, sounds: 109.3 ms, characters: 390.9 ms, stage: 55.5 ms, song audio: 1.8 ms, notes: 0.2 ms, scripts: 1356.0 ms, ui: 14.9 ms, warmup: 0.2 ms, (textures on main thread: 1740.8 ms) total: 1968.4 ms
+[WARN] Lua onUpdate (Trauma\notes.lua): assets/mods/songs/Trauma\notes.lua:14: attempt to index a nil value (field '?')
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+LOAD [abandonment] init: 20.8 ms, chart: 38.9 ms, sounds: 119.1 ms, characters: 386.7 ms, stage: 44.2 ms, song audio: 3.8 ms, notes: 0.4 ms, scripts: 1292.6 ms, ui: 12.1 ms, warmup: 0.2 ms, (textures on main thread: 1693.7 ms) total: 1918.8 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
+LOAD [absolute-zero-2] init: 20.4 ms, chart: 0.4 ms, sounds: 172.3 ms, characters: 423.8 ms, stage: 47.5 ms, song audio: 2.2 ms, notes: 0.0 ms, scripts: 1590.0 ms, ui: 12.2 ms, warmup: 0.2 ms, (textures on main thread: 1967.3 ms) total: 2269.0 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
+LOAD [absolute-zero] init: 20.5 ms, chart: 1093.8 ms, sounds: 70.9 ms, characters: 447.1 ms, stage: 30.8 ms, song audio: 1.8 ms, notes: 0.3 ms, scripts: 1365.3 ms, ui: 13.2 ms, warmup: 0.2 ms, (textures on main thread: 1833.2 ms) total: 3044.0 ms
+[WARN] evento desconhecido ignorado: add chromatic aberration
+LOAD [agony] init: 22.5 ms, chart: 63.0 ms, sounds: 132.5 ms, characters: 451.3 ms, stage: 44.7 ms, song audio: 1.8 ms, notes: 0.2 ms, scripts: 17.1 ms, ui: 13.6 ms, warmup: 39.1 ms, (textures on main thread: 521.9 ms) total: 785.8 ms
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(33) : error C0107: Too many arguments to macro texture2D
+
+[WARN] Lua: shader nao compilou: ampersand
+[WARN] Lua onCreate (ampersand\lol.lua): assets/mods/songs/ampersand\lol.lua:3: attempt to concatenate a nil value (global 'char')
+LOAD [ampersand] init: 29.1 ms, chart: 22.4 ms, sounds: 130.7 ms, characters: 487.9 ms, stage: 45.1 ms, song audio: 3.7 ms, notes: 0.1 ms, scripts: 33.6 ms, ui: 12.7 ms, warmup: 0.2 ms, (textures on main thread: 525.5 ms) total: 765.6 ms
+[WARN] Lua onCreate (apostrophe\lol.lua): assets/mods/songs/apostrophe\lol.lua:3: attempt to concatenate a nil value (global 'char')
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [apostrophe] init: 19.6 ms, chart: 37.0 ms, sounds: 133.2 ms, characters: 480.8 ms, stage: 63.9 ms, song audio: 1.8 ms, notes: 0.2 ms, scripts: 23.6 ms, ui: 14.0 ms, warmup: 0.3 ms, (textures on main thread: 483.2 ms) total: 774.5 ms
+[WARN] Personagem 'tricky-tridot' nao encontrado: usando dad padrao
+LOAD [assault] init: 20.3 ms, chart: 20.5 ms, sounds: 105.2 ms, characters: 128.9 ms, stage: 27.8 ms, song audio: 3.4 ms, notes: 0.0 ms, scripts: 13.5 ms, ui: 12.0 ms, warmup: 0.2 ms, (textures on main thread: 152.0 ms) total: 331.8 ms
+[WARN] Skin '@AstrophobiaNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+LOAD [astrophobia] init: 32.7 ms, chart: 194.9 ms, sounds: 119.4 ms, characters: 536.6 ms, stage: 33.4 ms, song audio: 1.8 ms, notes: 1.9 ms, scripts: 28.3 ms, ui: 12.7 ms, warmup: 0.2 ms, (textures on main thread: 591.9 ms) total: 961.9 ms
+LOAD [black-n-white] init: 23.0 ms, chart: 1.5 ms, sounds: 143.3 ms, characters: 285.7 ms, stage: 45.4 ms, song audio: 1.7 ms, notes: 0.0 ms, scripts: 18.8 ms, ui: 11.5 ms, warmup: 0.2 ms, (textures on main thread: 266.0 ms) total: 531.1 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [central] init: 23.0 ms, chart: 13.0 ms, sounds: 120.6 ms, characters: 464.8 ms, stage: 33.9 ms, song audio: 2.0 ms, notes: 0.1 ms, scripts: 15.3 ms, ui: 11.9 ms, warmup: 0.2 ms, (textures on main thread: 495.3 ms) total: 684.9 ms
+[WARN] Lua onStepHit (central\part.lua): assets/mods/songs/central\part.lua:10: bad argument #1 to 'random' (interval is empty)
+[WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Lua: imagem nao encontrada: thisIsForTheScreen
+[WARN] Lua: imagem nao encontrada: thisIsForTheScreen
+LOAD [corrosion-v2] init: 19.1 ms, chart: 30.1 ms, sounds: 101.4 ms, characters: 416.0 ms, stage: 45.0 ms, song audio: 1.9 ms, notes: 0.4 ms, scripts: 16.3 ms, ui: 12.2 ms, warmup: 0.4 ms, (textures on main thread: 457.2 ms) total: 642.7 ms
+[WARN] Lua onUpdate (corrosion-v2\flying note.lua): assets/mods/songs/corrosion-v2\flying note.lua:87: attempt to compare number with nil
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+Lua (disregard\shader2.lua): 
+LOAD [disregard] init: 20.5 ms, chart: 22.0 ms, sounds: 94.8 ms, characters: 657.4 ms, stage: 32.2 ms, song audio: 3.6 ms, notes: 0.1 ms, scripts: 163.5 ms, ui: 12.4 ms, warmup: 1.1 ms, (textures on main thread: 842.9 ms) total: 1007.6 ms
+[WARN] Lua onCreate (end-of-the-world-remake\lol.lua): assets/mods/songs/end-of-the-world-remake\lol.lua:3: attempt to concatenate a nil value (global 'char')
+[WARN] evento de stage da Psych ignorado: stage test
+[WARN] evento desconhecido ignorado: Tween Camera Zoom
+LOAD [end-of-the-world-remake] init: 20.6 ms, chart: 24.9 ms, sounds: 170.5 ms, characters: 554.9 ms, stage: 51.6 ms, song audio: 2.3 ms, notes: 0.0 ms, scripts: 105.1 ms, ui: 12.4 ms, warmup: 0.2 ms, (textures on main thread: 572.4 ms) total: 942.6 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento desconhecido ignorado: morpheusVig
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [end-of-the-world] init: 20.0 ms, chart: 31.8 ms, sounds: 183.0 ms, characters: 48.7 ms, stage: 29.8 ms, song audio: 1.7 ms, notes: 0.5 ms, scripts: 126.6 ms, ui: 14.1 ms, warmup: 0.3 ms, (textures on main thread: 113.2 ms) total: 456.4 ms
+[WARN] Lua onUpdate (end-of-the-world\flying note.lua): assets/mods/songs/end-of-the-world\flying note.lua:87: attempt to compare number with nil
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(33) : error C0107: Too many arguments to macro texture2D
+
+[WARN] Lua: shader nao compilou: eons
+LOAD [eons-koooled] init: 20.8 ms, chart: 54.2 ms, sounds: 181.5 ms, characters: 658.6 ms, stage: 53.2 ms, song audio: 2.2 ms, notes: 0.2 ms, scripts: 146.4 ms, ui: 16.5 ms, warmup: 0.3 ms, (textures on main thread: 738.3 ms) total: 1134.0 ms
+[WARN] Girlfriend 'gf-grunt-expurgation' nao encontrada: usando gf padrao
+[WARN] Personagem 'tricky-expurgation' nao encontrado: usando dad padrao
+[WARN] Personagem 'bf-grunt-expurgation' nao encontrado: usando bf padrao
+LOAD [expurgation] init: 21.8 ms, chart: 29.3 ms, sounds: 91.4 ms, characters: 128.0 ms, stage: 29.0 ms, song audio: 5.7 ms, notes: 0.0 ms, scripts: 14.4 ms, ui: 12.7 ms, warmup: 0.4 ms, (textures on main thread: 156.8 ms) total: 332.7 ms
+LOAD [finality] init: 20.3 ms, chart: 73.7 ms, sounds: 117.2 ms, characters: 187.8 ms, stage: 48.0 ms, song audio: 3.8 ms, notes: 0.6 ms, scripts: 18.3 ms, ui: 14.3 ms, warmup: 0.2 ms, (textures on main thread: 221.7 ms) total: 484.2 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [guilt] init: 21.5 ms, chart: 69.6 ms, sounds: 111.9 ms, characters: 469.9 ms, stage: 81.6 ms, song audio: 5.2 ms, notes: 0.1 ms, scripts: 46.8 ms, ui: 14.5 ms, warmup: 0.3 ms, (textures on main thread: 532.5 ms) total: 821.3 ms
+[WARN] Lua: imagem nao encontrada: background2
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [heartsore] init: 21.5 ms, chart: 39.0 ms, sounds: 246.0 ms, characters: 703.3 ms, stage: 31.0 ms, song audio: 1.8 ms, notes: 0.2 ms, scripts: 26.6 ms, ui: 13.0 ms, warmup: 0.2 ms, (textures on main thread: 744.2 ms) total: 1082.6 ms
+[WARN] Girlfriend 'gf-grunt-chibi' nao encontrada: usando gf padrao
+[WARN] Personagem 'tricky-hellclown' nao encontrado: usando dad padrao
+[WARN] Personagem 'bf-grunt-chibi' nao encontrado: usando bf padrao
+LOAD [hellclown] init: 21.6 ms, chart: 27.9 ms, sounds: 97.1 ms, characters: 124.7 ms, stage: 31.9 ms, song audio: 1.9 ms, notes: 0.0 ms, scripts: 14.5 ms, ui: 13.9 ms, warmup: 0.4 ms, (textures on main thread: 154.7 ms) total: 333.9 ms
+[WARN] Personagem 'corniphobia-expunged' nao encontrado: usando dad padrao
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(33) : error C0107: Too many arguments to macro texture2D
+
+[WARN] Lua: shader nao compilou: hydromania
+[WARN] Lua: imagem nao encontrada: characters/corniexpunged
+LOAD [hydromania-kooled] init: 21.4 ms, chart: 60.3 ms, sounds: 222.8 ms, characters: 451.4 ms, stage: 77.4 ms, song audio: 2.1 ms, notes: 0.3 ms, scripts: 267.8 ms, ui: 14.2 ms, warmup: 82.7 ms, (textures on main thread: 706.4 ms) total: 1200.4 ms
+[WARN] evento desconhecido ignorado: Camera Flash
+[WARN] evento desconhecido ignorado: CameraFlashBlack
+[WARN] evento desconhecido ignorado: 
+[WARN] evento desconhecido ignorado: aberration
+LOAD [imprisonment] init: 22.7 ms, chart: 130.7 ms, sounds: 108.6 ms, characters: 453.7 ms, stage: 48.9 ms, song audio: 2.1 ms, notes: 0.2 ms, scripts: 79.8 ms, ui: 14.2 ms, warmup: 0.3 ms, (textures on main thread: 525.0 ms) total: 861.0 ms
+[WARN] Girlfriend 'gf-grunt' nao encontrada: usando gf padrao
+[WARN] Personagem 'tricky' nao encontrado: usando dad padrao
+[WARN] Personagem 'bf-grunt' nao encontrado: usando bf padrao
+LOAD [improbable-outset] init: 20.7 ms, chart: 16.7 ms, sounds: 78.4 ms, characters: 136.9 ms, stage: 30.4 ms, song audio: 1.9 ms, notes: 0.0 ms, scripts: 15.0 ms, ui: 14.1 ms, warmup: 0.3 ms, (textures on main thread: 166.8 ms) total: 314.3 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+LOAD [inevitable-v2] init: 22.3 ms, chart: 28.5 ms, sounds: 73.5 ms, characters: 498.7 ms, stage: 31.9 ms, song audio: 3.5 ms, notes: 0.1 ms, scripts: 1464.0 ms, ui: 13.5 ms, warmup: 0.5 ms, (textures on main thread: 1977.4 ms) total: 2136.5 ms
+LOAD [inexcusable] init: 22.8 ms, chart: 14.2 ms, sounds: 99.0 ms, characters: 286.2 ms, stage: 30.3 ms, song audio: 1.8 ms, notes: 0.1 ms, scripts: 19.2 ms, ui: 12.7 ms, warmup: 0.2 ms, (textures on main thread: 309.8 ms) total: 486.3 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento de stage da Psych ignorado: stage test
+[WARN] evento desconhecido ignorado: HUD disappear
+LOAD [ingratiating] init: 21.2 ms, chart: 198.9 ms, sounds: 174.4 ms, characters: 183.7 ms, stage: 53.2 ms, song audio: 2.8 ms, notes: 0.4 ms, scripts: 15.6 ms, ui: 14.5 ms, warmup: 2.0 ms, (textures on main thread: 113.9 ms) total: 666.8 ms
+[WARN] evento desconhecido ignorado: the camera tilt
+[WARN] evento desconhecido ignorado: the camera tilt ANGER
+[WARN] evento desconhecido ignorado: Gain
+LOAD [insane] init: 20.6 ms, chart: 24.1 ms, sounds: 180.6 ms, characters: 467.4 ms, stage: 80.6 ms, song audio: 3.6 ms, notes: 0.2 ms, scripts: 24.1 ms, ui: 14.9 ms, warmup: 0.6 ms, (textures on main thread: 505.9 ms) total: 816.6 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/lacunabg.png)
+[WARN] Personagem 'dan phase-2.5-shaded' nao encontrado: usando dad padrao
+[WARN] Icone nao encontrado: 'bf-scared' (usando padrao)
+[WARN] Personagem 'dan phase-2.5-small' nao encontrado: usando dad padrao
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [lacuna] init: 22.5 ms, chart: 62.9 ms, sounds: 357.8 ms, characters: 380.1 ms, stage: 45.2 ms, song audio: 2.0 ms, notes: 1.8 ms, scripts: 1808.4 ms, ui: 13.6 ms, warmup: 0.3 ms, (textures on main thread: 2183.8 ms) total: 2694.7 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/spaciashtray.png)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/spacefriend.png)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/images/characters/dad.png)
+[WARN] Personagem 'blank' nao encontrado: usando dad padrao
+[WARN] evento desconhecido ignorado: Light
+[WARN] evento desconhecido ignorado: Goodbye Hud
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [lethargic] init: 22.8 ms, chart: 117.3 ms, sounds: 142.3 ms, characters: 1352.5 ms, stage: 32.4 ms, song audio: 1.8 ms, notes: 3.6 ms, scripts: 110.1 ms, ui: 13.5 ms, warmup: 0.3 ms, (textures on main thread: 1452.1 ms) total: 1796.6 ms
+LOAD [lost-in-hell] init: 22.8 ms, chart: 64.7 ms, sounds: 123.8 ms, characters: 473.4 ms, stage: 48.4 ms, song audio: 2.1 ms, notes: 0.6 ms, scripts: 17.6 ms, ui: 15.9 ms, warmup: 0.3 ms, (textures on main thread: 506.5 ms) total: 769.6 ms
+[WARN] Lua onUpdate (lost-in-hell\notes.lua): assets/mods/songs/lost-in-hell\notes.lua:14: attempt to index a nil value (field '?')
+LOAD [macrosm] init: 21.7 ms, chart: 68.4 ms, sounds: 147.3 ms, characters: 550.3 ms, stage: 47.0 ms, song audio: 2.2 ms, notes: 0.1 ms, scripts: 20.4 ms, ui: 13.8 ms, warmup: 0.2 ms, (textures on main thread: 584.7 ms) total: 871.3 ms
+[WARN] Girlfriend 'gf-grunt' nao encontrada: usando gf padrao
+[WARN] Personagem 'tricky-madness' nao encontrado: usando dad padrao
+[WARN] Personagem 'bf-grunt' nao encontrado: usando bf padrao
+LOAD [madness] init: 20.8 ms, chart: 20.3 ms, sounds: 90.5 ms, characters: 140.2 ms, stage: 30.6 ms, song audio: 5.5 ms, notes: 0.0 ms, scripts: 14.1 ms, ui: 14.2 ms, warmup: 0.8 ms, (textures on main thread: 170.8 ms) total: 337.0 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento desconhecido ignorado: particles
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [moribund-3] init: 21.2 ms, chart: 178.5 ms, sounds: 88.4 ms, characters: 490.9 ms, stage: 78.1 ms, song audio: 2.0 ms, notes: 0.8 ms, scripts: 122.6 ms, ui: 15.9 ms, warmup: 0.3 ms, (textures on main thread: 530.0 ms) total: 998.6 ms
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(33) : error C0107: Too many arguments to macro texture2D
+
+[WARN] Lua: shader nao compilou: moribund
+LOAD [moribund] init: 22.5 ms, chart: 201.7 ms, sounds: 108.1 ms, characters: 483.1 ms, stage: 37.9 ms, song audio: 1.8 ms, notes: 0.5 ms, scripts: 32.5 ms, ui: 12.9 ms, warmup: 0.2 ms, (textures on main thread: 517.0 ms) total: 901.3 ms
+LOAD [no-more] init: 22.0 ms, chart: 33.0 ms, sounds: 120.8 ms, characters: 460.4 ms, stage: 41.4 ms, song audio: 2.8 ms, notes: 0.2 ms, scripts: 77.4 ms, ui: 14.2 ms, warmup: 0.3 ms, (textures on main thread: 552.5 ms) total: 772.4 ms
+LOAD [nomophobia] init: 21.6 ms, chart: 48.2 ms, sounds: 73.5 ms, characters: 475.4 ms, stage: 46.7 ms, song audio: 2.9 ms, notes: 0.1 ms, scripts: 18.5 ms, ui: 17.7 ms, warmup: 0.4 ms, (textures on main thread: 513.5 ms) total: 705.0 ms
+[WARN] Personagem 'bf_shityourself' nao encontrado: usando bf padrao
+[WARN] Stage 'CHEESEBURGER' nao encontrado: usando stage vazio
+LOAD [oaisuhsansofiasfansfpoasifjkanfmaslfjasbwkfnawfawffajbw] init: 23.5 ms, chart: 78.9 ms, sounds: 201.1 ms, characters: 263.2 ms, stage: 37.6 ms, song audio: 2.0 ms, notes: 0.2 ms, scripts: 14.5 ms, ui: 16.8 ms, warmup: 0.5 ms, (textures on main thread: 286.1 ms) total: 638.3 ms
+[WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [obfuscation] init: 28.1 ms, chart: 65.9 ms, sounds: 86.9 ms, characters: 461.1 ms, stage: 32.4 ms, song audio: 1.9 ms, notes: 0.2 ms, scripts: 31.4 ms, ui: 15.4 ms, warmup: 0.3 ms, (textures on main thread: 525.4 ms) total: 723.6 ms
+[WARN] Icone nao encontrado: 'bfsad' (usando padrao)
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [oblivion-V2] init: 21.8 ms, chart: 36.1 ms, sounds: 195.7 ms, characters: 383.0 ms, stage: 46.1 ms, song audio: 1.9 ms, notes: 1.3 ms, scripts: 19.6 ms, ui: 13.5 ms, warmup: 0.2 ms, (textures on main thread: 392.9 ms) total: 719.4 ms
+[WARN] Personagem 'white-hev cool bf' nao encontrado: usando bf padrao
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [oblivion] init: 24.0 ms, chart: 45.2 ms, sounds: 115.8 ms, characters: 110.2 ms, stage: 31.3 ms, song audio: 2.0 ms, notes: 0.2 ms, scripts: 20.2 ms, ui: 13.9 ms, warmup: 0.3 ms, (textures on main thread: 154.2 ms) total: 363.0 ms
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [omission] init: 22.2 ms, chart: 45.4 ms, sounds: 80.1 ms, characters: 302.6 ms, stage: 45.9 ms, song audio: 2.3 ms, notes: 0.3 ms, scripts: 26.8 ms, ui: 15.9 ms, warmup: 0.5 ms, (textures on main thread: 347.8 ms) total: 541.9 ms
+[WARN] evento desconhecido ignorado: Blammed Lights
+LOAD [phonophobia] init: 22.7 ms, chart: 29.0 ms, sounds: 131.9 ms, characters: 487.5 ms, stage: 41.6 ms, song audio: 1.9 ms, notes: 0.1 ms, scripts: 63.7 ms, ui: 13.8 ms, warmup: 0.3 ms, (textures on main thread: 562.9 ms) total: 792.6 ms
+[WARN] ImagePrefetch: nao e PNG valido (assets/mods/images/realisticBG.png)
+LOAD [realisticful] init: 21.7 ms, chart: 234.5 ms, sounds: 115.1 ms, characters: 441.8 ms, stage: 38.2 ms, song audio: 1.8 ms, notes: 0.9 ms, scripts: 28.0 ms, ui: 14.6 ms, warmup: 0.2 ms, (textures on main thread: 469.2 ms) total: 896.9 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [remorse] init: 21.3 ms, chart: 18.4 ms, sounds: 75.3 ms, characters: 454.7 ms, stage: 47.6 ms, song audio: 2.0 ms, notes: 0.1 ms, scripts: 38.5 ms, ui: 13.6 ms, warmup: 0.2 ms, (textures on main thread: 508.8 ms) total: 671.8 ms
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(33) : error C0107: Too many arguments to macro texture2D
+
+[WARN] Lua: shader nao compilou: sacrifice
+[WARN] Lua onCreate (sacrifice\lol.lua): assets/mods/songs/sacrifice\lol.lua:3: attempt to concatenate a nil value (global 'char')
+[WARN] evento desconhecido ignorado: vcr effect5
+LOAD [sacrifice] init: 27.0 ms, chart: 50.5 ms, sounds: 105.0 ms, characters: 476.2 ms, stage: 51.9 ms, song audio: 1.9 ms, notes: 0.1 ms, scripts: 54.1 ms, ui: 12.6 ms, warmup: 0.3 ms, (textures on main thread: 536.1 ms) total: 779.6 ms
+LOAD [scorn] init: 21.3 ms, chart: 17.0 ms, sounds: 82.3 ms, characters: 476.6 ms, stage: 33.5 ms, song audio: 1.8 ms, notes: 0.0 ms, scripts: 69.5 ms, ui: 13.7 ms, warmup: 0.3 ms, (textures on main thread: 512.9 ms) total: 715.9 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Icone nao encontrado: 'multicorn' (usando padrao)
+[WARN] Personagem 'im' nao encontrado: usando dad padrao
+[WARN] Personagem 'insane' nao encontrado: usando dad padrao
+[WARN] Personagem 'bambi-angey' nao encontrado: usando dad padrao
+[WARN] Personagem 'multicorn-bamb' nao encontrado: usando dad padrao
+[WARN] evento desconhecido ignorado: bgchange
+LOAD [seraphic-koooled] init: 22.1 ms, chart: 52.8 ms, sounds: 121.0 ms, characters: 781.8 ms, stage: 84.8 ms, song audio: 2.8 ms, notes: 0.1 ms, scripts: 22.0 ms, ui: 14.0 ms, warmup: 0.2 ms, (textures on main thread: 815.7 ms) total: 1101.6 ms
+[WARN] Skin '@DemiseNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] evento desconhecido ignorado: voiceline_text
+[WARN] evento desconhecido ignorado: Subtitles
+LOAD [spatial-abyss] init: 21.3 ms, chart: 62.6 ms, sounds: 100.2 ms, characters: 509.5 ms, stage: 35.1 ms, song audio: 1.9 ms, notes: 0.0 ms, scripts: 19.0 ms, ui: 14.6 ms, warmup: 0.3 ms, (textures on main thread: 559.7 ms) total: 764.6 ms
+[WARN] Skin '@AstrayNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+LOAD [stagnant] init: 27.2 ms, chart: 53.2 ms, sounds: 91.0 ms, characters: 446.2 ms, stage: 32.8 ms, song audio: 1.8 ms, notes: 0.2 ms, scripts: 29.1 ms, ui: 14.0 ms, warmup: 0.2 ms, (textures on main thread: 506.1 ms) total: 695.7 ms
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [superposition] init: 21.6 ms, chart: 133.0 ms, sounds: 203.1 ms, characters: 205.6 ms, stage: 46.8 ms, song audio: 2.2 ms, notes: 0.8 ms, scripts: 70.6 ms, ui: 14.7 ms, warmup: 0.4 ms, (textures on main thread: 286.2 ms) total: 698.7 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/conbi x.png)
+[WARN] evento de stage da Psych ignorado: stage test
+[WARN] evento desconhecido ignorado: aberration
+LOAD [technophobia-V2] init: 21.6 ms, chart: 39.2 ms, sounds: 208.8 ms, characters: 695.4 ms, stage: 46.6 ms, song audio: 2.0 ms, notes: 0.2 ms, scripts: 526.0 ms, ui: 13.4 ms, warmup: 1.2 ms, (textures on main thread: 1186.3 ms) total: 1554.4 ms
+[WARN] Personagem 'tiky' nao encontrado: usando dad padrao
+LOAD [tiky] init: 29.7 ms, chart: 27.4 ms, sounds: 104.2 ms, characters: 146.4 ms, stage: 29.0 ms, song audio: 5.4 ms, notes: 0.0 ms, scripts: 14.2 ms, ui: 12.6 ms, warmup: 0.4 ms, (textures on main thread: 183.4 ms) total: 369.4 ms
+SHADER: [ID 4] Failed to compile fragment shader code
+SHADER: [ID 4] Compile error: 0(33) : error C0107: Too many arguments to macro texture2D
+
+[WARN] Lua: shader nao compilou: trikizo
+[WARN] evento desconhecido ignorado: Shadow_enabled
+LOAD [triklizo-koooled] init: 22.0 ms, chart: 25.3 ms, sounds: 180.7 ms, characters: 533.1 ms, stage: 54.6 ms, song audio: 2.0 ms, notes: 0.2 ms, scripts: 66.1 ms, ui: 18.2 ms, warmup: 0.4 ms, (textures on main thread: 563.7 ms) total: 902.5 ms
+[WARN] Skin '@DemiseNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] evento desconhecido ignorado: CamSwing
+[WARN] evento desconhecido ignorado: triggerEffect
+[WARN] evento desconhecido ignorado: Change Botplay Text
+LOAD [undaunted-demise-naether] init: 21.8 ms, chart: 60.7 ms, sounds: 147.0 ms, characters: 569.9 ms, stage: 45.6 ms, song audio: 1.8 ms, notes: 0.4 ms, scripts: 29.1 ms, ui: 13.0 ms, warmup: 0.6 ms, (textures on main thread: 626.7 ms) total: 890.0 ms
+[WARN] Stage 'void' nao encontrado: usando stage vazio
+LOAD [unknownbambi] init: 22.8 ms, chart: 14.6 ms, sounds: 156.6 ms, characters: 55.1 ms, stage: 30.4 ms, song audio: 2.5 ms, notes: 0.0 ms, scripts: 16.7 ms, ui: 16.7 ms, warmup: 1.0 ms, (textures on main thread: 62.8 ms) total: 316.4 ms
+LOAD [unstable] init: 21.0 ms, chart: 72.4 ms, sounds: 91.7 ms, characters: 500.1 ms, stage: 38.5 ms, song audio: 2.6 ms, notes: 0.1 ms, scripts: 25.2 ms, ui: 41.2 ms, warmup: 0.4 ms, (textures on main thread: 564.4 ms) total: 793.3 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [Trauma] init: 21.1 ms, chart: 19.4 ms, sounds: 71.5 ms, characters: 467.7 ms, stage: 32.0 ms, song audio: 1.9 ms, notes: 0.2 ms, scripts: 1674.2 ms, ui: 16.5 ms, warmup: 0.3 ms, (textures on main thread: 2156.2 ms) total: 2304.7 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [central] init: 23.0 ms, chart: 13.8 ms, sounds: 86.2 ms, characters: 552.8 ms, stage: 34.5 ms, song audio: 1.9 ms, notes: 0.1 ms, scripts: 18.5 ms, ui: 15.8 ms, warmup: 0.3 ms, (textures on main thread: 588.0 ms) total: 747.0 ms
+[WARN] Lua onCreate (ampersand\lol.lua): assets/mods/songs/ampersand\lol.lua:3: attempt to concatenate a nil value (global 'char')
+LOAD [ampersand] init: 22.2 ms, chart: 6.7 ms, sounds: 82.1 ms, characters: 588.0 ms, stage: 35.1 ms, song audio: 3.5 ms, notes: 0.1 ms, scripts: 68.2 ms, ui: 14.2 ms, warmup: 0.3 ms, (textures on main thread: 619.9 ms) total: 820.3 ms
+[WARN] Lua opponentNoteHit (ampersand\lol.lua): assets/mods/songs/ampersand\lol.lua:15: attempt to index a nil value (local 'array')
+LOAD [eons-koooled] init: 21.4 ms, chart: 55.4 ms, sounds: 85.2 ms, characters: 744.0 ms, stage: 36.5 ms, song audio: 1.9 ms, notes: 0.4 ms, scripts: 170.9 ms, ui: 15.6 ms, warmup: 0.3 ms, (textures on main thread: 817.2 ms) total: 1131.7 ms
+[WARN] Personagem 'corniphobia-expunged' nao encontrado: usando dad padrao
+[WARN] Lua: imagem nao encontrada: characters/corniexpunged
+LOAD [hydromania-kooled] init: 23.2 ms, chart: 23.9 ms, sounds: 127.8 ms, characters: 509.6 ms, stage: 33.5 ms, song audio: 1.8 ms, notes: 0.3 ms, scripts: 315.2 ms, ui: 14.9 ms, warmup: 17.0 ms, (textures on main thread: 797.1 ms) total: 1067.3 ms
+LOAD [moribund] init: 21.8 ms, chart: 160.0 ms, sounds: 73.0 ms, characters: 487.5 ms, stage: 35.0 ms, song audio: 1.9 ms, notes: 0.5 ms, scripts: 111.3 ms, ui: 13.8 ms, warmup: 0.2 ms, (textures on main thread: 523.5 ms) total: 905.1 ms
+[WARN] Lua onCreate (sacrifice\lol.lua): assets/mods/songs/sacrifice\lol.lua:3: attempt to concatenate a nil value (global 'char')
+[WARN] evento desconhecido ignorado: vcr effect5
+LOAD [sacrifice] init: 22.5 ms, chart: 3.1 ms, sounds: 81.9 ms, characters: 558.1 ms, stage: 50.5 ms, song audio: 2.8 ms, notes: 0.1 ms, scripts: 126.0 ms, ui: 14.1 ms, warmup: 0.3 ms, (textures on main thread: 614.8 ms) total: 859.4 ms
+[WARN] Lua opponentNoteHit (sacrifice\lol.lua): assets/mods/songs/sacrifice\lol.lua:15: attempt to index a nil value (local 'array')
+[WARN] evento desconhecido ignorado: Shadow_enabled
+LOAD [triklizo-koooled] init: 29.9 ms, chart: 13.1 ms, sounds: 86.3 ms, characters: 518.1 ms, stage: 38.1 ms, song audio: 2.0 ms, notes: 0.1 ms, scripts: 68.5 ms, ui: 13.5 ms, warmup: 0.2 ms, (textures on main thread: 558.5 ms) total: 769.8 ms
+LOAD [lost-in-hell] init: 26.1 ms, chart: 61.6 ms, sounds: 102.6 ms, characters: 590.3 ms, stage: 36.3 ms, song audio: 3.7 ms, notes: 0.5 ms, scripts: 18.7 ms, ui: 16.8 ms, warmup: 0.3 ms, (textures on main thread: 628.1 ms) total: 856.9 ms
+[WARN] Lua onCreate (ampersand\lol.lua): assets/mods/songs/ampersand\lol.lua:3: attempt to concatenate a nil value (global 'char')
+LOAD [ampersand] init: 29.3 ms, chart: 7.5 ms, sounds: 102.1 ms, characters: 614.9 ms, stage: 32.6 ms, song audio: 3.7 ms, notes: 0.1 ms, scripts: 17.4 ms, ui: 15.4 ms, warmup: 0.4 ms, (textures on main thread: 654.2 ms) total: 823.5 ms

@@ -1,0 +1,1083 @@
+/*
+ * Friday Night Funkin' C Engine (c) 2026 nordjkpl
+ * PlayStateLuaApi.c - funcoes da API Lua da Psych/JS Engine (makeLuaSprite, setProperty, doTweenX...).
+ *
+ * O que o engine nao tem (video, save, janelas, gamepad...) vira funcao vazia: o script segue rodando.
+ * Numeros chegam como texto em muitos mods ('0.4'): lua_tonumber converte.
+ */
+#include "scenes/gameplay/script/PlayStateLuaInternal.h"
+
+#include <ctype.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "raylib.h"
+#include "core/Log.h"
+#include "Game.h"
+#include "GameData.h"
+#include "scenes/gameplay/audio/PlayStateAudio.h"
+#include "scenes/gameplay/characters/PlayStateAnimations.h"
+#include "scenes/gameplay/characters/PlayStateBeat.h"
+#include "scenes/gameplay/events/PlayStateEventsInGameplay.h"
+#include "scenes/gameplay/HUD/PlayStateHealth.h"
+#include "scenes/gameplay/notes/PlayStatePlayerInput.h"
+#include "scenes/gameplay/visual/PlayStateCamera.h"
+
+#define LUA_TAGGED_SOUNDS 16
+
+static struct { char tag[LUA_TAG_MAX]; Sound* snd; } taggedSounds[LUA_TAGGED_SOUNDS];
+static int debugPrints;
+
+/* ------------------------------------------------------------------ */
+/* Argumentos                                                          */
+/* ------------------------------------------------------------------ */
+
+static const char* Str(lua_State* L, int i) {
+    const char* s = lua_tostring(L, i);
+    return s ? s : "";
+}
+
+static float Num(lua_State* L, int i, float def) {
+    if (lua_isnoneornil(L, i)) return def;
+    if (lua_type(L, i) == LUA_TBOOLEAN) return lua_toboolean(L, i) ? 1.0f : 0.0f;
+    int ok = 0;
+    const lua_Number v = lua_tonumberx(L, i, &ok);
+    return ok ? (float)v : def;
+}
+
+static char Bool(lua_State* L, int i, char def) {
+    if (lua_isnoneornil(L, i)) return def;
+    if (lua_type(L, i) == LUA_TSTRING) return strcmp(lua_tostring(L, i), "false") != 0;
+    return (char)lua_toboolean(L, i);
+}
+
+static void PushNum(lua_State* L, double v) {
+    if (v == floor(v) && fabs(v) < 9.0e15) lua_pushinteger(L, (lua_Integer)v);
+    else lua_pushnumber(L, v);
+}
+
+static LuaObj* Obj(lua_State* L, int i) {
+    return LuaObj_Find(lua_tostring(L, i));
+}
+
+static LuaCam CamOf(const char* s) {
+    char low[16];
+    size_t n = 0;
+    for (; s[n] && n < sizeof(low) - 1; n++) low[n] = (char)tolower((unsigned char)s[n]);
+    low[n] = 0;
+    if (!strcmp(low, "camhud") || !strcmp(low, "hud")) return LCAM_HUD;
+    if (!strcmp(low, "camother") || !strcmp(low, "other")) return LCAM_OTHER;
+    return LCAM_GAME;
+}
+
+static char IsHudCam(const char* s) {
+    return CamOf(s) == LCAM_HUD;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sprites                                                             */
+/* ------------------------------------------------------------------ */
+
+static int L_makeLuaSprite(lua_State* L) {
+    LuaObj* o = LuaObj_Make(Str(L, 1), LOBJ_SPRITE);
+    if (o == NULL) return 0;
+    o->x = Num(L, 3, 0.0f);
+    o->y = Num(L, 4, 0.0f);
+    if (lua_type(L, 2) == LUA_TSTRING) LuaObj_LoadImage(o, Str(L, 2), 0);
+    return 0;
+}
+
+static int L_makeAnimatedLuaSprite(lua_State* L) {
+    LuaObj* o = LuaObj_Make(Str(L, 1), LOBJ_SPRITE);
+    if (o == NULL) return 0;
+    o->x = Num(L, 3, 0.0f);
+    o->y = Num(L, 4, 0.0f);
+    if (lua_type(L, 2) == LUA_TSTRING) LuaObj_LoadImage(o, Str(L, 2), 1);
+    return 0;
+}
+
+static int L_loadGraphic(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_LoadImage(o, Str(L, 2), 0);
+    return 0;
+}
+
+static int L_loadFrames(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_LoadImage(o, Str(L, 2), 1);
+    return 0;
+}
+
+static int L_makeGraphic(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o == NULL) return 0;
+    const Color c = lua_isnoneornil(L, 4) ? WHITE : LuaProp_ParseColor(L, 4);
+    LuaObj_MakeGraphic(o, Num(L, 2, 256.0f), Num(L, 3, 256.0f), c);
+    return 0;
+}
+
+static int L_addAnimationByPrefix(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_AddAnim(o, Str(L, 2), Str(L, 3), Num(L, 4, 24.0f), Bool(L, 5, 1), NULL);
+    return 0;
+}
+
+static void IndicesString(lua_State* L, int i, char* out, size_t cap) {
+    out[0] = 0;
+    if (lua_type(L, i) == LUA_TTABLE) {
+        size_t w = 0;
+        const lua_Integer n = luaL_len(L, i);
+        for (lua_Integer k = 1; k <= n && w + 8 < cap; k++) {
+            lua_geti(L, i, k);
+            w += (size_t)snprintf(out + w, cap - w, "%s%d", k > 1 ? "," : "", (int)lua_tointeger(L, -1));
+            lua_pop(L, 1);
+        }
+    } else {
+        snprintf(out, cap, "%s", Str(L, i));
+    }
+}
+
+static int AddByIndices(lua_State* L, char loopDefault) {
+    LuaObj* o = Obj(L, 1);
+    if (o == NULL) return 0;
+    char idx[512];
+    IndicesString(L, 4, idx, sizeof(idx));
+    LuaObj_AddAnim(o, Str(L, 2), Str(L, 3), Num(L, 5, 24.0f), Bool(L, 6, loopDefault), idx[0] ? idx : NULL);
+    return 0;
+}
+
+static int L_addAnimationByIndices(lua_State* L) { return AddByIndices(L, 0); }
+static int L_addAnimationByIndicesLoop(lua_State* L) { return AddByIndices(L, 1); }
+
+/* addAnimation(tag, nome, {frames}, fps, loop): frames do primeiro prefixo do atlas */
+static int L_addAnimation(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o == NULL) return 0;
+    char idx[512];
+    IndicesString(L, 3, idx, sizeof(idx));
+    LuaObj_AddAnim(o, Str(L, 2), "", Num(L, 4, 24.0f), Bool(L, 5, 1), idx[0] ? idx : NULL);
+    return 0;
+}
+
+static int L_addOffset(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_AddOffset(o, Str(L, 2), Num(L, 3, 0.0f), Num(L, 4, 0.0f));
+    return 0;
+}
+
+static int L_characterPlayAnim(lua_State* L);
+
+static int L_playAnim(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        LuaObj_Play(o, Str(L, 2), Bool(L, 3, 0));
+        if (!lua_isnoneornil(L, 5)) o->frame = (int)Num(L, 5, 0.0f);
+        return 0;
+    }
+    if (LuaProp_CharTarget(Str(L, 1)) >= 0) return L_characterPlayAnim(L);
+    return 0;
+}
+
+static int L_setScrollFactor(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        o->sfX = Num(L, 2, 1.0f);
+        o->sfY = Num(L, 3, o->sfX);
+    }
+    return 0;
+}
+
+static int L_addLuaSprite(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_Add(o, Bool(L, 2, 0));
+    return 0;
+}
+
+static int L_addLuaText(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_Add(o, 1);
+    return 0;
+}
+
+static int L_removeLuaSprite(lua_State* L) {
+    LuaObj_Remove(Str(L, 1), Bool(L, 2, 1));
+    return 0;
+}
+
+static int L_scaleObject(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        o->scaleX = Num(L, 2, 1.0f);
+        o->scaleY = Num(L, 3, o->scaleX);
+        if (Bool(L, 4, 1)) LuaObj_UpdateHitbox(o);
+    } else {
+        const int t = LuaProp_CharTarget(Str(L, 1));
+        if (t >= 0) {
+            char p[32];
+            snprintf(p, sizeof(p), "%s.scale.x", Str(L, 1));
+            PropRef r = LuaProp_Resolve(p);
+            LuaProp_Set(&r, Num(L, 2, 1.0f));
+            p[strlen(p) - 1] = 'y';
+            r = LuaProp_Resolve(p);
+            LuaProp_Set(&r, Num(L, 3, Num(L, 2, 1.0f)));
+        }
+    }
+    return 0;
+}
+
+static int L_setGraphicSize(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        LuaObj_SetGraphicSize(o, Num(L, 2, 0.0f), Num(L, 3, 0.0f));
+        if (Bool(L, 4, 1)) LuaObj_UpdateHitbox(o);
+    }
+    return 0;
+}
+
+static int L_updateHitbox(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_UpdateHitbox(o);
+    return 0;
+}
+
+static int L_screenCenter(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o == NULL) return 0;
+    const char* p = lua_isnoneornil(L, 2) ? "xy" : Str(L, 2);
+    const char axis = (char)tolower((unsigned char)p[0]);
+    LuaObj_ScreenCenter(o, strlen(p) >= 2 ? 0 : axis);
+    return 0;
+}
+
+static int L_setObjectCamera(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) o->cam = (uint8_t)CamOf(lua_isnoneornil(L, 2) ? "game" : Str(L, 2));
+    return 0;
+}
+
+static int L_setObjectOrder(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_SetOrder(o, (int)Num(L, 2, 0.0f));
+    return 0;
+}
+
+static int L_getObjectOrder(lua_State* L) {
+    lua_pushinteger(L, LuaObj_GetOrder(Str(L, 1)));
+    return 1;
+}
+
+static int L_luaSpriteExists(lua_State* L) {
+    const LuaObj* o = Obj(L, 1);
+    lua_pushboolean(L, o != NULL && o->kind == LOBJ_SPRITE);
+    return 1;
+}
+
+static int L_luaTextExists(lua_State* L) {
+    const LuaObj* o = Obj(L, 1);
+    lua_pushboolean(L, o != NULL && o->kind == LOBJ_TEXT);
+    return 1;
+}
+
+static int L_setPropertyLuaSprite(lua_State* L) {
+    char p[160];
+    snprintf(p, sizeof(p), "%s.%s", Str(L, 1), Str(L, 2));
+    LuaProp_SetFromLua(L, p, 3);
+    return 0;
+}
+
+static int L_getPropertyLuaSprite(lua_State* L) {
+    char p[160];
+    snprintf(p, sizeof(p), "%s.%s", Str(L, 1), Str(L, 2));
+    LuaProp_Push(L, p);
+    return 1;
+}
+
+static int Midpoint(lua_State* L, char y) {
+    const LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        PushNum(L, y ? o->y + LuaObj_Height(o) * 0.5f : o->x + LuaObj_Width(o) * 0.5f);
+        return 1;
+    }
+    char p[64];
+    snprintf(p, sizeof(p), "%s.%c", Str(L, 1), y ? 'y' : 'x');
+    const PropRef r = LuaProp_Resolve(p);
+    PushNum(L, LuaProp_Get(&r));
+    return 1;
+}
+
+static int L_getMidpointX(lua_State* L) { return Midpoint(L, 0); }
+static int L_getMidpointY(lua_State* L) { return Midpoint(L, 1); }
+
+/* ------------------------------------------------------------------ */
+/* Texto                                                               */
+/* ------------------------------------------------------------------ */
+
+static int L_makeLuaText(lua_State* L) {
+    LuaObj* o = LuaObj_Make(Str(L, 1), LOBJ_TEXT);
+    if (o == NULL) return 0;
+    LuaObj_SetText(o, luaL_optstring(L, 2, ""));
+    o->fieldWidth = Num(L, 3, 0.0f);
+    o->x = Num(L, 4, 0.0f);
+    o->y = Num(L, 5, 0.0f);
+    return 0;
+}
+
+static int L_setTextString(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        LuaObj_SetText(o, luaL_tolstring(L, 2, NULL));
+        lua_pop(L, 1);
+    }
+    return 0;
+}
+
+static int L_setTextSize(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        o->textSize = Num(L, 2, 16.0f);
+        o->font = -1;   /* fonte e recarregada no tamanho novo no proximo desenho */
+    }
+    return 0;
+}
+
+static int L_setTextWidth(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) o->fieldWidth = Num(L, 2, 0.0f);
+    return 0;
+}
+
+static int L_setTextBorder(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) {
+        o->borderSize = Num(L, 2, 0.0f);
+        if (!lua_isnoneornil(L, 3)) o->borderColor = LuaProp_ParseColor(L, 3);
+    }
+    return 0;
+}
+
+static int L_setTextColor(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) o->color = LuaProp_ParseColor(L, 2);
+    return 0;
+}
+
+static int L_setTextFont(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) LuaObj_SetFont(o, Str(L, 2));
+    return 0;
+}
+
+static int L_setTextAlignment(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o == NULL) return 0;
+    const char c = (char)tolower((unsigned char)Str(L, 2)[0]);
+    o->align = c == 'c' ? 1 : c == 'r' ? 2 : 0;
+    return 0;
+}
+
+static int L_getTextString(lua_State* L) {
+    const LuaObj* o = Obj(L, 1);
+    lua_pushstring(L, o && o->text ? o->text : "");
+    return 1;
+}
+
+static int L_getTextSize(lua_State* L) {
+    const LuaObj* o = Obj(L, 1);
+    PushNum(L, o ? o->textSize : 0);
+    return 1;
+}
+
+static int L_getTextWidth(lua_State* L) {
+    const LuaObj* o = Obj(L, 1);
+    PushNum(L, o ? LuaObj_Width(o) : 0);
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Propriedades                                                        */
+/* ------------------------------------------------------------------ */
+
+static int L_setProperty(lua_State* L) {
+    LuaProp_SetFromLua(L, Str(L, 1), 2);
+    return 0;
+}
+
+static int L_getProperty(lua_State* L) {
+    LuaProp_Push(L, Str(L, 1));
+    return 1;
+}
+
+static int L_setPropertyFromGroup(lua_State* L) {
+    LuaProp_SetGroup(L, Str(L, 1), (int)Num(L, 2, 0.0f), Str(L, 3), 4);
+    return 0;
+}
+
+static int L_getPropertyFromGroup(lua_State* L) {
+    LuaProp_PushGroup(L, Str(L, 1), (int)Num(L, 2, 0.0f), Str(L, 3));
+    return 1;
+}
+
+static int L_getPropertyFromClass(lua_State* L) {
+    LuaProp_PushClass(L, Str(L, 1), Str(L, 2));
+    return 1;
+}
+
+static int L_setPropertyFromClass(lua_State* L) {
+    const char* cls = Str(L, 1);
+    const char* dot = strrchr(cls, '.');
+    char n[LUA_TAG_MAX];
+    snprintf(n, sizeof(n), "%s.%s", dot ? dot + 1 : cls, Str(L, 2));
+    if (!strcmp(n, "FlxG.camera.zoom")) PlayStateCamera_Get(0)->zoom = Num(L, 3, 1.0f);
+    else LuaVars_SetFromLua(L, n, 3);
+    return 0;
+}
+
+static int L_setVar(lua_State* L) {
+    LuaVars_SetFromLua(L, Str(L, 1), 2);
+    return 0;
+}
+
+static int L_getVar(lua_State* L) {
+    (void)LuaVars_Push(L, Str(L, 1));
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Tweens e timers                                                     */
+/* ------------------------------------------------------------------ */
+
+static int TweenField(lua_State* L, const char* field) {
+    char p[160];
+    snprintf(p, sizeof(p), "%s.%s", Str(L, 2), field);
+    const PropRef r = LuaProp_Resolve(p);
+    LuaTween_Start(Str(L, 1), &r, Num(L, 3, 0.0f), Num(L, 4, 1.0f), LuaEase_Parse(lua_tostring(L, 5)));
+    return 0;
+}
+
+static int L_doTweenX(lua_State* L) { return TweenField(L, "x"); }
+static int L_doTweenY(lua_State* L) { return TweenField(L, "y"); }
+static int L_doTweenAngle(lua_State* L) { return TweenField(L, "angle"); }
+static int L_doTweenAlpha(lua_State* L) { return TweenField(L, "alpha"); }
+static int L_doTweenZoom(lua_State* L) { return TweenField(L, "zoom"); }
+
+static int L_doTweenColor(lua_State* L) {
+    char p[160];
+    snprintf(p, sizeof(p), "%s.color", Str(L, 2));
+    const PropRef r = LuaProp_Resolve(p);
+    LuaTween_StartColor(Str(L, 1), &r, LuaProp_ParseColor(L, 3), Num(L, 4, 1.0f), LuaEase_Parse(lua_tostring(L, 5)));
+    return 0;
+}
+
+static int NoteTween(lua_State* L, const char* field) {
+    const PropRef r = LuaProp_Strum((int)Num(L, 2, 0.0f) % 8, field);
+    LuaTween_Start(Str(L, 1), &r, Num(L, 3, 0.0f), Num(L, 4, 1.0f), LuaEase_Parse(lua_tostring(L, 5)));
+    return 0;
+}
+
+static int L_noteTweenX(lua_State* L) { return NoteTween(L, "x"); }
+static int L_noteTweenY(lua_State* L) { return NoteTween(L, "y"); }
+static int L_noteTweenAngle(lua_State* L) { return NoteTween(L, "angle"); }
+static int L_noteTweenAlpha(lua_State* L) { return NoteTween(L, "alpha"); }
+static int L_noteTweenScaleX(lua_State* L) { return NoteTween(L, "scale.x"); }
+static int L_noteTweenScaleY(lua_State* L) { return NoteTween(L, "scale.y"); }
+static int L_noteTweenDirection(lua_State* L) { return NoteTween(L, "direction"); }
+
+static int L_cancelTween(lua_State* L) {
+    LuaTween_Cancel(Str(L, 1));
+    return 0;
+}
+
+static int L_runTimer(lua_State* L) {
+    LuaTimer_Start(Str(L, 1), Num(L, 2, 1.0f), (int)Num(L, 3, 1.0f));
+    return 0;
+}
+
+static int L_cancelTimer(lua_State* L) {
+    LuaTimer_Cancel(Str(L, 1));
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Camera, personagens, eventos                                        */
+/* ------------------------------------------------------------------ */
+
+static int L_cameraShake(lua_State* L) {
+    PlayStateCamera_Shake(IsHudCam(Str(L, 1)), Num(L, 2, 0.05f), Num(L, 3, 0.5f));
+    return 0;
+}
+
+static int L_cameraFlash(lua_State* L) {
+    PlayStateEvents_Flash(lua_isnoneornil(L, 2) ? WHITE : LuaProp_ParseColor(L, 2), Num(L, 3, 1.0f));
+    return 0;
+}
+
+static int L_cameraSetTarget(lua_State* L) {
+    const char* t = Str(L, 1);
+    const char bf = !strcmp(t, "boyfriend") || !strcmp(t, "bf");
+    PlayStateCamera_Follow(bf ? PlayStateAnimations_Bf() : PlayStateAnimations_Dad());
+    return 0;
+}
+
+static int L_characterPlayAnim(lua_State* L) {
+    const int t = LuaProp_CharTarget(Str(L, 1));
+    if (t >= 0) (void)PlayStateAnimations_PlaySpecial(t, Str(L, 2), 0.0f);
+    return 0;
+}
+
+static int L_characterDance(lua_State* L) {
+    const int t = LuaProp_CharTarget(Str(L, 1));
+    if (t >= 0 && t < 2) PlayStateAnimations_SetIdleSuffix(t, "");
+    return 0;
+}
+
+static int CharXY(lua_State* L, char y, char set) {
+    char p[48];
+    const char* who = Str(L, 1);
+    const int t = LuaProp_CharTarget(who);
+    snprintf(p, sizeof(p), "%s.%c", t == 1 ? "boyfriend" : t == 2 ? "gf" : "dad", y ? 'y' : 'x');
+    const PropRef r = LuaProp_Resolve(p);
+    if (set) {
+        LuaProp_Set(&r, Num(L, 2, 0.0f));
+        return 0;
+    }
+    PushNum(L, LuaProp_Get(&r));
+    return 1;
+}
+
+static int L_getCharacterX(lua_State* L) { return CharXY(L, 0, 0); }
+static int L_getCharacterY(lua_State* L) { return CharXY(L, 1, 0); }
+static int L_setCharacterX(lua_State* L) { return CharXY(L, 0, 1); }
+static int L_setCharacterY(lua_State* L) { return CharXY(L, 1, 1); }
+
+static int L_addCharacterToList(lua_State* L) {
+    const char* type = luaL_optstring(L, 2, "boyfriend");
+    const int t = LuaProp_CharTarget(type);
+    PlayStateAnimations_PreloadCharacter(t < 0 ? 1 : (t == 0 ? 0 : t == 1 ? 1 : 2), Str(L, 1));
+    return 0;
+}
+
+static int L_triggerEvent(lua_State* L) {
+    const char* name = Str(L, 1);
+    const char* v1 = luaL_tolstring(L, 2, NULL);
+    const char* v2 = luaL_tolstring(L, 3, NULL);
+    char a[128], b[128];
+    snprintf(a, sizeof(a), "%s", lua_isnoneornil(L, 2) ? "" : v1);
+    snprintf(b, sizeof(b), "%s", lua_isnoneornil(L, 3) ? "" : v2);
+    lua_pop(L, 2);
+    PlayStateEvents_Trigger(name, a, b);
+    LuaCore_CallEvent(name, a, b);
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Vida e pontos                                                       */
+/* ------------------------------------------------------------------ */
+
+static int L_getHealth(lua_State* L) {
+    PushNum(L, PlayStateHealth_Get() * 2.0);
+    return 1;
+}
+
+static int L_setHealth(lua_State* L) {
+    PlayStateHealth_Set(Num(L, 1, 1.0f) * 0.5f);
+    return 0;
+}
+
+static int L_addHealth(lua_State* L) {
+    PlayStateHealth_Set(PlayStateHealth_Get() + Num(L, 1, 0.0f) * 0.5f);
+    return 0;
+}
+
+static int L_getScore(lua_State* L) {
+    lua_pushinteger(L, PlayStatePlayerInput_Score());
+    return 1;
+}
+
+static int L_addScore(lua_State* L) {
+    PlayStatePlayerInput_AddScore((int)Num(L, 1, 0.0f));
+    return 0;
+}
+
+static int L_setScore(lua_State* L) {
+    PlayStatePlayerInput_AddScore((int)Num(L, 1, 0.0f) - PlayStatePlayerInput_Score());
+    return 0;
+}
+
+static int L_getMisses(lua_State* L) {
+    lua_pushinteger(L, PlayStatePlayerInput_Misses());
+    return 1;
+}
+
+static int L_getSongPosition(lua_State* L) {
+    PushNum(L, PlayStateBeat_Time() * 1000.0);
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Sons                                                                */
+/* ------------------------------------------------------------------ */
+
+static int L_playSound(lua_State* L) {
+    Sound* s = LuaObj_Sound(Str(L, 1));
+    if (s == NULL) return 0;
+    SetSoundVolume(*s, Num(L, 2, 1.0f) * RayGame_MusicVolumeLevel());
+    PlaySound(*s);
+    if (lua_type(L, 3) == LUA_TSTRING) {
+        int slot = -1;
+        for (int i = 0; i < LUA_TAGGED_SOUNDS && slot < 0; i++)
+            if (taggedSounds[i].snd == NULL || !strcmp(taggedSounds[i].tag, Str(L, 3))) slot = i;
+        if (slot >= 0) {
+            snprintf(taggedSounds[slot].tag, sizeof(taggedSounds[slot].tag), "%s", Str(L, 3));
+            taggedSounds[slot].snd = s;
+        }
+    }
+    return 0;
+}
+
+static int L_stopSound(lua_State* L) {
+    for (int i = 0; i < LUA_TAGGED_SOUNDS; i++) {
+        if (taggedSounds[i].snd == NULL || strcmp(taggedSounds[i].tag, Str(L, 1)) != 0) continue;
+        StopSound(*taggedSounds[i].snd);
+        taggedSounds[i].snd = NULL;
+    }
+    return 0;
+}
+
+static int L_precacheSound(lua_State* L) {
+    (void)LuaObj_Sound(Str(L, 1));
+    return 0;
+}
+
+static int L_precacheImage(lua_State* L) {
+    (void)LuaObj_Precache(Str(L, 1));
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Shaders                                                             */
+/* ------------------------------------------------------------------ */
+
+static int L_initLuaShader(lua_State* L) {
+    lua_pushboolean(L, LuaShader_Init(Str(L, 1)) >= 0);
+    return 1;
+}
+
+static int L_setSpriteShader(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o == NULL) return 0;
+    int s = LuaShader_Find(Str(L, 2));
+    if (s < 0) s = LuaShader_Init(Str(L, 2));
+    o->shader = (short)s;
+    return 0;
+}
+
+static int L_removeSpriteShader(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) o->shader = -1;
+    return 0;
+}
+
+static int L_setShaderFloat(lua_State* L) {
+    const float v = Num(L, 3, 0.0f);
+    LuaShader_SetUniform(Obj(L, 1), Str(L, 2), &v, 1);
+    return 0;
+}
+
+static int L_setShaderFloatArray(lua_State* L) {
+    if (lua_type(L, 3) != LUA_TTABLE) return 0;
+    float v[4] = {0};
+    lua_Integer n = luaL_len(L, 3);
+    if (n > 4) n = 4;
+    for (lua_Integer k = 1; k <= n; k++) {
+        lua_geti(L, 3, k);
+        v[k - 1] = (float)lua_tonumber(L, -1);
+        lua_pop(L, 1);
+    }
+    LuaShader_SetUniform(Obj(L, 1), Str(L, 2), v, (int)n);
+    return 0;
+}
+
+static int L_getShaderFloat(lua_State* L) {
+    const LuaObj* o = Obj(L, 1);
+    for (int i = 0; o != NULL && i < o->uniCount; i++)
+        if (!strcmp(o->uni[i].name, Str(L, 2))) {
+            lua_pushnumber(L, o->uni[i].v[0]);
+            return 1;
+        }
+    lua_pushnil(L);
+    return 1;
+}
+
+static int L_runHaxeCode(lua_State* L) {
+    LuaShader_RunHaxe(L, Str(L, 1));
+    return 0;
+}
+
+static int L_effect(lua_State* L) {
+    const char* fn = lua_tostring(L, lua_upvalueindex(1));
+    LuaShader_AddEffect(fn, lua_tostring(L, 1), Num(L, 2, 0.0f), Num(L, 3, 0.0f));
+    return 0;
+}
+
+/* ------------------------------------------------------------------ */
+/* Utilidades                                                          */
+/* ------------------------------------------------------------------ */
+
+static int L_getRandomInt(lua_State* L) {
+    const int lo = (int)Num(L, 1, 0.0f), hi = (int)Num(L, 2, 2147483647.0f);
+    int excl[16], ne = 0;
+    if (lua_type(L, 3) == LUA_TSTRING) {   /* "1,3,5" */
+        for (const char* p = lua_tostring(L, 3); *p && ne < 16;) {
+            char* end;
+            const long v = strtol(p, &end, 10);
+            if (end == p) { p++; continue; }
+            excl[ne++] = (int)v;
+            p = end;
+        }
+    }
+    int v = lo;
+    for (int tries = 0; tries < 32; tries++) {
+        v = GetRandomValue(lo, hi);
+        char bad = 0;
+        for (int k = 0; k < ne && !bad; k++) bad = excl[k] == v;
+        if (!bad) break;
+    }
+    lua_pushinteger(L, v);
+    return 1;
+}
+
+static int L_getRandomFloat(lua_State* L) {
+    const float lo = Num(L, 1, 0.0f), hi = Num(L, 2, 1.0f);
+    lua_pushnumber(L, lo + (hi - lo) * ((float)GetRandomValue(0, 1000000) / 1000000.0f));
+    return 1;
+}
+
+static int L_getRandomBool(lua_State* L) {
+    lua_pushboolean(L, GetRandomValue(0, 9999) < (int)(Num(L, 1, 50.0f) * 100.0f));
+    return 1;
+}
+
+static int L_getColorFromHex(lua_State* L) {
+    const Color c = LuaProp_ColorFromHex(Str(L, 1));
+    const unsigned int u = (unsigned)c.a << 24 | (unsigned)c.r << 16 | (unsigned)c.g << 8 | c.b;
+    lua_pushinteger(L, (lua_Integer)(int)u);   /* FlxColor e Int com sinal */
+    return 1;
+}
+
+static int L_debugPrint(lua_State* L) {
+    if (debugPrints >= 20) return 0;   /* sem spam no log */
+    char buf[256];
+    size_t w = 0;
+    const int n = lua_gettop(L);
+    for (int i = 1; i <= n && w + 2 < sizeof(buf); i++) {
+        const char* s = luaL_tolstring(L, i, NULL);
+        w += (size_t)snprintf(buf + w, sizeof(buf) - w, "%s", s);
+        lua_pop(L, 1);
+    }
+    buf[w] = 0;
+    char line[320];
+    snprintf(line, sizeof(line), "Lua (%s): %s", LuaCore_ScriptName(L), buf);
+    Log_Info(line);
+    debugPrints++;
+    return 0;
+}
+
+static int L_close(lua_State* L) {
+    (void)L;   /* o script continua carregado, mas callbacks param ao dar erro; a Psych so o descarta */
+    return 0;
+}
+
+int LuaApi_KeyCode(const char* name) {
+    char up[24];
+    size_t n = 0;
+    for (; name[n] && n < sizeof(up) - 1; n++) up[n] = (char)toupper((unsigned char)name[n]);
+    up[n] = 0;
+    if (n == 1 && up[0] >= 'A' && up[0] <= 'Z') return KEY_A + (up[0] - 'A');
+    static const struct { const char* n; int k; } keys[] = {
+        {"SPACE", KEY_SPACE}, {"ENTER", KEY_ENTER}, {"ESCAPE", KEY_ESCAPE}, {"BACKSPACE", KEY_BACKSPACE},
+        {"SHIFT", KEY_LEFT_SHIFT}, {"CONTROL", KEY_LEFT_CONTROL}, {"ALT", KEY_LEFT_ALT}, {"TAB", KEY_TAB},
+        {"LEFT", KEY_LEFT}, {"RIGHT", KEY_RIGHT}, {"UP", KEY_UP}, {"DOWN", KEY_DOWN},
+        {"ZERO", KEY_ZERO}, {"ONE", KEY_ONE}, {"TWO", KEY_TWO}, {"THREE", KEY_THREE}, {"FOUR", KEY_FOUR},
+        {"FIVE", KEY_FIVE}, {"SIX", KEY_SIX}, {"SEVEN", KEY_SEVEN}, {"EIGHT", KEY_EIGHT}, {"NINE", KEY_NINE},
+        {"F1", KEY_F1}, {"F2", KEY_F2}, {"F3", KEY_F3}, {"F4", KEY_F4}, {"F5", KEY_F5}, {"F6", KEY_F6},
+        {"F7", KEY_F7}, {"F8", KEY_F8}, {"F9", KEY_F9}, {"F10", KEY_F10}, {"F11", KEY_F11}, {"F12", KEY_F12},
+    };
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+        if (!strcmp(keys[i].n, up)) return keys[i].k;
+    return 0;
+}
+
+/* keyJustPressed('left'/'accept'...): controles do jogo. */
+static char ControlKey(const char* name, char mode) {
+    static const char* const lanes[4] = {"left", "down", "up", "right"};
+    for (int l = 0; l < 4; l++) {
+        if (strcmp(name, lanes[l]) != 0) continue;
+        const int k = PlayStatePlayerInput_Key(0, l);
+        return mode == 0 ? IsKeyPressed(k) : mode == 1 ? IsKeyDown(k) : IsKeyReleased(k);
+    }
+    int k1 = 0, k2 = 0;
+    if (!strcmp(name, "accept")) { k1 = KEY_ENTER; k2 = KEY_SPACE; }
+    else if (!strcmp(name, "back")) { k1 = KEY_ESCAPE; k2 = KEY_BACKSPACE; }
+    else if (!strcmp(name, "pause")) { k1 = KEY_ENTER; k2 = KEY_ESCAPE; }
+    else if (!strcmp(name, "reset")) k1 = KEY_R;
+    else if (!strcmp(name, "space")) k1 = KEY_SPACE;
+    if (k1 == 0) return 0;
+    if (mode == 0) return IsKeyPressed(k1) || (k2 && IsKeyPressed(k2));
+    if (mode == 1) return IsKeyDown(k1) || (k2 && IsKeyDown(k2));
+    return IsKeyReleased(k1) || (k2 && IsKeyReleased(k2));
+}
+
+static int L_keyJustPressed(lua_State* L) { lua_pushboolean(L, ControlKey(Str(L, 1), 0)); return 1; }
+static int L_keyPressed(lua_State* L) { lua_pushboolean(L, ControlKey(Str(L, 1), 1)); return 1; }
+static int L_keyReleased(lua_State* L) { lua_pushboolean(L, ControlKey(Str(L, 1), 2)); return 1; }
+
+static int L_keyboardJustPressed(lua_State* L) {
+    const int k = LuaApi_KeyCode(Str(L, 1));
+    lua_pushboolean(L, k && IsKeyPressed(k));
+    return 1;
+}
+
+static int L_keyboardPressed(lua_State* L) {
+    const int k = LuaApi_KeyCode(Str(L, 1));
+    lua_pushboolean(L, k && IsKeyDown(k));
+    return 1;
+}
+
+static int L_keyboardReleased(lua_State* L) {
+    const int k = LuaApi_KeyCode(Str(L, 1));
+    lua_pushboolean(L, k && IsKeyReleased(k));
+    return 1;
+}
+
+static int L_getMouseX(lua_State* L) { lua_pushnumber(L, GetMouseX()); return 1; }
+static int L_getMouseY(lua_State* L) { lua_pushnumber(L, GetMouseY()); return 1; }
+static int L_mouseClicked(lua_State* L) { lua_pushboolean(L, IsMouseButtonPressed(MOUSE_BUTTON_LEFT)); return 1; }
+static int L_mousePressed(lua_State* L) { lua_pushboolean(L, IsMouseButtonDown(MOUSE_BUTTON_LEFT)); return 1; }
+static int L_mouseReleased(lua_State* L) { lua_pushboolean(L, IsMouseButtonReleased(MOUSE_BUTTON_LEFT)); return 1; }
+
+static int L_stringStartsWith(lua_State* L) {
+    const char* s = Str(L, 1);
+    const char* p = Str(L, 2);
+    lua_pushboolean(L, strncmp(s, p, strlen(p)) == 0);
+    return 1;
+}
+
+static int L_stringEndsWith(lua_State* L) {
+    const char* s = Str(L, 1);
+    const char* p = Str(L, 2);
+    const size_t a = strlen(s), b = strlen(p);
+    lua_pushboolean(L, a >= b && strcmp(s + a - b, p) == 0);
+    return 1;
+}
+
+static int L_stringTrim(lua_State* L) {
+    const char* s = Str(L, 1);
+    while (isspace((unsigned char)*s)) s++;
+    size_t n = strlen(s);
+    while (n > 0 && isspace((unsigned char)s[n - 1])) n--;
+    lua_pushlstring(L, s, n);
+    return 1;
+}
+
+static int L_stringSplit(lua_State* L) {
+    const char* s = Str(L, 1);
+    const char* sep = Str(L, 2);
+    const size_t sl = strlen(sep);
+    lua_newtable(L);
+    int k = 1;
+    for (;;) {
+        const char* p = sl ? strstr(s, sep) : NULL;
+        if (p == NULL) {
+            lua_pushstring(L, s);
+            lua_rawseti(L, -2, k);
+            break;
+        }
+        lua_pushlstring(L, s, (size_t)(p - s));
+        lua_rawseti(L, -2, k++);
+        s = p + sl;
+    }
+    return 1;
+}
+
+static int L_callOnLuas(lua_State* L) {
+    (void)LuaCore_CallGlobalFrom(Bool(L, 4, 1) ? NULL : L, Str(L, 1));
+    return 0;
+}
+
+static int L_setOnLuas(lua_State* L) {
+    LuaCore_SetGlobalAll(Str(L, 1), Num(L, 2, 0.0f));
+    return 0;
+}
+
+static int L_clearEffects(lua_State* L) {
+    LuaShader_AddEffect("clearEffects", lua_tostring(L, 1), 0.0f, 0.0f);
+    return 0;
+}
+
+static int L_nop(lua_State* L) {
+    (void)L;
+    return 0;
+}
+
+static int L_false(lua_State* L) {
+    lua_pushboolean(L, 0);
+    return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Registro                                                            */
+/* ------------------------------------------------------------------ */
+
+static const luaL_Reg api[] = {
+    {"makeLuaSprite", L_makeLuaSprite}, {"makeAnimatedLuaSprite", L_makeAnimatedLuaSprite},
+    {"loadGraphic", L_loadGraphic}, {"loadFrames", L_loadFrames},
+    {"makeGraphic", L_makeGraphic}, {"luaSpriteMakeGraphic", L_makeGraphic},
+    {"addAnimationByPrefix", L_addAnimationByPrefix}, {"luaSpriteAddAnimationByPrefix", L_addAnimationByPrefix},
+    {"addAnimationByIndices", L_addAnimationByIndices}, {"luaSpriteAddAnimationByIndices", L_addAnimationByIndices},
+    {"addAnimationByIndicesLoop", L_addAnimationByIndicesLoop}, {"addAnimation", L_addAnimation},
+    {"addOffset", L_addOffset}, {"objectPlayAnimation", L_playAnim}, {"luaSpritePlayAnimation", L_playAnim},
+    {"playAnim", L_playAnim}, {"setScrollFactor", L_setScrollFactor}, {"setLuaSpriteScrollFactor", L_setScrollFactor},
+    {"addLuaSprite", L_addLuaSprite}, {"removeLuaSprite", L_removeLuaSprite},
+    {"scaleObject", L_scaleObject}, {"scaleLuaSprite", L_scaleObject}, {"setGraphicSize", L_setGraphicSize},
+    {"updateHitbox", L_updateHitbox}, {"screenCenter", L_screenCenter},
+    {"setObjectCamera", L_setObjectCamera}, {"setLuaSpriteCamera", L_setObjectCamera},
+    {"setObjectOrder", L_setObjectOrder}, {"getObjectOrder", L_getObjectOrder},
+    {"luaSpriteExists", L_luaSpriteExists}, {"luaTextExists", L_luaTextExists},
+    {"setPropertyLuaSprite", L_setPropertyLuaSprite}, {"getPropertyLuaSprite", L_getPropertyLuaSprite},
+    {"getMidpointX", L_getMidpointX}, {"getMidpointY", L_getMidpointY},
+    {"getGraphicMidpointX", L_getMidpointX}, {"getGraphicMidpointY", L_getMidpointY},
+    {"getScreenPositionX", L_getMidpointX}, {"getScreenPositionY", L_getMidpointY},
+    {"makeLuaText", L_makeLuaText}, {"addLuaText", L_addLuaText}, {"removeLuaText", L_removeLuaSprite},
+    {"setTextString", L_setTextString}, {"setTextSize", L_setTextSize}, {"setTextWidth", L_setTextWidth},
+    {"setTextBorder", L_setTextBorder}, {"setTextColor", L_setTextColor}, {"setTextFont", L_setTextFont},
+    {"setTextAlignment", L_setTextAlignment}, {"getTextString", L_getTextString}, {"getTextSize", L_getTextSize},
+    {"getTextWidth", L_getTextWidth},
+    {"setProperty", L_setProperty}, {"getProperty", L_getProperty},
+    {"setPropertyFromGroup", L_setPropertyFromGroup}, {"getPropertyFromGroup", L_getPropertyFromGroup},
+    {"setPropertyFromClass", L_setPropertyFromClass}, {"getPropertyFromClass", L_getPropertyFromClass},
+    {"setVar", L_setVar}, {"getVar", L_getVar},
+    {"doTweenX", L_doTweenX}, {"doTweenY", L_doTweenY}, {"doTweenAngle", L_doTweenAngle},
+    {"doTweenAlpha", L_doTweenAlpha}, {"doTweenZoom", L_doTweenZoom}, {"doTweenColor", L_doTweenColor},
+    {"noteTweenX", L_noteTweenX}, {"noteTweenY", L_noteTweenY}, {"noteTweenAngle", L_noteTweenAngle},
+    {"noteTweenAlpha", L_noteTweenAlpha}, {"noteTweenScaleX", L_noteTweenScaleX}, {"noteTweenScaleY", L_noteTweenScaleY},
+    {"noteTweenDirection", L_noteTweenDirection},
+    {"cancelTween", L_cancelTween}, {"runTimer", L_runTimer}, {"cancelTimer", L_cancelTimer},
+    {"cameraShake", L_cameraShake}, {"cameraFlash", L_cameraFlash}, {"cameraFade", L_cameraFlash},
+    {"cameraSetTarget", L_cameraSetTarget},
+    {"characterPlayAnim", L_characterPlayAnim}, {"characterDance", L_characterDance},
+    {"getCharacterX", L_getCharacterX}, {"getCharacterY", L_getCharacterY},
+    {"setCharacterX", L_setCharacterX}, {"setCharacterY", L_setCharacterY},
+    {"addCharacterToList", L_addCharacterToList}, {"triggerEvent", L_triggerEvent},
+    {"getHealth", L_getHealth}, {"setHealth", L_setHealth}, {"addHealth", L_addHealth},
+    {"getScore", L_getScore}, {"addScore", L_addScore}, {"setScore", L_setScore}, {"getMisses", L_getMisses},
+    {"getSongPosition", L_getSongPosition},
+    {"playSound", L_playSound}, {"stopSound", L_stopSound}, {"precacheSound", L_precacheSound},
+    {"precacheMusic", L_precacheSound}, {"precacheImage", L_precacheImage},
+    {"initLuaShader", L_initLuaShader}, {"setSpriteShader", L_setSpriteShader},
+    {"removeSpriteShader", L_removeSpriteShader}, {"setShaderFloat", L_setShaderFloat},
+    {"setShaderInt", L_setShaderFloat}, {"setShaderFloatArray", L_setShaderFloatArray},
+    {"getShaderFloat", L_getShaderFloat}, {"runHaxeCode", L_runHaxeCode},
+    {"getRandomInt", L_getRandomInt}, {"getRandomFloat", L_getRandomFloat}, {"getRandomBool", L_getRandomBool},
+    {"getColorFromHex", L_getColorFromHex}, {"debugPrint", L_debugPrint}, {"close", L_close},
+    {"keyJustPressed", L_keyJustPressed}, {"keyPressed", L_keyPressed}, {"keyReleased", L_keyReleased},
+    {"keyboardJustPressed", L_keyboardJustPressed}, {"keyboardPressed", L_keyboardPressed},
+    {"keyboardReleased", L_keyboardReleased},
+    {"getMouseX", L_getMouseX}, {"getMouseY", L_getMouseY}, {"mouseClicked", L_mouseClicked},
+    {"mousePressed", L_mousePressed}, {"mouseReleased", L_mouseReleased},
+    {"stringStartsWith", L_stringStartsWith}, {"stringEndsWith", L_stringEndsWith},
+    {"stringTrim", L_stringTrim}, {"stringSplit", L_stringSplit},
+    {"callOnLuas", L_callOnLuas}, {"setOnLuas", L_setOnLuas}, {"clearEffects", L_clearEffects},
+    {"clearShadersFromCamera", L_clearEffects},
+    {NULL, NULL}
+};
+
+/* Sem equivalente no engine: existem para o script nao quebrar. */
+static const char* const nops[] = {
+    "setBlendMode", "setTextItalic", "removeFromGroup", "updateHitboxFromGroup", "setHealthBarColors",
+    "setTimeBarColors", "startDialogue", "startVideo", "playMusic", "pauseSound", "resumeSound",
+    "soundFadeIn", "soundFadeOut", "soundFadeCancel", "setSoundVolume", "setSoundTime", "musicFadeIn",
+    "musicFadeOut", "addMisses", "addHits", "addCombo", "addNPS", "setMisses", "setHits", "setRatingPercent",
+    "setRatingName", "setRatingFC", "changePresence", "startCountdown", "endSong", "restartSong", "exitSong",
+    "loadSong", "addHaxeLibrary", "runHaxeFunction", "setCameraShader", "removeCameraShader",
+    "setShaderSampler2D", "setShaderBool", "setShaderBoolArray", "setShaderIntArray", "initSaveData",
+    "flushSaveData", "setDataFromSave", "saveFile", "deleteFile", "changeCursor", "createCamera", "addCamera",
+    "removeCamera", "addLuaScript", "removeLuaScript", "setGlobalFromScript", "loopTheSong",
+    "setPlaybackSpeed", "addPlaybackSpeed", "changeMaxHealth", "addTiltshiftEffect", "addInvertEffect",
+    "addGlitchShader", "luaTrace", "callScript", "setRatingString", "resetCamCache", "loadScript",
+    "doChromaticPulse",
+};
+static const char* const falses[] = {
+    "objectsOverlap", "checkFileExists", "anyGamepadJustPressed", "anyGamepadPressed", "anyGamepadReleased",
+    "gamepadJustPressed", "gamepadPressed", "gamepadReleased", "getDataFromSave", "getTextFromFile",
+    "luaSoundExists", "getPixelColor", "getSoundVolume", "getSoundTime", "getHits", "getPlaybackSpeed",
+    "getRunningScripts", "isRunning", "getGlobalFromScript", "gamepadAnalogX", "gamepadAnalogY",
+    "getTextFont", "directoryFileList", "getMaxHealth",
+};
+static const char* const effects[] = {
+    "addChromaticAbberationEffect", "addScanlineEffect", "addScanLineEffect", "addGrainEffect", "addVCREffect",
+    "addWiggleEffect", "addGlitchEffect", "addPulseEffect", "addDistortionEffect", "addGreyscaleEffect",
+    "addGrayscaleEffect", "add3DEffect", "addBloomEffect", "addBlockedGlitchEffect",
+};
+
+/* LuaJIT/5.1 que os mods usam; require("mods/scripts/x") resolvido pela raiz do mod. */
+static const char kCompat[] =
+    "unpack = unpack or table.unpack\n"
+    "loadstring = loadstring or load\n"
+    "table.getn = table.getn or function(t) return #t end\n"
+    "math.pow = math.pow or function(a, b) return a ^ b end\n"
+    "math.mod = math.mod or math.fmod\n"
+    "string.gfind = string.gfind or string.gmatch\n"
+    /* LuaJIT: random(m, n) com m > n e random(0) nao dao erro; floats sao truncados */
+    "do local r = math.random\n"
+    "  math.random = function(a, b)\n"
+    "    if a == nil then return r() end\n"
+    "    a = math.floor(a)\n"
+    "    if b == nil then if a < 1 then return 1 end return r(a) end\n"
+    "    b = math.floor(b)\n"
+    "    if a > b then a, b = b, a end\n"
+    "    return r(a, b)\n"
+    "  end\n"
+    "end\n"
+    "bit = bit or {band=function(a,b) return math.tointeger(a) & math.tointeger(b) end,"
+    " bor=function(a,b) return math.tointeger(a) | math.tointeger(b) end,"
+    " bxor=function(a,b) return math.tointeger(a) ~ math.tointeger(b) end,"
+    " lshift=function(a,b) return math.tointeger(a) << math.tointeger(b) end,"
+    " rshift=function(a,b) return math.tointeger(a) >> math.tointeger(b) end}\n"
+    "local root = ...\n"
+    "table.insert(package.searchers, 2, function(name)\n"
+    "  local rel = name:gsub('^mods/', ''):gsub('%.lua$', '')\n"
+    "  for _, base in ipairs({root .. '/', 'assets/', ''}) do\n"
+    "    local f = base .. rel .. '.lua'\n"
+    "    local h = io.open(f, 'r')\n"
+    "    if h then h:close(); return assert(loadfile(f)), f end\n"
+    "  end\n"
+    "  return nil\n"
+    "end)\n";
+
+void LuaApi_Register(lua_State* L) {
+    lua_pushglobaltable(L);
+    luaL_setfuncs(L, api, 0);
+    for (size_t i = 0; i < sizeof(nops) / sizeof(nops[0]); i++) {
+        lua_pushcfunction(L, L_nop);
+        lua_setfield(L, -2, nops[i]);
+    }
+    for (size_t i = 0; i < sizeof(falses) / sizeof(falses[0]); i++) {
+        lua_pushcfunction(L, L_false);
+        lua_setfield(L, -2, falses[i]);
+    }
+    for (size_t i = 0; i < sizeof(effects) / sizeof(effects[0]); i++) {
+        lua_pushstring(L, effects[i]);
+        lua_pushcclosure(L, L_effect, 1);
+        lua_setfield(L, -2, effects[i]);
+    }
+    lua_pop(L, 1);
+    if (luaL_loadbufferx(L, kCompat, sizeof(kCompat) - 1, "=compat", "t") == LUA_OK) {
+        lua_pushstring(L, luaRootDir[0] ? luaRootDir : "assets");
+        if (lua_pcall(L, 1, 0, 0) != LUA_OK) lua_pop(L, 1);
+    } else {
+        lua_pop(L, 1);
+    }
+    debugPrints = 0;
+}

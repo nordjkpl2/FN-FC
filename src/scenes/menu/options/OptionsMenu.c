@@ -550,6 +550,7 @@ static const char* CurrentHint(void) {
     if (currentOption == OPTION_SHOW_ACCURACY) return "hit on time raises the %, early or late lowers it";
     if (currentOption == OPTION_SCORE_POSITION) return "Left: like Cengine on the left  |  Top: like Psych on top";
     if (currentOption == OPTION_STRUM_BG) return "background in notereceptor";
+    if (currentOption == OPTION_NOTE_STYLE) return "Vanilla: FNF glow on the receptor while holding a sustain";
     if (currentOption == OPTION_GAMEPLAY_EXTRA) return "ENTER: co-op and play as";
     if (currentOption == OPTION_WARNS) return "ENTER: loading warnings (dev info)";
     if (currentOption == OPTION_CHART_INFO) return "top-right corner: notes and notes per second, now (max)";

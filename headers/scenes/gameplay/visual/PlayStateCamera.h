@@ -40,6 +40,8 @@ void PlayStateCamera_ResetEvents(void);
 void PlayStateCamera_ForceFocus(char on, float x, float y);
 /* Ponto que a camera mira agora (para "isCameraOnForcedPos" sem posicao). */
 Vector2 PlayStateCamera_Target(void);
+/* Camera crua (scripts Lua: camGame/camHUD .zoom/.angle). */
+Camera2D* PlayStateCamera_Get(char hud);
 /* Screen Shake: intensidade em fracao da tela (0.05 = 5%), duracao em segundos. hud = 1 treme so o HUD. */
 void PlayStateCamera_Shake(char hud, float intensity, float seconds);
 /* Zoom padrao da camera (Set Camera Zoom / defaultCamZoom). 0 = o do stage. */

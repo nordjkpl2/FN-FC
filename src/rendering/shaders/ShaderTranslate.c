@@ -19,8 +19,15 @@ static const char kHeader[] =
     "uniform vec2 openfl_TextureSize;\n"
     "#define bitmap texture0\n"
     "#define openfl_TextureCoordv fragTexCoord\n"
-    "#define flixel_texture2D(b, p) texture(b, p)\n"
-    "#define texture2D(b, p) texture(b, p)\n"
+    /* funcoes (nao macros): mods fazem #define texture flixel_texture2D e usam fragColor como saida */
+    "vec4 flixel_texture2D(sampler2D b, vec2 p) { return texture(b, p); }\n"
+    "vec4 cengineVertexColor() { return fragColor; }\n"
+    "#define texture2D texture\n"   /* sem parametros: aceita (b, p) e (b, p, bias) */
+    "#define openfl_Alphav (cengineVertexColor().a)\n"
+    "#define openfl_ColorMultiplierv vec4(1.0)\n"
+    "#define openfl_ColorOffsetv vec4(0.0)\n"
+    "#define hasTransform false\n"
+    "#define hasColorTransform false\n"
     "#define gl_FragColor finalColor\n";
 
 /* Shadertoy usa mainImage(out vec4, in vec2); envolvemos com main(). */
@@ -37,7 +44,9 @@ char* ShaderTranslate_Flixel(const char* src) {
     if (src == NULL) return NULL;
 
     const size_t srcLen = strlen(src);
-    const int needWrap = strstr(src, "void main(") == NULL && strstr(src, "mainImage(") != NULL;
+    /* "#define mainImage main" (ports da Psych) ja e o main: nao envolve de novo */
+    const int needWrap = strstr(src, "void main(") == NULL && strstr(src, "mainImage(") != NULL &&
+                         strstr(src, "define mainImage main") == NULL;
     const size_t cap = (sizeof kHeader - 1) + srcLen + 1 + (sizeof kMainImageTail - 1) + 1;
 
     char* out = malloc(cap);

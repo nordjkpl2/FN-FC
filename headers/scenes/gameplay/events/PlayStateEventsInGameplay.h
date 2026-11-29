@@ -24,6 +24,7 @@
 #pragma once
 #ifndef PLAYSTATE_EVENTS_IN_GAMEPLAY_H
 #define PLAYSTATE_EVENTS_IN_GAMEPLAY_H
+#include "raylib.h"
 
 /* Tipos conhecidos pelo engine. Fonte unica: o editor de chart lista estes mesmos nomes no picker. */
 typedef struct {
@@ -64,6 +65,14 @@ int PlayStateEvents_LuaBackSprites(void);
 /* Aviso para cada tag do ChangeSecondaryCharacter sem personagem extra carregado (chamar depois do Load deles). */
 void PlayStateEvents_WarnMissingExtraChars(void);
 
+/* Scripts Lua: o C trata este evento? / cada nome distinto do chart / disparo manual (triggerEvent). */
+char PlayStateEvents_HandledInC(const char* name);
+void PlayStateEvents_ForEachName(void (*fn)(const char* name, void* user), void* user);
+void PlayStateEvents_Trigger(const char* name, const char* v1, const char* v2);
+void PlayStateEvents_Flash(Color c, float seconds);              /* cameraFlash */
+void PlayStateEvents_SetLayerVisible(char hud, char on);         /* camHUD/camGame .visible */
+/* Avisos de eventos sem suporte (chamar depois de carregar os scripts Lua). */
+void PlayStateEvents_WarnUnsupported(void);
 /* Libera os eventos carregados, texturas e sons. */
 void PlayStateEvents_Unload(void);
 
