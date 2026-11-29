@@ -29,17 +29,17 @@ Read Files
 
 ```text
 Image Render
-📔 Wuffs image decoder by Google
+📔 2017 Wuffs image decoder by Google
 ```
 
 ```text
 Multi threading(cpu) manager
-💻 WindowsApi (windows.h) for Windows - 💻 P Threads (pthread.h) for All Platforms
+💻 XX WindowsApi (windows.h) - 💻 XX P Threads (pthread.h/Posix)
 ```
 
 ```text
 .lua and funcions of Lua language (Lua.org) by PUC Rio
-🌕 Lua 5.4.9
+🌕 2026 Lua 5.4.9
 ```
 
   </details>
