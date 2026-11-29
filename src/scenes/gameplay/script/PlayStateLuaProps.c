@@ -183,14 +183,24 @@ PropRef LuaProp_Resolve(const char* path) {
         r.field = globals[i].g;
         return r;
     }
-    if (!strcmp(head, "healthBar") || !strcmp(head, "healthBarBG") || !strcmp(head, "iconP1") ||
-        !strcmp(head, "iconP2")) {
+    /* HUD da Psych: idx = item * 2 + (1 = healthBarBG/timeBarBG) */
+    static const struct { const char* name; uint8_t item, bg; } hud[] = {
+        {"healthBar", HUD_X_BAR, 0}, {"healthBarBG", HUD_X_BAR, 1}, {"iconP1", HUD_X_ICON_P1, 0},
+        {"iconP2", HUD_X_ICON_P2, 0}, {"scoreTxt", HUD_X_SCORE, 0}, {"timeBar", HUD_X_TIMEBAR, 0},
+        {"timeBarBG", HUD_X_TIMEBAR, 1}, {"timeTxt", HUD_X_TIMETXT, 0},
+    };
+    for (size_t i = 0; i < sizeof(hud) / sizeof(hud[0]); i++) {
+        if (strcmp(hud[i].name, head) != 0) continue;
         const uint8_t f = FieldOf(rest);
-        if (f == F_VISIBLE || f == F_ALPHA || f == F_PERCENT) {
-            r.kind = PR_HUDITEM;
-            r.field = f;
-            return r;
-        }
+        const char ok = f == F_X || f == F_Y || f == F_ALPHA || f == F_ANGLE || f == F_SCALEX || f == F_SCALEY ||
+                        f == F_VISIBLE || f == F_COLOR || f == F_FLIPX || f == F_ORIGX || f == F_ORIGY ||
+                        f == F_WIDTH || f == F_HEIGHT || (f == F_PERCENT && hud[i].item == HUD_X_BAR);
+        if (!ok) break;
+        r = Var(path);   /* nome guardado para o valor padrao dos textos */
+        r.kind = PR_HUDITEM;
+        r.field = f;
+        r.idx = (short)(hud[i].item * 2 + hud[i].bg);
+        return r;
     }
     return Var(path);
 }
@@ -450,9 +460,73 @@ static void GlobalSet(int g, double v) {
     }
 }
 
-static double HudGet(int f) {
-    if (f == F_PERCENT) return PlayStateHealth_Get() * 100.0;
-    return 1;
+static char HudDefault(const char* path, double* out);
+
+/* Valor do HUD sem transformacao do script (textos: posicao padrao da Psych). */
+static double HudBase(const PropRef* r, int item, char bg) {
+    double v = 0.0;
+    if (item == HUD_X_BAR) {
+        const Rectangle b = PlayStateHealth_BarRect((char)!bg);
+        return r->field == F_X ? b.x : r->field == F_Y ? b.y : r->field == F_WIDTH ? b.width : b.height;
+    }
+    if (item == HUD_X_ICON_P1 || item == HUD_X_ICON_P2) {
+        const Vector2 p = PlayStateHealth_IconPos(item == HUD_X_ICON_P1);
+        return r->field == F_X ? p.x : r->field == F_Y ? p.y : 150.0;
+    }
+    (void)HudDefault(r->name, &v);
+    return v;
+}
+
+static double HudGet(const PropRef* r) {
+    const int item = r->idx / 2;
+    const HudXform* x = PlayStateHealth_Xform((HudXformItem)item);
+    const char icon = item == HUD_X_ICON_P1 || item == HUD_X_ICON_P2;
+    switch (r->field) {
+    case F_PERCENT: return PlayStateHealth_Get() * 100.0;   /* vida do engine 0..1 */
+    case F_ALPHA: return x->alpha;
+    case F_VISIBLE: return !x->hidden;
+    case F_ANGLE: return x->angle;
+    case F_SCALEX: return x->scaleX * (icon ? PlayStateHealth_IconBop() : 1.0f);
+    case F_SCALEY: return x->scaleY * (icon ? PlayStateHealth_IconBop() : 1.0f);
+    case F_COLOR: return PackColor(x->color);
+    case F_FLIPX: return x->flipX;
+    case F_ORIGX: return x->originSet ? x->originX : 75.0;
+    case F_ORIGY: return x->originSet ? x->originY : 75.0;
+    case F_X: case F_Y:
+        if (item <= HUD_X_ICON_P2) return HudBase(r, item, (char)(r->idx & 1));
+        return HudBase(r, item, 0) + (r->field == F_X ? x->x : x->y);
+    default: return HudBase(r, item, (char)(r->idx & 1));
+    }
+}
+
+static void HudSet(const PropRef* r, double v) {
+    const int item = r->idx / 2;
+    HudXform* x = PlayStateHealth_Xform((HudXformItem)item);
+    const float f = (float)v;
+    switch (r->field) {
+    case F_ALPHA: x->alpha = f; break;
+    case F_VISIBLE: x->hidden = v == 0.0; break;
+    case F_ANGLE: x->angle = f; break;
+    case F_SCALEX: x->scaleX = f; break;
+    case F_SCALEY: x->scaleY = f; break;
+    case F_COLOR: x->color = UnpackRgb(v, 255); break;
+    case F_FLIPX: x->flipX = v != 0.0; break;
+    case F_ORIGX: case F_ORIGY:
+        if (!x->originSet) x->originX = x->originY = 75.0f;
+        if (r->field == F_ORIGX) x->originX = f;
+        else x->originY = f;
+        x->originSet = 1;
+        break;
+    case F_X: case F_Y: {
+        /* barra: guarda o x/y do healthBar (BG fica 4 px antes); icones: absoluto; textos: deslocamento */
+        const float pad = item == HUD_X_BAR && (r->idx & 1) ? 4.0f : 0.0f;
+        const float val = item <= HUD_X_ICON_P2 ? f + pad : f - (float)HudBase(r, item, 0);
+        if (r->field == F_X) { x->x = val; x->posX = 1; }
+        else { x->y = val; x->posY = 1; }
+        break;
+    }
+    default: break;
+    }
 }
 
 double LuaProp_Get(const PropRef* r) {
@@ -465,7 +539,7 @@ double LuaProp_Get(const PropRef* r) {
     case PR_CAM: return CamGet(r->idx, r->field);
     case PR_STRUM: return StrumGet(r->idx, r->field);
     case PR_GLOBAL: return GlobalGet(r->field);
-    case PR_HUDITEM: return HudGet(r->field);
+    case PR_HUDITEM: return HudGet(r);
     case PR_VAR: return LuaVars_Num(r->name);
     default: return 0;
     }
@@ -482,9 +556,7 @@ void LuaProp_Set(const PropRef* r, double v) {
     case PR_CAM: CamSet(r->idx, r->field, v); break;
     case PR_STRUM: StrumSet(r->idx, r->field, v); break;
     case PR_GLOBAL: GlobalSet(r->field, v); break;
-    case PR_HUDITEM:
-        if (r->field != F_PERCENT) PlayStateHealth_SetVisible(v > 0.01);
-        break;
+    case PR_HUDITEM: HudSet(r, v); break;
     case PR_VAR: LuaVars_SetNum(r->name, v); break;
     default: break;
     }

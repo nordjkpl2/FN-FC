@@ -65,4 +65,22 @@ void PlayStateHealth_Draw(Texture2D dadIcon, Texture2D bfIcon);
 /* Evento "Health Bar": esconde ou mostra barra e icones (a vida continua contando). */
 void PlayStateHealth_SetVisible(bool visible);
 
+/* Ajustes dos scripts Lua no HUD (setProperty("healthBar.angle"...)). Reset = identidade (sem efeito).
+   x/y: barra e icones = posicao da Psych (healthBar = area interna; icone = quadro 150x150);
+   textos = deslocamento do layout padrao. origin em unidades da Psych (icone 150x150). */
+typedef enum { HUD_X_BAR, HUD_X_ICON_P1, HUD_X_ICON_P2, HUD_X_SCORE, HUD_X_TIMEBAR, HUD_X_TIMETXT, HUD_X_COUNT } HudXformItem;
+typedef struct {
+    float x, y, angle, alpha, scaleX, scaleY, originX, originY;
+    Color color;
+    char posX, posY, originSet, flipX, hidden;
+} HudXform;
+HudXform* PlayStateHealth_Xform(HudXformItem item);
+/* healthBarBG (inner = 0) ou healthBar (inner = 1) com o x/y do script, sem rotacao/escala */
+Rectangle PlayStateHealth_BarRect(char inner);
+/* canto do icone (quadro 150x150 da Psych) no ultimo frame desenhado; p1 = icone do BF */
+Vector2 PlayStateHealth_IconPos(char p1);
+float PlayStateHealth_IconBop(void);
+/* tinta com alpha do item (WHITE = padrao); 0 se escondido */
+Color PlayStateHealth_XformTint(HudXformItem item);
+
 #endif /* PLAYSTATE_HEALTH_H */

@@ -551,3 +551,19 @@
 3	42	8176740701451242	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
 51	132	8176740701936798	CMakeFiles/FunkinCengine.dir/main.c.obj	4c538d3e42a84a0f
 133	26115	8176740702757498	D:/dev/funkin c/FunkinCengine.exe	eb88f656255feb0d
+4	49	8176752440392143	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+58	270	8176752440938643	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/HUD/PlayStateHealth.c.obj	3e7304ea910eaef4
+70	282	8176752441052566	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/HUD/PlayStateRatingPopups.c.obj	2ba4ce552bb4d919
+97	284	8176752441330381	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateBeat.c.obj	34b0d308e1fad45
+85	317	8176752441199923	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayState.c.obj	3f0c303a59fd511f
+78	319	8176752441139461	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/HUD/PlayStateText.c.obj	60b92a0822eac560
+91	320	8176752441265184	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	27740b14138cafb2
+113	330	8176752441493051	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/notes/PlayStatePlayerInput.c.obj	5d8f7d037804b693
+108	357	8176752441443056	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStatePause.c.obj	55f4c8b8044705ff
+118	406	8176752441538326	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaApi.c.obj	f372ffdb990f5793
+124	407	8176752441593462	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaProps.c.obj	f1f219a9c6e0ad43
+103	455	8176752441380373	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/events/PlayStateEventsInGameplay.c.obj	512fc629c70935b7
+3	46	8176753378956851	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+54	187	8176753379452118	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	27740b14138cafb2
+187	11247	8176753380797493	D:/dev/funkin c/FunkinCengine.exe	eb88f656255feb0d
+9	72	8176753500559103	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218

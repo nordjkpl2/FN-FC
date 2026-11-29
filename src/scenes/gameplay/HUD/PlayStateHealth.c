@@ -27,6 +27,8 @@ static float iconScale;       /* HUD Editor: escala dos icones (1 = padrao) */
 
 /* area interna da barra em pixels inteiros: calculada uma vez no Init */
 static int innerX, innerY, innerW, innerH;
+static HudXform xf[HUD_X_COUNT];
+static Vector2 iconPos[2];    /* canto Psych do icone no ultimo Draw: [0] dad, [1] bf */
 
 void PlayStateHealth_Init(char top, char mortal) {
     minHealth = mortal ? -FLT_MAX : 0.0f;   /* mortal: limite inferior finito (morre abaixo de 0) */
@@ -48,11 +50,52 @@ void PlayStateHealth_Init(char top, char mortal) {
     innerW = (int)healthbar.width - healthbarPadding * 2;
     innerH = (int)healthbar.height - healthbarPadding * 2;
 
+    /* getProperty('iconP1.x') antes do primeiro Draw: vida 50% */
+    const float iconY = healthbar.y + healthbar.height * 0.5f - 75.0f;
+    iconPos[0] = (Vector2){(float)innerX + innerW * 0.5f - 115.0f, iconY};
+    iconPos[1] = (Vector2){(float)innerX + innerW * 0.5f - 35.0f, iconY};
+
     dadColor = (Color) {204, 85, 180, 255};
     bfColor = (Color) {0, 217, 204, 255};
 }
 
+
+HudXform* PlayStateHealth_Xform(HudXformItem item) {
+    return &xf[item];
+}
+
+static char XformActive(const HudXform* x) {
+    return x->posX || x->posY || x->angle != 0.0f || x->scaleX != 1.0f || x->scaleY != 1.0f || x->flipX ||
+           x->alpha < 1.0f || x->originSet || ColorToInt(x->color) != ColorToInt(WHITE);
+}
+
+Color PlayStateHealth_XformTint(HudXformItem item) {
+    const HudXform* x = &xf[item];
+    if (x->hidden) return BLANK;
+    const float a = x->alpha < 0.0f ? 0.0f : (x->alpha > 1.0f ? 1.0f : x->alpha);
+    return (Color){x->color.r, x->color.g, x->color.b, (unsigned char)(a * 255.0f + 0.5f)};
+}
+
+Rectangle PlayStateHealth_BarRect(char inner) {
+    const float pad = inner ? (float)healthbarPadding : 0.0f;
+    const HudXform* b = &xf[HUD_X_BAR];
+    return (Rectangle){(b->posX ? b->x - healthbarPadding : healthbar.x) + pad,
+                       (b->posY ? b->y - healthbarPadding : healthbar.y) + pad,
+                       healthbar.width - pad * 2.0f, healthbar.height - pad * 2.0f};
+}
+
+Vector2 PlayStateHealth_IconPos(char p1) {
+    const HudXform* x = &xf[p1 ? HUD_X_ICON_P1 : HUD_X_ICON_P2];
+    return (Vector2){x->posX ? x->x : iconPos[p1 != 0].x, x->posY ? x->y : iconPos[p1 != 0].y};
+}
+
+float PlayStateHealth_IconBop(void) {
+    return bop;
+}
+
 void PlayStateHealth_Reset(void) {
+    for (int i = 0; i < HUD_X_COUNT; i++)
+        xf[i] = (HudXform){.alpha = 1.0f, .scaleX = 1.0f, .scaleY = 1.0f, .color = WHITE};
     health = 0.5f;
     bop = 1;
     bopT = 1;
@@ -132,6 +175,10 @@ void PlayStateHealth_Update(float deltaTime) {
         if (bopT > 1) bopT = 1;
     }
 
+    /* Psych recalcula iconP*.x todo frame entre onUpdate e onUpdatePost: so o onUpdatePost fica valendo */
+    xf[HUD_X_ICON_P1].posX = 0;
+    xf[HUD_X_ICON_P2].posX = 0;
+
     const float k = 1 - bopT;
     const float kk = k * k;
     bop = 1 + 0.22f * kk;
@@ -155,6 +202,33 @@ void PlayStateHealth_SetVisible(bool visible) {
     healthHidden = !visible;
 }
 
+/* Retangulo local da barra (relativo ao centro, sem escala) com flip/escala/rotacao do script. */
+static void BarPart(Vector2 c, float lx, float ly, float w, float h, const HudXform* x, Color col) {
+    if (x->flipX) lx = -(lx + w);
+    const float sx = fabsf(x->scaleX), sy = fabsf(x->scaleY);
+    DrawRectanglePro((Rectangle){c.x, c.y, w * sx, h * sy}, (Vector2){-lx * sx, -ly * sy}, x->angle, col);
+}
+
+/* Icone: caminho normal sem script; com script, posicao/escala/origin/angulo/flip/alpha da Psych. */
+static void DrawIcon(Texture2D tex, Rectangle src, Rectangle r, HudXformItem item) {
+    const HudXform* x = &xf[item];
+    const int p1 = item == HUD_X_ICON_P1;
+    iconPos[p1] = (Vector2){r.x + r.width * 0.5f - 75.0f, r.y + r.height * 0.5f - 75.0f};
+    if (x->hidden) return;
+    if (!XformActive(x)) {
+        DrawTexturePro(tex, src, r, (Vector2){0, 0}, 0, WHITE);
+        return;
+    }
+    const float w = r.width * fabsf(x->scaleX), h = r.height * fabsf(x->scaleY);
+    const float cx = x->posX ? x->x + 75.0f : r.x + r.width * 0.5f;
+    const float cy = x->posY ? x->y + 75.0f : r.y + r.height * 0.5f;
+    const Vector2 o = x->originSet ? (Vector2){x->originX * w / 150.0f, x->originY * h / 150.0f}
+                                   : (Vector2){w * 0.5f, h * 0.5f};
+    if (x->flipX) src.width = -src.width;
+    DrawTexturePro(tex, src, (Rectangle){cx - w * 0.5f + o.x, cy - h * 0.5f + o.y, w, h}, o, x->angle,
+                   PlayStateHealth_XformTint(item));
+}
+
 void PlayStateHealth_Draw(Texture2D dadIcon, Texture2D bfIcon) {
     if (healthHidden || layoutHidden) return;
     const int C = 35;
@@ -162,34 +236,50 @@ void PlayStateHealth_Draw(Texture2D dadIcon, Texture2D bfIcon) {
     const float bfHealth = healthOnDad ? 1.0f - health : health;
     const bool dadLosing = gameOptions.loseIcon && bfHealth > ICON_LOSE_DAD;
     const bool bfLosing = gameOptions.loseIcon && bfHealth < ICON_LOSE_BF;
-    DrawRectangleRec(healthbar, BLACK);
 
     /* so a morte (vida < 0) precisa cortar em 0 */
     const float shown = bfHealth < 0 ? 0.0f : (bfHealth > 1.0f ? 1.0f : bfHealth);
     const float middle = innerW * (1.0f - shown);
-    const int splitX = innerX + (int)middle;
-    const int dadW = splitX - innerX;
-    const int bfW = innerX + innerW - splitX;
+    const HudXform* bx = &xf[HUD_X_BAR];
+    const float barX = bx->posX ? bx->x : (float)innerX;   /* Psych: icones seguem so o x da barra */
 
-    if (dadW > 0) DrawRectangle(innerX, innerY, dadW, innerH, dadColor);
-    if (bfW > 0)  DrawRectangle(splitX, innerY, bfW, innerH, bfColor);
+    if (bx->hidden) {
+        /* escondida pelo script: icones continuam */
+    } else if (!XformActive(bx)) {
+        const int splitX = innerX + (int)middle;
+        const int dadW = splitX - innerX;
+        const int bfW = innerX + innerW - splitX;
+        DrawRectangleRec(healthbar, BLACK);
+        if (dadW > 0) DrawRectangle(innerX, innerY, dadW, innerH, dadColor);
+        if (bfW > 0)  DrawRectangle(splitX, innerY, bfW, innerH, bfColor);
+    } else {
+        const Color tint = PlayStateHealth_XformTint(HUD_X_BAR);
+        const float barY = bx->posY ? bx->y : (float)innerY;
+        const Vector2 c = {barX + innerW * 0.5f, barY + innerH * 0.5f};
+        const float hw = healthbar.width * 0.5f, hh = healthbar.height * 0.5f;
+        const float il = -hw + healthbarPadding, it = -hh + healthbarPadding;
+        BarPart(c, -hw, -hh, healthbar.width, healthbar.height, bx, (Color){0, 0, 0, tint.a});
+        if (middle > 0.0f) BarPart(c, il, it, middle, (float)innerH, bx, ColorTint(dadColor, tint));
+        if (innerW - middle > 0.0f)
+            BarPart(c, il + middle, it, innerW - middle, (float)innerH, bx, ColorTint(bfColor, tint));
+    }
 
     const float ib = bop * iconScale;
     const float iconHalf = 75 * ib;
     const float iconCY = healthbar.y + healthbar.height / 2;
-    const float iconX = innerX + middle;
+    const float iconX = barX + middle;
 
-    DrawTexturePro(dadIcon, dadLosing ? Character_IconLoseFrame(dadIcon) : Character_IconFrame(dadIcon), (Rectangle) {
+    DrawIcon(dadIcon, dadLosing ? Character_IconLoseFrame(dadIcon) : Character_IconFrame(dadIcon), (Rectangle) {
         .x = iconX + (C - 75) * iconScale - iconHalf - sway,
         .y = iconCY - iconHalf + bobY,
         .width = 130 * ib,
         .height = 130 * ib
-    }, (Vector2) {0, 0}, 0, WHITE);
+    }, HUD_X_ICON_P2);
 
-    DrawTexturePro(bfIcon, bfLosing ? Character_IconLoseFrame(bfIcon) : Character_IconFrame(bfIcon), (Rectangle) {
+    DrawIcon(bfIcon, bfLosing ? Character_IconLoseFrame(bfIcon) : Character_IconFrame(bfIcon), (Rectangle) {
         .x = iconX + (75 - C) * iconScale - iconHalf + sway,
         .y = iconCY - iconHalf - bobY,
         .width = 145 * ib,
         .height = 145 * ib
-    }, (Vector2) {0, 0}, 0, WHITE);
+    }, HUD_X_ICON_P1);
 }

@@ -220,11 +220,23 @@ static void HudText_Flush(HudText* t) {
 }
 
 // Blit do ultimo raster com escala k em volta do centro (1 = normal). Precisa de BLEND_ALPHA_PREMULTIPLY ativo.
-static void HudText_BlitScaled(const HudText* t, float k) {
+// item: ajuste dos scripts Lua (x/y, alpha, cor); HUD_X_COUNT = nenhum.
+static void HudText_BlitXf(const HudText* t, float k, HudXformItem item) {
     if (t->rt.id == 0) return;
+    Color tint = WHITE;
+    float dx = 0.0f, dy = 0.0f;
+    if (item != HUD_X_COUNT) {
+        const HudXform* xf = PlayStateHealth_Xform(item);
+        const Color c = PlayStateHealth_XformTint(item);
+        if (c.a == 0) return;
+        tint = (Color){(unsigned char)(c.r * c.a / 255), (unsigned char)(c.g * c.a / 255),
+                       (unsigned char)(c.b * c.a / 255), c.a};   // premultiplicado
+        dx = xf->x;
+        dy = xf->y;
+    }
     const float w = t->blitW * k, h = t->blitH * k;
-    const float x = t->blitX - (w - t->blitW) * 0.5f + t->offX;
-    const float y = t->blitY - (h - t->blitH) * 0.5f + t->offY;
+    const float x = t->blitX - (w - t->blitW) * 0.5f + t->offX + dx;
+    const float y = t->blitY - (h - t->blitH) * 0.5f + t->offY + dy;
 
     DrawTexturePro(
         t->rt.texture,
@@ -235,12 +247,12 @@ static void HudText_BlitScaled(const HudText* t, float k) {
         (Rectangle){x, y, w, h},
         (Vector2){0.0f, 0.0f},
         0.0f,
-        WHITE
+        tint
     );
 }
 
 static void HudText_Blit(const HudText* t) {
-    HudText_BlitScaled(t, 1.0f);
+    HudText_BlitXf(t, 1.0f, HUD_X_COUNT);
 }
 
 // Extrai o nome da pasta da musica e prepara um titulo curto para o HUD.
@@ -536,25 +548,29 @@ void PlayStateText_Draw(char showScore, char scorePosition) {
     if (showTime && gameOptions.timeStyle == TIME_STYLE_BAR) {
         // Igual a Psych: moldura preta solida e preenchimento branco (o texto tem contorno e le nos dois).
         const float ts = timeScale, b = TIME_BAR_BORDER * ts, w = TIME_BAR_W * ts, h = TIME_BAR_H * ts;
-        const float bx = timeBarX + hTime.offX, by = timeBarY + hTime.offY;
-        DrawRectangleRec((Rectangle){bx - b, by - b, w + 2.0f * b, h + 2.0f * b}, BLACK);
-        if (timeProgress > 0.0f)
-            DrawRectangleRec((Rectangle){bx, by, w * timeProgress, h}, WHITE);
+        const HudXform* xf = PlayStateHealth_Xform(HUD_X_TIMEBAR);
+        const Color tint = PlayStateHealth_XformTint(HUD_X_TIMEBAR);
+        const float bx = timeBarX + hTime.offX + xf->x, by = timeBarY + hTime.offY + xf->y;
+        if (tint.a > 0) {
+            DrawRectangleRec((Rectangle){bx - b, by - b, w + 2.0f * b, h + 2.0f * b}, (Color){0, 0, 0, tint.a});
+            if (timeProgress > 0.0f)
+                DrawRectangleRec((Rectangle){bx, by, w * timeProgress, h}, tint);
+        }
     }
 
     BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
 
-    if (showTime) HudText_Blit(&hTime);
+    if (showTime) HudText_BlitXf(&hTime, 1.0f, HUD_X_TIMETXT);
     if (showTitle) HudText_Blit(&hTitle);
     if (gameOptions.engineMark && showMark) HudText_Blit(&hMark);
 
     if (showScore && OneLine(scorePosition)) {
-        HudText_BlitScaled(&hPsych, 1.0f + SCORE_BUMP_SCALE * scoreBump);
+        HudText_BlitXf(&hPsych, 1.0f + SCORE_BUMP_SCALE * scoreBump, HUD_X_SCORE);
     }
     else if (showScore) {
-        HudText_Blit(&hScore);
-        HudText_Blit(&hMisses);
-        if (gameOptions.showAccuracy) HudText_Blit(&hAccuracy);
+        HudText_BlitXf(&hScore, 1.0f, HUD_X_SCORE);
+        HudText_BlitXf(&hMisses, 1.0f, HUD_X_SCORE);
+        if (gameOptions.showAccuracy) HudText_BlitXf(&hAccuracy, 1.0f, HUD_X_SCORE);
     }
     if (hLyrics.text[0] != 0) HudText_Blit(&hLyrics);   // vazio: o ultimo raster continua na rt
 

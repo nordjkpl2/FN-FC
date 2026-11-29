@@ -496,59 +496,30 @@ void PlayStateAnimations_ResetEvents(void) {
 /* Eventos                                                             */
 /* ------------------------------------------------------------------ */
 
-/* Anti-spam do canto. Fora de spam (notas mais espacadas que SING_SPAM_GAP) tudo e igual a Psych:
- * cada nota reinicia a pose. Em spam:
- *  - a mesma pose nao reinicia (ficava presa no frame 0); so recomeca quando termina;
- *  - trocar de pose espera SING_SWITCH_MIN na pose atual; a ultima pedida fica pendente
- *    e entra no Step (o personagem nao fica trocando de animacao a cada nota). */
-#define SING_SPAM_GAP 0.06
-#define SING_SWITCH_MIN 0.075
+/* Mesma pose no mesmo quadro (varias camadas de nota) so reinicia uma vez; senao ficaria presa no frame 0.
+ * Pose diferente troca na hora. */
+#define SING_RETRIGGER_COOLDOWN 0.002
 
 typedef struct {
-    int anim;       /* pose aplicada por ultimo */
-    int pending;    /* pose pedida durante o SING_SWITCH_MIN; -1 = nenhuma */
-    double time;    /* ultimo pedido (detecta spam) */
-    double since;   /* quando a pose atual comecou */
+    int anim;
+    double time;
 } SingTrigger;
 
-#define SING_TRIGGER_INIT { -1, -1, -1.0, -1.0 }
+#define SING_TRIGGER_INIT { -1, -1.0 }
 static SingTrigger dadSing = SING_TRIGGER_INIT;
-static SingTrigger bfSing = SING_TRIGGER_INIT;   /* hit e miss do BF dividem: os dois mexem na mesma pose */
+static SingTrigger bfSing = SING_TRIGGER_INIT;   /* hit e miss do BF: indices diferentes, nao conflitam */
 static SingTrigger gfSing = SING_TRIGGER_INIT;
 
 static void ResetSingTriggers(void) {
     dadSing = bfSing = gfSing = (SingTrigger)SING_TRIGGER_INIT;
 }
 
-static void ApplySing(RayAnimatedObject* obj, int anim, SingTrigger* last, double now) {
-    last->anim = anim;
-    last->pending = -1;
-    last->since = now;
-    AnimatedObject_SetAnimation(obj, anim);
-}
-
 static void TriggerSing(RayAnimatedObject* obj, int anim, SingTrigger* last) {
     const double now = GetTime();
-    const char spam = last->time >= 0.0 && now - last->time < SING_SPAM_GAP;
-    const char posing = last->anim >= 0 && obj->currentAnim.animationIndex == last->anim; /* ainda na pose (nao foi idle/especial) */
+    if (anim == last->anim && now - last->time < SING_RETRIGGER_COOLDOWN) return;
+    last->anim = anim;
     last->time = now;
-
-    if (!spam || !posing) { ApplySing(obj, anim, last, now); return; }
-    if (anim == last->anim) {
-        last->pending = -1;
-        if (AnimatedObject_FinishedAnimation(obj)) ApplySing(obj, anim, last, now);
-        return;
-    }
-    if (now - last->since < SING_SWITCH_MIN) { last->pending = anim; return; }
-    ApplySing(obj, anim, last, now);
-}
-
-/* Aplica a pose pendente quando o tempo minimo passa (descarta se o personagem saiu da pose). */
-static void FlushSing(RayAnimatedObject* obj, SingTrigger* last) {
-    if (last->pending < 0) return;
-    if (obj->currentAnim.animationIndex != last->anim) { last->pending = -1; return; }
-    const double now = GetTime();
-    if (now - last->since >= SING_SWITCH_MIN) ApplySing(obj, last->pending, last, now);
+    AnimatedObject_SetAnimation(obj, anim);
 }
 
 static const char* const singRoles[4] = {"singLEFT", "singDOWN", "singUP", "singRIGHT"};
@@ -691,9 +662,6 @@ void PlayStateAnimations_PlayerMiss(int lane, const Note* note) {
 void PlayStateAnimations_Step(void) {
     for (int i = 0; i < 3; i++)
         UpdateSpecial(i);
-    FlushSing(&dad.object, &dadSing);
-    FlushSing(&bf.object, &bfSing);
-    if (!gfHidden) FlushSing(&gf.object, &gfSing);
     if (!gfHidden)
         AnimatedObject_UpdateFrame(&gf.object);
     AnimatedObject_UpdateFrame(&dad.object);
