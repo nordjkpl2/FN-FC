@@ -19,7 +19,7 @@
 
 ```text
 Graphic
-📐 Raylib v5.5 (include rlgl55) - 📐 Raymath v2.0 by Ramon Santamaria - ⚙️ OpenGl 3.30
+📐 2024 Raylib v5.5 (include rlgl55) - 📐 Raymath v2.0 by Ramon Santamaria - ⚙️ OpenGl 3.30
 ```
 
 ```text
@@ -33,12 +33,15 @@ Image Render
 ```
 
 ```text
-Multi threading(cpu) manager
+Threading
+(cpu)(manager)
 💻 XX WindowsApi (windows.h) - 💻 XX P Threads (pthread.h/Posix)
 ```
 
 ```text
-.lua and funcions of Lua language (Lua.org) by PUC Rio
+.lua and 
+funcions of Lua language
+(Lua.org) by PUC Rio
 🌕 2026 Lua 5.4.9
 ```
 
