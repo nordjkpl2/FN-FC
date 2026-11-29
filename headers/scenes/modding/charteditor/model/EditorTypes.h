@@ -37,6 +37,7 @@ typedef struct {
     char gf[SONG_NAME_MAX];       // gfVersion (Girlfriend): "gf", "none"/"nogf" = sem girlfriend
     char noteSkin[SONG_NAME_MAX]; // custom note skin (mod > global default)
     char dir[256];                // pasta da musica ("" = ainda nao salva)
+    char file[128];               // .json do chart dentro de dir ("" = novo ou .song: salva <pasta>.json)
     float bpm;
     float speed;
     EdSec* secs;

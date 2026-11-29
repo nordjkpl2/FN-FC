@@ -601,6 +601,18 @@ void LuaObj_DrawLayer(LuaCam cam, int part) {
     }
 }
 
+void LuaObj_DrawWorldSlot(int slot) {
+    static const short marks[3] = {LUA_MARK_GF, LUA_MARK_DAD, LUA_MARK_BF};
+    const int lo = slot <= 0 ? -1 : MemberPos(marks[slot - 1]);
+    const int hi = slot >= 3 ? memberCount : MemberPos(marks[slot]);
+    for (int i = lo + 1; i < hi; i++) {
+        const short id = members[i];
+        if (id < 0) continue;
+        const LuaObj* o = objs[id];
+        if (o != NULL && o->cam == LCAM_GAME) DrawObj(o, 1);
+    }
+}
+
 /* ------------------------------------------------------------------ */
 /* Sons                                                                */
 /* ------------------------------------------------------------------ */

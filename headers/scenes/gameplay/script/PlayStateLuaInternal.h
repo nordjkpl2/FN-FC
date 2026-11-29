@@ -122,6 +122,8 @@ void LuaObj_SetText(LuaObj* o, const char* text);
 void LuaObj_SetFont(LuaObj* o, const char* file);
 void LuaObj_UpdateAll(float dt);
 void LuaObj_DrawLayer(LuaCam cam, int part);   /* part: 0 = atras do marcador, 1 = na frente, 2 = todos */
+/* camGame entre os personagens: 0 = antes da GF, 1 = GF..dad, 2 = dad..BF, 3 = depois do BF */
+void LuaObj_DrawWorldSlot(int slot);
 int LuaObj_CountWorld(char front);
 void LuaObj_Clear(char keepCache);
 void LuaObj_FreeCache(void);

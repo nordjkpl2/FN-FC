@@ -159,7 +159,11 @@ static void Dialogs_Draw(void) {
                 Ed_DrawText(mainFont, tChart ? "[exists]" : "[new]", (Vector2) {tx + 240, ty}, 18, 1, tChart ? ED_C_HINT : ED_C_OK);
             }
             ty += 24;
-            Ed_DrawText(mainFont, "      data.json", (Vector2) {tx, ty}, 18, 1, WHITE);
+            {
+                char cj[80];
+                snprintf(cj, sizeof(cj), "      %.28s.json", clean[0] != 0 ? clean : "<your-song>");
+                Ed_DrawText(mainFont, cj, (Vector2) {tx, ty}, 18, 1, WHITE);
+            }
             ty += 24;
             Ed_DrawText(mainFont, tInst ? "      Inst.ogg [ok]" : "      Inst.ogg [--]", (Vector2) {tx, ty}, 18, 1, tInst ? ED_C_OK : ED_C_DIM);
             ty += 24;

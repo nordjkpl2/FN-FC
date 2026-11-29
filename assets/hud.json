@@ -1,0 +1,39 @@
+{
+    "health": {
+        "offsetX": 0,
+        "offsetY": 0,
+        "scalePct": 100,
+        "visible": true,
+        "widthPct": 100
+    },
+    "time": {
+        "offsetX": 0,
+        "offsetY": 0,
+        "scalePct": 100,
+        "visible": true
+    },
+    "score": {
+        "offsetX": 0,
+        "offsetY": 0,
+        "scalePct": 100,
+        "visible": true
+    },
+    "title": {
+        "offsetX": 0,
+        "offsetY": 0,
+        "scalePct": 100,
+        "visible": true
+    },
+    "botplay": {
+        "offsetX": 0,
+        "offsetY": 0,
+        "scalePct": 100,
+        "visible": true
+    },
+    "mark": {
+        "offsetX": 0,
+        "offsetY": 45,
+        "scalePct": 100,
+        "visible": true
+    }
+}

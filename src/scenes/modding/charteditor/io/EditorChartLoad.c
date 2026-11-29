@@ -387,6 +387,7 @@ char EdChart_LoadJSON(EdChart* c, const char* jsonPath, const char* dir, const c
     free(st.meta);
     EdChart_Free(c);
     *c = st.c;
+    snprintf(c->file, sizeof(c->file), "%s", EdDirName(jsonPath));   /* salvar volta pro mesmo arquivo */
     return 1;
 }
 
@@ -456,14 +457,8 @@ char EdChart_OpenDir(EdChart* c, const char* dir) {
     char p[300];
     EdEvents_Load(dir);
     NoteTypes_ScanScripts(dir);   // custom_notetypes/*.lua do mod entram na lista de tipos
-    snprintf(p, sizeof(p), "%s/data.json", dir);
-    if(EdChart_LoadJSON(c, p, dir, EdDirName(dir))) {
-        EdEvents_AddFromChart(dir, p);   // eventos dentro do chart (Psych)
-        return 1;
-    }
-    // Psych: <pasta>.json (milf/milf.json)
-    snprintf(p, sizeof(p), "%s/%s.json", dir, EdDirName(dir));
-    if(EdLooksLikeChart(p, dir) && EdChart_LoadJSON(c, p, dir, EdDirName(dir))) {
+    // o mesmo chart que o jogo abre sem dificuldade (normal.json, data.json, <pasta>.json, *-hard.json...)
+    if(Song_ChartPath(dir, "", p, sizeof(p)) && EdLooksLikeChart(p, dir) && EdChart_LoadJSON(c, p, dir, EdDirName(dir))) {
         EdEvents_AddFromChart(dir, p);
         return 1;
     }

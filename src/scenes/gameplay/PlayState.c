@@ -688,7 +688,7 @@ static void DrawWorld(float dt) {
     PlayStateAnimations_Draw();
 
     PlayStateStage_DrawFront(&stage, paused);
-    PlayStateLua_DrawWorld(1);
+    PlayStateLua_DrawWorld(3);
     PlayStateExtraChars_Draw(EXTRA_SLOT_FRONT, NULL);
 
     Render_StopCamera();

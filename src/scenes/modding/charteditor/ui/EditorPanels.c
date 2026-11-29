@@ -36,7 +36,7 @@ static void Edit_ExportPackage(void) {
         return;
     }
     if(chart.dirty) Editor_Save();
-    if(!EdEvents_Save(chart.dir)) {
+    if(!EdChart_SaveEvents(&chart)) {
         EdStatusMsg("ERROR SAVING EVENTS");
         return;
     }
@@ -118,7 +118,7 @@ static Rectangle Menu_DrawOpen(float mx) {
         else if(EdMenuItemIcon(Menu_Item(box, 1), "Save As...", ED_ICON_SAVE)) { menuOpen = 0; Edit_OpenSaveAs(); }
         else if(EdMenuItemIcon(Menu_Item(box, 2), "Save Compressed", ED_ICON_SAVE)) { menuOpen = 0; EdChart_SaveCompressed(&chart); EdStatusMsg("SAVED COMPRESSED"); }
         else if(EdMenuItemIcon(Menu_Item(box, 3), "Save as binary", ED_ICON_SAVE)) { menuOpen = 0; EdStatusMsg(EdChart_SaveBinary(&chart) ? "SAVED BINARY .song" : "ERROR SAVING BINARY"); }
-        else if(EdMenuItemIcon(Menu_Item(box, 4), "Save Events", ED_ICON_DOOR)) { menuOpen = 0; EdStatusMsg(EdEvents_Save(chart.dir) ? "EVENTS SAVED" : "ERROR SAVING EVENTS"); }
+        else if(EdMenuItemIcon(Menu_Item(box, 4), "Save Events", ED_ICON_DOOR)) { menuOpen = 0; EdStatusMsg(EdChart_SaveEvents(&chart) ? "EVENTS SAVED" : "ERROR SAVING EVENTS"); }
         else if(EdMenuItemIcon(Menu_Item(box, 5), "Export song package", ED_ICON_SAVE)) { menuOpen = 0; Edit_ExportPackage(); }
         else if(EdMenuItemIcon(Menu_Item(box, 6), "Back to list  ESC", ED_ICON_BACK)) { menuOpen = 0; Editor_RequestLeave(); }
         break;
@@ -462,7 +462,7 @@ static void EvAddFromType(const PlayStateEventType* t) {
     }
     evSelected = EdEvent_Add((float)cursorMs, t->name, v1, v2, v3, "");
     chart.dirty = 1;
-    EdStatusMsg("EVENT ADDED (CTRL+S saves events.json)");
+    EdStatusMsg("EVENT ADDED (CTRL+S saves)");
 }
 
 // seletor: lista com rolagem (linhas inteiras, igual ao menu de faixas)

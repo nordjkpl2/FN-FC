@@ -774,9 +774,9 @@ void PlayStateLua_GameOver(void) {
 /* Desenho                                                             */
 /* ------------------------------------------------------------------ */
 
-void PlayStateLua_DrawWorld(char front) {
+void PlayStateLua_DrawWorld(int slot) {
     if (scriptCount == 0) return;
-    LuaObj_DrawLayer(LCAM_GAME, front ? 1 : 0);
+    LuaObj_DrawWorldSlot(slot);
 }
 
 void PlayStateLua_DrawHud(char front) {

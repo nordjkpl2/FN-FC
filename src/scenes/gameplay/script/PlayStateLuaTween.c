@@ -10,7 +10,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define LUA_TWEENS_MAX 256
+#define LUA_TWEENS_MAX 1024   /* particulas de mods (2 tweens de 6 s por step a 465 BPM) passam de 256 */
 #define LUA_TIMERS_MAX 128
 
 typedef struct {
@@ -116,7 +116,19 @@ static Tween* TweenSlot(const char* tag) {
         if (!t->active && free_ == NULL) free_ = t;
     }
     if (free_ != NULL) return free_;
-    return tweenHigh < LUA_TWEENS_MAX ? &tweens[tweenHigh++] : NULL;
+    if (tweenHigh < LUA_TWEENS_MAX) return &tweens[tweenHigh++];
+    /* cheio: termina o mais adiantado (vai ao valor final, sem callback) em vez de perder o novo */
+    Tween* old = &tweens[0];
+    float best = -1.0f;
+    for (int i = 0; i < tweenHigh; i++) {
+        const float p = tweens[i].dur > 0.0f ? tweens[i].t / tweens[i].dur : 1.0f;
+        if (p > best) { best = p; old = &tweens[i]; }
+    }
+    if (old->color)
+        LuaProp_Set(&old->ref, (double)((unsigned)old->cTo.r << 16 | (unsigned)old->cTo.g << 8 | old->cTo.b));
+    else
+        LuaProp_Set(&old->ref, old->to);
+    return old;
 }
 
 void LuaTween_Start(const char* tag, const PropRef* ref, float to, float dur, int ease) {

@@ -307,7 +307,7 @@ char ImportJSON(const char* jsonPath, const char* modName) {
     }
     MakeDirectory(dir);
     char dst[300];
-    snprintf(dst, sizeof(dst), "%s/data.json", dir);
+    snprintf(dst, sizeof(dst), "%s/%s.json", dir, clean);
     if(!EdCopyFile(jsonPath, dst)) {
         EdStatusMsg("COULD NOT COPY");
         return 0;
@@ -362,6 +362,13 @@ char Editor_SaveAs(const char* modName) {
     snprintf(src, sizeof(src), "%s/Voices-Player.ogg", chart.dir);
     snprintf(dst, sizeof(dst), "%s/Voices-Player.ogg", dir);
     EdCopyFile(src, dst);
+    // chart vira <nome>.json na pasta nova; a copia do original preserva os campos que o editor nao usa
+    snprintf(dst, sizeof(dst), "%s/%s.json", dir, clean);
+    if(chart.file[0] != 0) {
+        snprintf(src, sizeof(src), "%s/%s", chart.dir, chart.file);
+        EdCopyFile(src, dst);
+    }
+    snprintf(chart.file, sizeof(chart.file), "%s.json", clean);
     strncpy(chart.dir, dir, sizeof(chart.dir) - 1);
     strncpy(chart.name, clean, sizeof(chart.name) - 1);
     Editor_Save();

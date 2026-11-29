@@ -968,3 +968,181 @@ LOAD [ampersand] init: 0.0 ms, chart: 63.9 ms, sounds: 0.6 ms, characters: 470.4
 [WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
 [WARN] Lua onCreate (ampersand\lol.lua): assets/mods/songs/ampersand\lol.lua:3: attempt to concatenate a nil value (global 'char')
 LOAD [ampersand] init: 0.0 ms, chart: 12.5 ms, sounds: 0.9 ms, characters: 440.0 ms, stage: 12.5 ms, song audio: 3.3 ms, notes: 0.1 ms, scripts: 8.0 ms, ui: 0.0 ms, warmup: 0.4 ms, (textures on main thread: 440.8 ms) total: 477.6 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [central] init: 27.1 ms, chart: 39.3 ms, sounds: 64.7 ms, characters: 443.2 ms, stage: 29.1 ms, song audio: 1.7 ms, notes: 0.1 ms, scripts: 15.4 ms, ui: 11.3 ms, warmup: 0.3 ms, (textures on main thread: 476.2 ms) total: 632.3 ms
+LOAD [Astray] init: 0.0 ms, chart: 6.6 ms, sounds: 1.2 ms, characters: 433.5 ms, stage: 28.6 ms, song audio: 1.6 ms, notes: 0.1 ms, scripts: 22.6 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 440.9 ms) total: 494.5 ms
+LOAD [Crisis] init: 1.9 ms, chart: 12.0 ms, sounds: 75.3 ms, characters: 373.2 ms, stage: 30.5 ms, song audio: 1.7 ms, notes: 0.2 ms, scripts: 44.2 ms, ui: 11.2 ms, warmup: 0.2 ms, (textures on main thread: 411.5 ms) total: 550.4 ms
+LOAD [Fatigue] init: 0.0 ms, chart: 4.8 ms, sounds: 1.3 ms, characters: 426.3 ms, stage: 27.3 ms, song audio: 1.7 ms, notes: 0.1 ms, scripts: 16.9 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 428.2 ms) total: 478.6 ms
+[WARN] ImagePrefetch: nao e PNG valido (assets/mods/images/singularitybg.png)
+IMAGE: Failed to load image data
+[WARN] Lua: imagem invalida: assets/mods/images/singularitybg.png
+[WARN] Lua: imagem nao encontrada: singularitybg
+LOAD [Singularity] init: 0.0 ms, chart: 1.9 ms, sounds: 37.8 ms, characters: 114.6 ms, stage: 28.7 ms, song audio: 1.7 ms, notes: 0.0 ms, scripts: 14.3 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 114.7 ms) total: 199.3 ms
+[WARN] ImagePrefetch: nao e PNG valido (assets/mods/images/singularitybg.png)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/J1407Bi.png)
+IMAGE: Failed to load image data
+[WARN] Lua: imagem invalida: assets/mods/images/singularitybg.png
+[WARN] Lua: imagem nao encontrada: singularitybg
+[WARN] Personagem extra 'Spave': nenhum prefixo do script em characters/Spave.xml (parado, como na Psych)
+LOAD [Spacathon] init: 0.0 ms, chart: 35.8 ms, sounds: 13.2 ms, characters: 725.1 ms, stage: 27.9 ms, song audio: 3.3 ms, notes: 0.1 ms, scripts: 447.6 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 1151.5 ms) total: 1253.2 ms
+LOAD [Fatigue] init: 0.0 ms, chart: 9.6 ms, sounds: 2.9 ms, characters: 425.3 ms, stage: 13.1 ms, song audio: 1.6 ms, notes: 0.1 ms, scripts: 14.5 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 427.0 ms) total: 467.4 ms
+[WARN] ImagePrefetch: nao e PNG valido (assets/mods/images/singularitybg.png)
+IMAGE: Failed to load image data
+[WARN] Lua: imagem invalida: assets/mods/images/singularitybg.png
+[WARN] Lua: imagem nao encontrada: singularitybg
+LOAD [Singularity] init: 0.0 ms, chart: 1.4 ms, sounds: 2.2 ms, characters: 119.4 ms, stage: 29.9 ms, song audio: 2.1 ms, notes: 0.0 ms, scripts: 6.6 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 119.2 ms) total: 161.9 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [Trauma] init: 0.0 ms, chart: 34.4 ms, sounds: 1.1 ms, characters: 425.0 ms, stage: 17.1 ms, song audio: 1.6 ms, notes: 0.1 ms, scripts: 1171.7 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 1590.0 ms) total: 1651.2 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+LOAD [abandonment] init: 0.0 ms, chart: 50.0 ms, sounds: 2.8 ms, characters: 446.6 ms, stage: 10.0 ms, song audio: 1.6 ms, notes: 0.1 ms, scripts: 1170.5 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 1604.5 ms) total: 1681.9 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
+LOAD [absolute-zero] init: 0.0 ms, chart: 9.8 ms, sounds: 1.4 ms, characters: 455.7 ms, stage: 11.4 ms, song audio: 1.7 ms, notes: 0.2 ms, scripts: 1224.4 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 1673.4 ms) total: 1704.9 ms
+[WARN] Skin '@NOTE_dave_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
+LOAD [absolute-zero] init: 0.0 ms, chart: 52.2 ms, sounds: 1.0 ms, characters: 464.1 ms, stage: 11.3 ms, song audio: 1.7 ms, notes: 0.3 ms, scripts: 1254.3 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 1734.8 ms) total: 1785.1 ms
+[WARN] Skin '@AstrophobiaNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+LOAD [astrophobia] init: 0.0 ms, chart: 70.0 ms, sounds: 0.6 ms, characters: 432.3 ms, stage: 10.7 ms, song audio: 1.7 ms, notes: 1.7 ms, scripts: 12.4 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 449.8 ms) total: 529.6 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] evento desconhecido ignorado: Camera Flash
+[WARN] evento desconhecido ignorado: CameraFlashBlack
+[WARN] evento desconhecido ignorado: 
+[WARN] evento desconhecido ignorado: aberration
+LOAD [imprisonment] init: 0.0 ms, chart: 176.9 ms, sounds: 1.3 ms, characters: 425.3 ms, stage: 11.8 ms, song audio: 1.7 ms, notes: 0.1 ms, scripts: 40.5 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 458.7 ms) total: 657.8 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+LOAD [black-n-white] init: 0.0 ms, chart: 17.8 ms, sounds: 0.7 ms, characters: 269.6 ms, stage: 16.5 ms, song audio: 1.6 ms, notes: 0.0 ms, scripts: 18.4 ms, ui: 0.0 ms, warmup: 0.1 ms, (textures on main thread: 276.2 ms) total: 324.8 ms
+[WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua: imagem nao encontrada: thisIsForTheScreen
+[WARN] Lua: imagem nao encontrada: thisIsForTheScreen
+LOAD [corrosion-v2] init: 0.0 ms, chart: 41.3 ms, sounds: 4.9 ms, characters: 420.2 ms, stage: 11.4 ms, song audio: 1.6 ms, notes: 0.2 ms, scripts: 8.6 ms, ui: 0.0 ms, warmup: 0.4 ms, (textures on main thread: 431.4 ms) total: 488.6 ms
+[WARN] Lua onUpdate (corrosion-v2\flying note.lua): assets/mods/songs/corrosion-v2\flying note.lua:87: attempt to compare number with nil
+[WARN] Lua onEvent (FadeText.lua): assets/mods/custom_events/FadeText.lua:11: attempt to add a 'number' with a 'string'
+[WARN] Lua onEvent (AngerText.lua): assets/mods/custom_events/AngerText.lua:11: attempt to add a 'number' with a 'string'
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Icone nao encontrado: 'ExosphericBambi2' (usando padrao)
+Lua (disregard\shader2.lua): 
+LOAD [disregard] init: 0.0 ms, chart: 15.8 ms, sounds: 5.6 ms, characters: 598.0 ms, stage: 11.3 ms, song audio: 3.2 ms, notes: 0.1 ms, scripts: 167.6 ms, ui: 0.0 ms, warmup: 36.7 ms, (textures on main thread: 732.7 ms) total: 838.3 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [end-of-the-world] init: 0.0 ms, chart: 26.6 ms, sounds: 1.0 ms, characters: 88.0 ms, stage: 10.9 ms, song audio: 1.6 ms, notes: 0.3 ms, scripts: 43.7 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 111.3 ms) total: 172.3 ms
+[WARN] Lua onUpdate (end-of-the-world\flying note.lua): assets/mods/songs/end-of-the-world\flying note.lua:87: attempt to compare number with nil
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua onCreate (end-of-the-world-remake\lol.lua): assets/mods/songs/end-of-the-world-remake\lol.lua:3: attempt to concatenate a nil value (global 'char')
+LOAD [end-of-the-world-remake] init: 0.0 ms, chart: 4.2 ms, sounds: 2.5 ms, characters: 427.5 ms, stage: 11.1 ms, song audio: 1.6 ms, notes: 0.0 ms, scripts: 33.3 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 445.8 ms) total: 480.5 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+LOAD [eons-koooled] init: 0.0 ms, chart: 68.8 ms, sounds: 1.6 ms, characters: 570.8 ms, stage: 11.5 ms, song audio: 1.6 ms, notes: 0.2 ms, scripts: 27.9 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 590.6 ms) total: 682.8 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+LOAD [finality] init: 0.0 ms, chart: 65.4 ms, sounds: 0.8 ms, characters: 222.2 ms, stage: 12.0 ms, song audio: 3.3 ms, notes: 0.3 ms, scripts: 6.7 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 222.8 ms) total: 310.9 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [guilt] init: 0.0 ms, chart: 3.4 ms, sounds: 2.0 ms, characters: 432.3 ms, stage: 18.0 ms, song audio: 1.7 ms, notes: 0.1 ms, scripts: 24.9 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 449.5 ms) total: 482.6 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua: imagem nao encontrada: background2
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [heartsore] init: 0.0 ms, chart: 32.7 ms, sounds: 5.6 ms, characters: 700.1 ms, stage: 10.4 ms, song audio: 1.5 ms, notes: 0.2 ms, scripts: 9.7 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 701.2 ms) total: 760.4 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua: imagem nao encontrada: characters/corniexpunged
+LOAD [hydromania-kooled] init: 0.0 ms, chart: 16.9 ms, sounds: 0.7 ms, characters: 451.8 ms, stage: 11.3 ms, song audio: 1.6 ms, notes: 0.2 ms, scripts: 187.2 ms, ui: 0.0 ms, warmup: 0.9 ms, (textures on main thread: 631.4 ms) total: 670.6 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] evento desconhecido ignorado: Camera Flash
+[WARN] evento desconhecido ignorado: CameraFlashBlack
+[WARN] evento desconhecido ignorado: 
+[WARN] evento desconhecido ignorado: aberration
+LOAD [imprisonment] init: 0.0 ms, chart: 142.9 ms, sounds: 1.1 ms, characters: 443.4 ms, stage: 12.6 ms, song audio: 1.7 ms, notes: 0.1 ms, scripts: 41.6 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 477.2 ms) total: 643.7 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Girlfriend 'gf-grunt' nao encontrada: usando gf padrao
+[WARN] Personagem 'tricky' nao encontrado: usando dad padrao
+[WARN] Personagem 'bf-grunt' nao encontrado: usando bf padrao
+LOAD [improbable-outset] init: 0.0 ms, chart: 2.8 ms, sounds: 2.8 ms, characters: 161.4 ms, stage: 9.9 ms, song audio: 1.8 ms, notes: 0.0 ms, scripts: 4.4 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 159.0 ms) total: 183.4 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+LOAD [inevitable-v2] init: 0.0 ms, chart: 27.5 ms, sounds: 6.2 ms, characters: 443.9 ms, stage: 10.6 ms, song audio: 3.2 ms, notes: 0.1 ms, scripts: 1209.2 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 1645.3 ms) total: 1701.0 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+LOAD [inexcusable] init: 0.0 ms, chart: 16.9 ms, sounds: 0.8 ms, characters: 270.5 ms, stage: 16.5 ms, song audio: 1.8 ms, notes: 0.0 ms, scripts: 18.4 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 276.7 ms) total: 325.1 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] evento desconhecido ignorado: the camera tilt
+[WARN] evento desconhecido ignorado: the camera tilt ANGER
+[WARN] evento desconhecido ignorado: Gain
+LOAD [insane] init: 0.0 ms, chart: 20.6 ms, sounds: 1.6 ms, characters: 437.0 ms, stage: 11.4 ms, song audio: 1.7 ms, notes: 0.1 ms, scripts: 10.5 ms, ui: 0.0 ms, warmup: 0.4 ms, (textures on main thread: 440.6 ms) total: 483.3 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/lacunabg.png)
+[WARN] Personagem 'dan phase-2.5-shaded' nao encontrado: usando dad padrao
+[WARN] Icone nao encontrado: 'bf-scared' (usando padrao)
+[WARN] Personagem 'dan phase-2.5-small' nao encontrado: usando dad padrao
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [lacuna] init: 0.0 ms, chart: 61.6 ms, sounds: 16.4 ms, characters: 399.1 ms, stage: 13.4 ms, song audio: 1.8 ms, notes: 1.5 ms, scripts: 1422.5 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 1816.3 ms) total: 1916.7 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/spaciashtray.png)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/characters/spacefriend.png)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/images/characters/dad.png)
+[WARN] Personagem 'blank' nao encontrado: usando dad padrao
+[WARN] evento desconhecido ignorado: Light
+[WARN] evento desconhecido ignorado: Goodbye Hud
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [lethargic] init: 0.0 ms, chart: 120.0 ms, sounds: 15.2 ms, characters: 1102.1 ms, stage: 12.3 ms, song audio: 1.5 ms, notes: 2.8 ms, scripts: 67.5 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 1160.1 ms) total: 1321.7 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+LOAD [macrosm] init: 0.0 ms, chart: 6.1 ms, sounds: 4.4 ms, characters: 467.6 ms, stage: 10.9 ms, song audio: 1.6 ms, notes: 0.1 ms, scripts: 25.7 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 480.6 ms) total: 516.6 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [moribund-3] init: 0.0 ms, chart: 127.5 ms, sounds: 7.2 ms, characters: 462.2 ms, stage: 11.6 ms, song audio: 1.6 ms, notes: 0.8 ms, scripts: 42.4 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 465.1 ms) total: 653.6 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+LOAD [moribund] init: 0.0 ms, chart: 259.0 ms, sounds: 1.5 ms, characters: 436.7 ms, stage: 9.8 ms, song audio: 1.6 ms, notes: 0.4 ms, scripts: 8.8 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 439.0 ms) total: 718.0 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Personagem 'bf_shityourself' nao encontrado: usando bf padrao
+[WARN] Stage 'CHEESEBURGER' nao encontrado: usando stage vazio
+LOAD [oaisuhsansofiasfansfpoasifjkanfmaslfjasbwkfnawfawffajbw] init: 0.0 ms, chart: 48.0 ms, sounds: 3.1 ms, characters: 250.7 ms, stage: 9.9 ms, song audio: 1.6 ms, notes: 0.2 ms, scripts: 4.4 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 248.0 ms) total: 318.2 ms

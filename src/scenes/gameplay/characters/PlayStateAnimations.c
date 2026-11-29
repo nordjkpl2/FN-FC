@@ -9,6 +9,7 @@
 #include "scenes/gameplay/stage/PlayStateStage.h"
 #include "scenes/gameplay/characters/PlayStateBeat.h"
 #include "scenes/gameplay/characters/PlayStateExtraChars.h"
+#include "scenes/gameplay/script/PlayStateLua.h"
 #include "logic/notes/NoteTypes.h"
 #include "GameData.h"
 #include "Game.h"
@@ -677,6 +678,13 @@ static void DrawSilhouette(RayAnimatedObject* obj) {
     obj->color = keep;
 }
 
+/* Sprites Lua entre personagens ficam fora do shader de silhueta. */
+static void LuaSlotUnshaded(int slot) {
+    EndShaderMode();
+    PlayStateLua_DrawWorld(slot);
+    BeginShaderMode(silShader);
+}
+
 void PlayStateAnimations_Draw(void) {
     /* Personagens extras (scripts da musica) entre os slots: atras, depois da GF, do oponente e do BF. */
     if (silOn && silShaderOk) {
@@ -684,8 +692,10 @@ void PlayStateAnimations_Draw(void) {
         PlayStateExtraChars_Draw(EXTRA_SLOT_BEHIND_CHARS, &silColor);
         if (!gfHidden) DrawSilhouette(&gf.object);
         PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_GF, &silColor);
+        LuaSlotUnshaded(1);
         DrawSilhouette(&dad.object);
         PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_DAD, &silColor);
+        LuaSlotUnshaded(2);
         DrawSilhouette(&bf.object);
         PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_BF, &silColor);
         EndShaderMode();
@@ -695,8 +705,10 @@ void PlayStateAnimations_Draw(void) {
     if (!gfHidden)
         Render_DrawAnimatedObject(&gf.object);
     PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_GF, NULL);
+    PlayStateLua_DrawWorld(1);
     Render_DrawAnimatedObject(&dad.object);
     PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_DAD, NULL);
+    PlayStateLua_DrawWorld(2);
     Render_DrawAnimatedObject(&bf.object);
     PlayStateExtraChars_Draw(EXTRA_SLOT_AFTER_BF, NULL);
 }

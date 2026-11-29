@@ -97,15 +97,41 @@ void EdEvents_Load(const char* dir) {
     SongEvents_ReadFile(p, 0, EdEvents_OnEvent, NULL);
 }
 
-/* Eventos de dentro do chart (Psych: "events" e notas -1). Salvar grava todos no events.json
- * e o chart sai sem eles, entao nao duplicam. */
+/* Eventos de dentro do chart (Psych: "events" e notas -1). Salvar grava todos num lugar so
+ * (events.json se ja existir, senao o "events" do chart), entao nao duplicam. */
 void EdEvents_AddFromChart(const char* dir, const char* chartPath) {
     int fromChart = 1;   /* so precisa ser != NULL */
     if(SongEvents_ReadChartExtras(dir, chartPath, EdEvents_OnEvent, &fromChart) > 0)
         edEventsGen++;
 }
 
-// grava events.json (so cria o arquivo se houver eventos ou se ja existia)
+/* Valores gravados de um evento (depois do nome). Change Character volta ao formato da Psych
+ * ([alvo dad/bf/gf, personagem]); Show Image, Music Credit e Camera Move levam v3 + s1 do engine. */
+int EdEvent_Args(const EdEvent* e, const char* out[4]) {
+    if(strcmp(e->name, "Change Character") == 0 && e->s1[0] != 0) {
+        static const char* const who[3] = {"dad", "bf", "gf"};
+        const int t = atoi(e->v1);
+        out[0] = who[t >= 0 && t < 3 ? t : 1];
+        out[1] = e->s1;
+        return 2;
+    }
+    out[0] = e->v1;
+    out[1] = e->v2;
+    if(strcmp(e->name, "Show Image") == 0 || strcmp(e->name, "Music Credit") == 0 || strcmp(e->name, "Camera Move") == 0) {
+        out[2] = e->v3;
+        out[3] = e->s1;
+        return 4;
+    }
+    return 2;
+}
+
+char EdEvents_FileExists(const char* dir) {
+    char p[300];
+    snprintf(p, sizeof(p), "%s/events.json", dir);
+    return FileExists(p) ? 1 : 0;
+}
+
+// regrava o events.json (so cria o arquivo se houver eventos ou se ja existia)
 char EdEvents_Save(const char* dir) {
     char p[300];
     snprintf(p, sizeof(p), "%s/events.json", dir);
@@ -127,13 +153,9 @@ char EdEvents_Save(const char* dir) {
         yyjson_mut_val* ev = yyjson_mut_arr(doc);
         yyjson_mut_arr_append(list, ev);
         yyjson_mut_arr_append(ev, yyjson_mut_strcpy(doc, e->name));
-        yyjson_mut_arr_append(ev, yyjson_mut_strcpy(doc, e->v1));
-        yyjson_mut_arr_append(ev, yyjson_mut_strcpy(doc, e->v2));
-        // Show Image: v3 (escala) + s1 (imagem); Change Character: s1 (nome); Music Credit: s1 (criador)
-        if(strcmp(e->name, "Show Image") == 0 || strcmp(e->name, "Change Character") == 0 || strcmp(e->name, "Music Credit") == 0 || strcmp(e->name, "Camera Move") == 0) {
-            yyjson_mut_arr_append(ev, yyjson_mut_strcpy(doc, e->v3));
-            yyjson_mut_arr_append(ev, yyjson_mut_strcpy(doc, e->s1));
-        }
+        const char* args[4];
+        const int n = EdEvent_Args(e, args);
+        for(int k = 0; k < n; k++) yyjson_mut_arr_append(ev, yyjson_mut_strcpy(doc, args[k]));
     }
 
     bool ok = yyjson_mut_write_file(p, doc, 0, NULL, NULL);  /* compacto */

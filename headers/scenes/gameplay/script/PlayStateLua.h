@@ -49,7 +49,8 @@ void PlayStateLua_MoveCamera(char bf);
 void PlayStateLua_GameOver(void);
 
 /* Desenho: mundo (camera de jogo aberta), HUD (camera HUD aberta), camOther (sem camera). */
-void PlayStateLua_DrawWorld(char front);
+/* sprites do camGame na ordem do PlayState.members: 0 = antes da GF, 1 = GF..dad, 2 = dad..BF, 3 = depois do BF */
+void PlayStateLua_DrawWorld(int slot);
 void PlayStateLua_DrawHud(char front);
 void PlayStateLua_DrawOther(void);
 /* camGame.setFilters (runHaxeCode): o mundo vai para um alvo proprio e volta com os shaders. */

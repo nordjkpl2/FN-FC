@@ -567,3 +567,36 @@
 54	187	8176753379452118	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	27740b14138cafb2
 187	11247	8176753380797493	D:/dev/funkin c/FunkinCengine.exe	eb88f656255feb0d
 9	72	8176753500559103	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+26	65	8176755708150010	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+5	57	8176763524454946	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+64	214	8176763525048349	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaTween.c.obj	65176c1063ac2ca5
+3	43	8176767003706970	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+57	232	8176767004243772	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateBeat.c.obj	34b0d308e1fad45
+64	266	8176767004320223	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/flow/PlayStateIntro.c.obj	1123ee4a7a235281
+93	275	8176767004606004	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaTween.c.obj	65176c1063ac2ca5
+53	299	8176767004203736	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/characters/PlayStateAnimations.c.obj	27740b14138cafb2
+50	302	8176767004171661	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/PlayState.c.obj	3f0c303a59fd511f
+88	352	8176767004550825	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaShaders.c.obj	609e8457d5d4e6d8
+68	359	8176767004360276	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLua.c.obj	1d81bf6b592f57ee
+78	361	8176767004455604	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaObjects.c.obj	f74f42f9fe1d851c
+73	363	8176767004395311	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaApi.c.obj	f372ffdb990f5793
+61	393	8176767004283756	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/events/PlayStateEventsInGameplay.c.obj	512fc629c70935b7
+82	397	8176767004500617	CMakeFiles/FunkinCengine.dir/src/scenes/gameplay/script/PlayStateLuaProps.c.obj	f1f219a9c6e0ad43
+66	152	8176802242925180	D:/dev/funkin c/build-clang/CMakeFiles/cmake.verify_globs	356b90918daaa218
+210	1863	8176802244367388	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorTimeline.c.obj	d9a2ca027aace
+236	1879	8176802244637085	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorChartModel.c.obj	bcca7ab9a6a7c9c1
+197	1897	8176802244247133	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/EditorActions.c.obj	1420cf12042ca065
+250	1911	8176802244772423	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorSection.c.obj	17a55f0ec31a6cf4
+242	1921	8176802244687096	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorEvents.c.obj	93c551b07c28a92d
+217	1932	8176802244442579	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartLoad.c.obj	9ff775aaaa5b0024
+259	1944	8176802244860033	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/model/EditorStagePos.c.obj	defe490e01b8117b
+265	1954	8176802244920989	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorIcons.c.obj	9d5b25f6b2ea2ee1
+161	1956	8176802243881139	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ChartEditor.c.obj	32ebb610d76b23c
+224	2004	8176802244513006	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/io/EditorChartSave.c.obj	712f340469b9521c
+202	2015	8176802244297141	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/grid/EditorGrid.c.obj	d1d0a4d464041d78
+276	2031	8176802245026356	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPicker.c.obj	515f820ad999f831
+1879	2081	8176802261068367	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/undo/EditorUndo.c.obj	3163da236add3960
+230	2092	8176802244575333	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/lists/EditorCharactersAndLists.c.obj	220796d0dca4b6e3
+271	2103	8176802244981072	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorPanels.c.obj	8c817c1e36ea86b7
+1863	2135	8176802260907757	CMakeFiles/FunkinCengine.dir/src/scenes/modding/charteditor/ui/EditorWidgets.c.obj	cd3a91ff03ff831e
+2135	36882	8176802263616828	D:/dev/funkin c/FunkinCengine.exe	eb88f656255feb0d

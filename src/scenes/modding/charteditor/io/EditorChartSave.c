@@ -2,12 +2,16 @@
 /* Chart Editor: gravacao do chart em streaming.
  *
  * O JSON vai saindo direto pro arquivo por um buffer de 64 KB; nao ha arvore na memoria, entao o
- * custo de RAM e constante. Grava em data.json.tmp e so troca pelo data.json no fim: uma falha no
- * meio nao corrompe o chart anterior. */
+ * custo de RAM e constante. Grava no mesmo .json que foi aberto (novo: <pasta>.json) via .tmp e so
+ * troca no fim: uma falha no meio nao corrompe o chart anterior. Campos que o editor nao usa
+ * (needsVoices, validScore...) sao copiados do arquivo original; os eventos vao no "events" do chart,
+ * a menos que a pasta ja tenha um events.json. */
 
 #include "scenes/modding/charteditor/io/EditorChartSave.h"
 #include "scenes/modding/charteditor/model/EditorEvents.h"
 #include "logic/notes/NoteTypes.h"
+#include "scenes/modding/charteditor/io/EditorFiles.h"
+#include "yyjson.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -216,13 +220,70 @@ static void WriteHeader(SaveOut* o, const EdChart* c, char compressed, char* f) 
     }
 }
 
-static int WriteAll(SaveOut* o, const EdChart* c, char compressed) {
+/* Campos do objeto do chart que o editor le e grava por conta propria */
+static char KnownKey(const char* k) {
+    static const char* const keys[] = {"song", "bpm", "speed", "player1", "player2", "stage", "gfVersion",
+                                       "noteSkin", "arrowSkin", "notes", "events"};
+    for(size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+        if(strcmp(k, keys[i]) == 0) return 1;
+    return 0;
+}
+
+/* Copia como estavam os campos do chart original que o editor nao conhece. */
+static void WriteExtras(SaveOut* o, yyjson_val* song, char* f) {
+    if(!yyjson_is_obj(song)) return;
+    yyjson_obj_iter it = yyjson_obj_iter_with(song);
+    yyjson_val* k;
+    while((k = yyjson_obj_iter_next(&it)) != NULL) {
+        const char* name = yyjson_get_str(k);
+        if(name == NULL || KnownKey(name)) continue;
+        size_t len = 0;
+        char* txt = yyjson_val_write(yyjson_obj_iter_get_val(k), 0, &len);
+        if(txt == NULL) continue;
+        Out_Key(o, 2, f, name);
+        Out_Bytes(o, txt, len);
+        free(txt);
+    }
+}
+
+/* "events" da Psych: [[tempo, [[nome, v1, v2], ...]], ...] (mesmo tempo = mesmo grupo) */
+static void WriteEvents(SaveOut* o, char* f) {
+    Out_Key(o, 2, f, "events");
+    Out_Char(o, '[');
+    char first = 1;
+    for(int i = 0; i < edEventCount;) {
+        const float t = edEvents[i].time;
+        Out_Item(o, 3, &first);
+        Out_Char(o, '[');
+        Out_Real(o, (double)t);
+        Out_Str(o, o->pretty ? ", [" : ",[");
+        for(int j = i; i < edEventCount && edEvents[i].time == t; i++) {
+            if(i > j) Out_Char(o, ',');
+            const EdEvent* e = &edEvents[i];
+            const char* args[4];
+            const int n = EdEvent_Args(e, args);
+            Out_Char(o, '[');
+            Out_Quoted(o, e->name);
+            for(int a = 0; a < n; a++) {
+                Out_Char(o, ',');
+                Out_Quoted(o, args[a]);
+            }
+            Out_Char(o, ']');
+        }
+        Out_Str(o, "]]");
+    }
+    if(!first) Out_Nl(o, 2);
+    Out_Char(o, ']');
+}
+
+static int WriteAll(SaveOut* o, const EdChart* c, char compressed, yyjson_val* orig, char events) {
     Out_Char(o, '{');
     char first = 1;
     Out_Key(o, 1, &first, "song");
     Out_Char(o, '{');
     char fField = 1;
     WriteHeader(o, c, compressed, &fField);
+    WriteExtras(o, orig, &fField);
 
     Out_Key(o, 2, &fField, "notes");
     Out_Char(o, '[');
@@ -233,6 +294,7 @@ static int WriteAll(SaveOut* o, const EdChart* c, char compressed) {
     if(!firstSec)
         Out_Nl(o, 2);
     Out_Char(o, ']');
+    if(events) WriteEvents(o, &fField);
 
     Out_Nl(o, 1);
     Out_Char(o, '}');
@@ -244,21 +306,31 @@ static int WriteAll(SaveOut* o, const EdChart* c, char compressed) {
     return !o->err;
 }
 
-static char SaveEx(const EdChart* c, char compressed) {
+static char SaveEx(EdChart* c, char compressed) {
     if(c->dir[0] == 0)
         return 0;
+    if(c->file[0] == 0)
+        snprintf(c->file, sizeof(c->file), "%s.json", EdDirName(c->dir));
 
-    char p[300], tmp[320];
-    snprintf(p, sizeof(p), "%s/data.json", c->dir);
-    snprintf(tmp, sizeof(tmp), "%s/data.json.tmp", c->dir);
+    char p[400], tmp[420];
+    snprintf(p, sizeof(p), "%s/%s", c->dir, c->file);
+    snprintf(tmp, sizeof(tmp), "%s.tmp", p);
+    /* events.json ja existente continua sendo a fonte dos eventos (pode valer pra varias dificuldades) */
+    const char events = !EdEvents_FileExists(c->dir);
+
+    yyjson_doc* origDoc = FileExists(p) ? yyjson_read_file(p, 0, NULL, NULL) : NULL;
+    yyjson_val* orig = yyjson_doc_get_root(origDoc);
+    yyjson_val* song = yyjson_obj_get(orig, "song");
+    if(yyjson_is_obj(song)) orig = song;
+
     FILE* f = fopen(tmp, "wb");
-    if(f == NULL)
-        return 0;
-
-    SaveOut* o = malloc(sizeof(SaveOut));
+    SaveOut* o = f != NULL ? malloc(sizeof(SaveOut)) : NULL;
     if(o == NULL) {
-        fclose(f);
-        remove(tmp);
+        if(f != NULL) {
+            fclose(f);
+            remove(tmp);
+        }
+        yyjson_doc_free(origDoc);
         return 0;
     }
     o->f = f;
@@ -266,7 +338,8 @@ static char SaveEx(const EdChart* c, char compressed) {
     o->err = 0;
     o->pretty = compressed ? 0 : 1;
 
-    char ok = (char)WriteAll(o, c, compressed);
+    char ok = (char)WriteAll(o, c, compressed, orig, events);
+    yyjson_doc_free(origDoc);
     if(fclose(f) != 0) ok = 0;
     free(o);
     if(!ok) {
@@ -279,7 +352,7 @@ static char SaveEx(const EdChart* c, char compressed) {
         remove(tmp);
         return 0;
     }
-    return EdEvents_Save(c->dir);
+    return events ? 1 : EdEvents_Save(c->dir);
 }
 
 /* ---------- formato .song binario (inverso do Song_Parse) ---------- */
@@ -370,10 +443,17 @@ char EdChart_SaveBinary(const EdChart* c) {
     return 1;
 }
 
-char EdChart_Save(const EdChart* c) {
+char EdChart_Save(EdChart* c) {
     return SaveEx(c, 0);
 }
 
-char EdChart_SaveCompressed(const EdChart* c) {
+char EdChart_SaveCompressed(EdChart* c) {
     return SaveEx(c, 1);
+}
+
+char EdChart_SaveEvents(EdChart* c) {
+    if(c->dir[0] == 0) return 0;
+    /* .song nao guarda eventos: so ai (ou com events.json ja existente) o events.json e gravado */
+    if(c->file[0] == 0 || EdEvents_FileExists(c->dir)) return EdEvents_Save(c->dir);
+    return SaveEx(c, 0);
 }
