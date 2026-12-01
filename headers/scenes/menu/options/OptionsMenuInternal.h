@@ -253,7 +253,28 @@ bool Option_HorizontalMode(void);
 void Tab_Step(int dir);
 void Options_ResetToDefault(void);
 
-/* OptionsMenuScreens.c */
+/* OptionsMenuScreens.c: visual comum das sub-telas (Gameplay Extra, Threads, Custom Keys, Warns, Note Colors).
+ * Cabecalho no topo, card central com as linhas e rodape com as teclas em "keycaps". */
+#define UI_CARD ((Rectangle) {100.0f, 124.0f, 1080.0f, 500.0f})
+#define UI_LABEL_X 150.0f   /* texto das linhas dentro do card */
+#define UI_VALUE_R 1150.0f  /* borda direita dos valores */
+#define UI_ROW_H 56.0f      /* passo entre linhas (a faixa de selecao tem UI_ROW_H - 6) */
+#define UI_FOOT_X 100.0f
+#define UI_FOOT_CY 668.0f
+#define UI_DIM ((Color) {200, 200, 200, 255})        /* texto nao selecionado */
+#define UI_OK ((Color) {120, 225, 140, 255})         /* confirmado */
+float OptUi_Backdrop(const char* title);             /* escurece + cabecalho; devolve o x do fim do titulo */
+void OptUi_Card(Rectangle r);
+void OptUi_Section(float y, const char* text, Color dot);
+void OptUi_Row(float y, bool selected, bool dim, const char* label, Color labelColor);
+void OptUi_Toggle(float right, float cy, bool on);
+void OptUi_Arrow(float cx, float cy, int dir, Color color); /* "<" (dir -1) ou ">" (dir 1) */
+float OptUi_KeycapWidth(const char* text, float size);
+float OptUi_Keycap(float x, float cy, const char* text, float size, Color edge, Color ink);
+void OptUi_Footer(float x, float cy, const char* const* pairs, int count); /* pares tecla, acao */
+void OptUi_Message(const char* text);                /* aviso vermelho, a direita do rodape */
+float OptUi_Pulse(void);                             /* 0..1, o mesmo brilho da selecao */
+
 void Options_KeyName(int key, char* out, size_t size); /* nome curto da tecla (A, SPACE, LEFT...) */
 void Capture_Begin(void);
 void Capture_Update(void);

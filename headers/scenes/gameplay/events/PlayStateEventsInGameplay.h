@@ -68,6 +68,9 @@ void PlayStateEvents_WarnMissingExtraChars(void);
 /* Scripts Lua: o C trata este evento? / cada nome distinto do chart / disparo manual (triggerEvent). */
 char PlayStateEvents_HandledInC(const char* name);
 void PlayStateEvents_ForEachName(void (*fn)(const char* name, void* user), void* user);
+/* Lua (CreatePost): fn por evento (onEventPushed); o retorno (ms) adianta o evento (eventEarlyTrigger),
+ * so uma vez por Load (restart nao adianta de novo). */
+void PlayStateEvents_ForEachPushed(double (*fn)(const char* name, const char* v1, const char* v2, double ms));
 void PlayStateEvents_Trigger(const char* name, const char* v1, const char* v2);
 void PlayStateEvents_Flash(Color c, float seconds);              /* cameraFlash */
 void PlayStateEvents_SetLayerVisible(char hud, char on);         /* camHUD/camGame .visible */

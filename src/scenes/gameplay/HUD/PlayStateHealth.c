@@ -4,6 +4,7 @@
  */
 
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
+#include "scenes/gameplay/flow/PlayStateChangers.h"
 #include "GameData.h"
 #include "data/config/HudConfig.h"
 #include <float.h>
@@ -121,10 +122,15 @@ char PlayStateHealth_SetMult(HealthMult which, float value) {
     return changed;
 }
 
-/* Soma ja escalada; deixa health em [minHealth, 1], nada mais precisa limitar depois. */
+/* Practice Mode (pausa) deixa imortal na hora, sem reiniciar. */
+static float Floor(void) {
+    return PlayStateChangers_Practice() ? 0.0f : minHealth;
+}
+
+/* Soma ja escalada; deixa health em [Floor(), 1], nada mais precisa limitar depois. */
 static void AddRaw(float delta) {
-    const float h = health + delta;
-    health = h > 1.0f ? 1.0f : (h < minHealth ? minHealth : h);
+    const float h = health + delta, lo = Floor();
+    health = h > 1.0f ? 1.0f : (h < lo ? lo : h);
 }
 
 static float Scaled(float delta) {
@@ -158,7 +164,7 @@ void PlayStateHealth_Drain(float delta) {
 }
 
 void PlayStateHealth_Kill(void) {
-    if (minHealth < 0.0f) health = -1.0f; // imortal (botplay, Co-Op): nada
+    if (Floor() < 0.0f) health = -1.0f; // imortal (botplay, Co-Op, Practice): nada
 }
 
 char PlayStateHealth_IsDead(void) {

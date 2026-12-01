@@ -82,6 +82,13 @@ void LuaCore_CallTimerDone(const char* tag, int loops, int loopsLeft);
 void LuaCore_CallEvent(const char* name, const char* v1, const char* v2);
 void LuaCore_SetGlobalAll(const char* name, double value);   /* setOnLuas (numero) */
 int LuaCore_CallGlobalFrom(lua_State* from, const char* fn); /* callOnLuas: soma de quem tem */
+void LuaCore_CallSoundDone(const char* tag);                 /* onSoundFinished */
+void LuaCore_CallNamed(const char* fn, const char* a1, const char* a2);   /* startTween options.onComplete */
+void LuaCore_Request(int kind);   /* PLAYSTATE_LUA_REQ_*: endSong/restartSong/exitSong */
+void LuaCore_MediaSkipped(void);  /* startVideo/startDialogue sem suporte: o fim segurado segue */
+char LuaCore_SubstateOpen(void);
+void LuaCore_OpenSubstate(const char* name, char pauseGame);
+char LuaCore_CloseSubstate(void);
 /* Arquivo do mod: <root>/<rel>, depois assets/<rel>. */
 char LuaCore_Find(const char* rel, char* out, size_t cap);
 uint32_t LuaCore_Hash(const char* s);
@@ -141,6 +148,10 @@ typedef struct {
 
 int LuaEase_Parse(const char* s);
 void LuaTween_Start(const char* tag, const PropRef* ref, float to, float dur, int ease);
+/* Varios campos numa tag (cancela a anterior): doTweenScale/startTween. notify 0 = sem aviso,
+ * 1 = onTweenCompleted(tag), 2 = doneFn(tag, vars) (startTween options.onComplete). */
+void LuaTween_StartGroup(const char* tag, const PropRef* refs, const float* to, int n, float dur, int ease,
+                         float delay, int notify, const char* doneFn, const char* vars);
 void LuaTween_StartColor(const char* tag, const PropRef* ref, Color to, float dur, int ease);
 void LuaTween_Cancel(const char* tag);
 void LuaTween_DropObj(int objIndex);   /* sprite removido: os tweens dele param */
@@ -178,6 +189,8 @@ void LuaShader_Clear(char keepCache);
 
 /* ---- PlayStateLuaApi.c ---- */
 void LuaApi_Register(lua_State* L);
+void LuaApi_PollSounds(void);   /* playSound com tag: fim -> onSoundFinished (loop toca de novo) */
+void LuaApi_Clear(void);        /* sons com tag (o cache de sons e liberado depois) */
 int LuaApi_KeyCode(const char* name);   /* nome do FlxKey -> KEY_* do raylib (0 = desconhecido) */
 
 #endif /* PLAYSTATE_LUA_INTERNAL_H */

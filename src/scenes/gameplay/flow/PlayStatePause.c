@@ -4,7 +4,7 @@
  *
  * Lista a esquerda (Resume, Skip time, Restart, Exit, "> Playback", "> Notes", "> Health Multiplier"),
  * cabecalho com musica e dificuldade a direita e os paineis Playback (Song speed), Notes
- * (Scroll Type/Speed e Instakill on Miss da Psych) e Health Multiplier (Gain/Loss, "> Drain" abre o subpainel Drain)
+ * (Scroll Type/Speed, Instakill on Miss e Practice Mode da Psych) e Health Multiplier (Gain/Loss, "> Drain" abre o subpainel Drain)
  * que entram pela direita.
  * Animacoes param sozinhas quando chegam no alvo; enquanto andam, pedem redesenho.
  */
@@ -31,7 +31,7 @@ enum { PANEL_PLAYBACK, PANEL_NOTES, PANEL_HEALTH, PANEL_DRAIN };
 /* Painel Playback */
 enum { SUB_SPEED, SUB_RESET, SUB_BACK, SUB_COUNT };
 /* Painel Notes */
-enum { NSUB_TYPE, NSUB_SPEED, NSUB_INSTAKILL, NSUB_RESET, NSUB_BACK, NSUB_COUNT };
+enum { NSUB_TYPE, NSUB_SPEED, NSUB_INSTAKILL, NSUB_PRACTICE, NSUB_RESET, NSUB_BACK, NSUB_COUNT };
 /* Painel Health Multiplier: GAIN/LOSS = indices de HealthMult; DRAIN = "> Drain" */
 enum { HSUB_GAIN, HSUB_LOSS, HSUB_DRAIN, HSUB_RESET, HSUB_BACK, HSUB_COUNT };
 /* Painel Drain */
@@ -215,7 +215,8 @@ static PlayStatePauseAction ChangeValue(const PauseInput* in) {
     if (!in->tap && !in->accept) return PLAYSTATE_PAUSE_NONE;
     if (subCurrent == NSUB_TYPE)
         return ScrollChanged(PlayStateChangers_SetScrollType(PlayStateChangers_ScrollType() == SCROLL_TYPE_MULT ? SCROLL_TYPE_CONST : SCROLL_TYPE_MULT));
-    redraw |= PlayStateChangers_SetInstakill(!PlayStateChangers_Instakill());
+    if (subCurrent == NSUB_PRACTICE) redraw |= PlayStateChangers_SetPractice(!PlayStateChangers_Practice());
+    else redraw |= PlayStateChangers_SetInstakill(!PlayStateChangers_Instakill());
     return PLAYSTATE_PAUSE_NONE;
 }
 
@@ -387,10 +388,11 @@ static float Selection(int row, float pos) {
 
 static void DrawHeader(float a) {
     static TextMeasure mTitle, mSub;
-    char sub[64];
+    char sub[80];
     int n = snprintf(sub, sizeof(sub), "%s", diffLabel);
     if (PlayStateAudio_Speed() != 1.0f) n += snprintf(sub + n, sizeof(sub) - (size_t)n, "  |  %.2fx", PlayStateAudio_Speed());
-    if (gameOptions.botplay) snprintf(sub + n, sizeof(sub) - (size_t)n, "  |  BOTPLAY");
+    if (gameOptions.botplay) n += snprintf(sub + n, sizeof(sub) - (size_t)n, "  |  BOTPLAY");
+    if (PlayStateChangers_Practice()) snprintf(sub + n, sizeof(sub) - (size_t)n, "  |  PRACTICE MODE");
 
     const float right = SCREEN_W - 56.0f;
     float size = 48.0f;
@@ -426,15 +428,15 @@ static void DrawMainList(char exitToEditor, float currentSecs, float totalSecs, 
             const float g = PlayStateHealth_Mult(HEALTH_MULT_GAIN), l = PlayStateHealth_Mult(HEALTH_MULT_LOSS);
             const float d = PlayStateHealth_Mult(HEALTH_MULT_DRAIN);
             const char* text = labels[i];
-            char more[48];
+            char more[64];
             if (i == OPT_MORE && PlayStateAudio_Speed() != 1.0f) {
                 snprintf(more, sizeof(more), "%s  %.2fx", text, PlayStateAudio_Speed());
                 text = more;
             }
             else if (i == OPT_NOTES && PlayStateChangers_IsModified()) {
                 const char cst = PlayStateChangers_ScrollType() == SCROLL_TYPE_CONST;
-                snprintf(more, sizeof(more), "%s  %.2f%s%s", text, PlayStateChangers_ScrollValue(), cst ? " const" : "x",
-                         PlayStateChangers_Instakill() ? "  Instakill" : "");
+                snprintf(more, sizeof(more), "%s  %.2f%s%s%s", text, PlayStateChangers_ScrollValue(), cst ? " const" : "x",
+                         PlayStateChangers_Instakill() ? "  Instakill" : "", PlayStateChangers_Practice() ? "  Practice" : "");
                 text = more;
             }
             else if (i == OPT_HEALTH && (g != 1.0f || l != 1.0f || d != 1.0f)) {
@@ -492,6 +494,8 @@ static void DrawNotesRow(int i, float x, float right, float y, float sel, float 
         DrawChoice(&mVal[i], "Type", type == SCROLL_TYPE_CONST ? "<  Constant  >" : "<  Multiply  >", x, right, y, sel, c);
     else if (i == NSUB_INSTAKILL)
         DrawChoice(&mVal[i], "Instakill", PlayStateChangers_Instakill() ? "<  On  >" : "<  Off  >", x, right, y, sel, c);
+    else if (i == NSUB_PRACTICE)
+        DrawChoice(&mVal[i], "Practice", PlayStateChangers_Practice() ? "<  On  >" : "<  Off  >", x, right, y, sel, c);
     else { // 0.35..3x (Multiply) ou 0.35..6 (Constant)
         const float v = PlayStateChangers_ScrollValue(), span = CHANGERS_SCROLL_MAX(type) - CHANGERS_SCROLL_MIN;
         snprintf(val, sizeof(val), type == SCROLL_TYPE_CONST ? "<  %.2f  >" : "<  %.2fx  >", v);
@@ -508,7 +512,7 @@ static void DrawPanel(float a) {
     const float pa = panel * a;
     const float x = px + 64.0f;
     const int count = panelRows[(int)panelKind];
-    const float y0 = count > 4 ? 200.0f : 236.0f; // Notes tem mais linhas: sobe para a dica caber
+    const float y0 = count > 5 ? 148.0f : (count > 4 ? 200.0f : 236.0f); // mais linhas: sobe para a dica caber
     const float right = SCREEN_W - 48.0f;
 
     DrawRectangleRec((Rectangle) {px, 0.0f, PANEL_W, SCREEN_H}, (Color) {12, 12, 20, (unsigned char)(235.0f * pa)});
@@ -548,6 +552,7 @@ static void DrawPanel(float a) {
     const char* hint = "Pitch preserved";
     if (panelKind == PANEL_HEALTH) hint = "Gain: hits    Loss: misses";
     else if (panelKind == PANEL_DRAIN) hint = "Opponent hits (Health Drain on)";
+    else if (panelKind == PANEL_NOTES && subCurrent == NSUB_PRACTICE) hint = "No game over (health stops at 0)";
     else if (panelKind == PANEL_NOTES)
         hint = PlayStateChangers_ScrollType() == SCROLL_TYPE_CONST ? "Fixed speed, no events" : "Chart speed x value";
     Text(hint, x, y0 + (float)count * ROW_H + 18.0f, FONT_HINT, Alpha(WHITE, 0.4f * pa));

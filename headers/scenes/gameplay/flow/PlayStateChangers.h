@@ -4,6 +4,7 @@
  *
  * Scroll Type: Multiplicative = velocidade do chart x valor (eventos Change Scroll Speed valem);
  * Constant = valor fixo (ignora o chart e os eventos). Instakill on Miss: um miss mata.
+ * Practice Mode: nao morre (vida para em 0), como a Psych.
  * Ficam no restart; PlayState volta ao padrao em musica nova (como Song speed e Health Multiplier).
  */
 #pragma once
@@ -16,17 +17,19 @@ typedef enum { SCROLL_TYPE_MULT, SCROLL_TYPE_CONST, SCROLL_TYPE_COUNT } ScrollTy
 #define CHANGERS_SCROLL_MIN 0.35f
 #define CHANGERS_SCROLL_MAX(type) ((type) == SCROLL_TYPE_CONST ? 6.0f : 3.0f)
 
-/* Padrao: Multiplicative 1x, Instakill off. */
+/* Padrao: Multiplicative 1x, Instakill e Practice off. */
 void PlayStateChangers_Reset(void);
 
 ScrollType PlayStateChangers_ScrollType(void);
 float PlayStateChangers_ScrollValue(void);
 char PlayStateChangers_Instakill(void);
+char PlayStateChangers_Practice(void);
 
 /* Retornam 1 se mudou. O valor e limitado ao intervalo do tipo e arredondado ao passo. */
 char PlayStateChangers_SetScrollType(ScrollType type);
 char PlayStateChangers_SetScrollValue(float value);
 char PlayStateChangers_SetInstakill(char on);
+char PlayStateChangers_SetPractice(char on);
 
 /* 1 se algo esta fora do padrao. */
 char PlayStateChangers_IsModified(void);

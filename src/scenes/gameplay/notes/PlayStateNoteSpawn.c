@@ -29,6 +29,8 @@ static RayAnimationState laneAnimState[4];   /* animacao atual de cada lane (ren
 static Note* notes;
 static size_t noteCount;
 static size_t firstNote;
+static size_t spawnNext;                    /* onSpawnNote: proxima nota a avisar */
+static void (*spawnHook)(const Note* note);
 static size_t noteCapacity;
 
 /* Modo streaming (ver data/SongStream.h): as secoes entram na janela conforme o tempo avanca. */
@@ -128,6 +130,7 @@ static void StreamCompact(void) {
     if (firstNote < STREAM_COMPACT_MIN || firstNote * 2 < noteCount) return;
     memmove(notes, notes + firstNote, sizeof(Note) * (noteCount - firstNote));
     noteCount -= firstNote;
+    spawnNext = spawnNext > firstNote ? spawnNext - firstNote : 0;
     firstNote = 0;
 }
 
@@ -212,6 +215,7 @@ void PlayStateNoteSpawn_LoadTypes(const char* songDir) {
 
 void PlayStateNoteSpawn_Load(Song* song) {
     firstNote = 0;
+    spawnNext = 0;
     noteCount = 0;
     noteCapacity = 0;
     for (size_t i = 0; i < (size_t)song->sectionCount; i++)
@@ -271,6 +275,7 @@ void PlayStateNoteSpawn_Load(Song* song) {
 
 void PlayStateNoteSpawn_Reset(void) {
     firstNote = 0;
+    spawnNext = 0;
 
     if (stream != NULL) {   /* restart: a janela volta ao inicio; o Update carrega de novo */
         noteCount = 0;
@@ -298,6 +303,7 @@ void PlayStateNoteSpawn_SeekTo(float time) {
         while (k < total && SongStream_SectionMaxEndMs(stream, k) * STREAM_MS_TO_S < time - 0.4f) k++;
         noteCount = 0;
         firstNote = 0;
+        spawnNext = 0;
         streamNext = k;
         StreamFeed(time + streamLookahead, time);
         return;
@@ -316,6 +322,7 @@ void PlayStateNoteSpawn_SeekTo(float time) {
     }
 
     firstNote = first;
+    spawnNext = first;
 }
 
 static void UnloadRecolorShader(void);
@@ -335,6 +342,11 @@ void PlayStateNoteSpawn_Unload(void) {
         stream = NULL;
     }
     streamNext = 0;
+}
+
+void PlayStateNoteSpawn_SetSpawnHook(void (*hook)(const Note* note)) {
+    spawnHook = hook;
+    spawnNext = firstNote;
 }
 
 Note* PlayStateNoteSpawn_Notes(void) { return notes; }
@@ -661,6 +673,14 @@ void PlayStateNoteSpawn_Update(const PlayStateNoteView* view) {
     }
 
     CullPassedNotes(time, 400.0f / scrollSpeed);
+
+    if (spawnHook != NULL) {   /* onSpawnNote: notas que entraram na tela (resolvidas no seek nao contam) */
+        if (spawnNext < firstNote) spawnNext = firstNote;
+        while (spawnNext < noteCount && notes[spawnNext].time <= cutoffTime) {
+            const Note* n = notes + spawnNext++;
+            if (n->id >= 0 && n->id <= 3 && !n->pressed && !n->missed && !n->skipped) spawnHook(n);
+        }
+    }
 
     for (size_t i = firstNote; i < noteCount; i++) {
         Note* note = notes + i;

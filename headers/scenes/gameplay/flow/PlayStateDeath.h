@@ -34,4 +34,7 @@ void PlayStateDeath_Stop(void);
 /* Uma vez por frame enquanto o BF estiver morto. */
 PlayStateDeathAction PlayStateDeath_Update(float deltaTime, Character* bf);
 
+/* 1 depois que o jogador confirmou o retry (animacao de volta tocando). */
+char PlayStateDeath_Retrying(void);
+
 #endif /* PLAYSTATE_DEATH_H */

@@ -384,8 +384,7 @@ static void DrawButton(Rectangle r, const char* text, bool enabled) {
 }
 
 void NoteColorScreen_Draw(void) {
-    DrawRectangle(0, 0, 1280, 720, (Color) {0, 0, 0, 225});
-    DrawTextEx(mainFont, "NOTE COLORS", (Vector2) {80, 14}, 40, TEXT_SPACING, YELLOW);
+    OptUi_Backdrop("NOTE COLORS");
 
     // Cartoes: previa a esquerda, controles a direita.
     DrawRectangleRounded(NC_CARD_PREV, NC_ROUND, 8, (Color) {22, 22, 28, 240});
@@ -475,9 +474,8 @@ void NoteColorScreen_Draw(void) {
     DrawButton(PasteButton(), "PASTE", hasClip);
     DrawButton(ResetButton(), "RESET LANE", true);
 
-    DrawTextEx(mainFont, "W/S: select   A/D: adjust   ALT: x10   Q/E: lane   R: reset lane   SHIFT+R: reset all",
-               (Vector2) {NC_SL_X, 676}, 20, 1, GRAY);
-    DrawTextEx(mainFont, "ESC/BACKSPACE: back   P: preset", (Vector2) {NC_SL_X, 696}, 20, 1, GRAY);
+    OptUi_Footer(40.0f, 684.0f, (const char*[]) {"W/S", "select", "A/D", "adjust", "ALT", "x10", "Q/E", "lane", "P", "preset",
+                                                  "R", "reset lane", "SHIFT+R", "reset all", "ESC", "back"}, 16);
 }
 
 void NoteColorScreen_Destroy(void) {

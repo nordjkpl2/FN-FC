@@ -559,12 +559,20 @@ static const char* CurrentHint(void) {
     return NULL;
 }
 
-/* Monta a dica na textura (painel escuro com borda amarela, legivel em qualquer fundo). */
+/* Monta a dica na textura (painel escuro com borda amarela, legivel em qualquer fundo).
+ * Dica que comeca com "ENTER" mostra a tecla em keycap, como no rodape das sub-telas. */
 static void BakeHint(const char* text) {
     static TextMeasure hintMeasure;   // so muda quando a selecao muda o texto
-    const Vector2 ts = TextMeasure_Get(&hintMeasure, mainFont, text, 24, 2);
+    const bool enterKey = strncmp(text, "ENTER", 5) == 0;
+    const char* rest = text;
+    if (enterKey) {
+        rest += 5;
+        while (*rest == ':' || *rest == ' ') rest++;
+    }
+    const float capW = enterKey ? OptUi_KeycapWidth("ENTER", 20.0f) + 12.0f : 0.0f;
+    const Vector2 ts = TextMeasure_Get(&hintMeasure, mainFont, rest, 24, 2);
     const Vector2 pos = {ROW_X, SCREEN_H - 50.0f - HINT_TOP};   // posicao local na textura
-    const Rectangle box = {pos.x - 18.0f, pos.y - 8.0f, ts.x + 36.0f, ts.y + 16.0f};
+    const Rectangle box = {pos.x - 18.0f, pos.y - 8.0f, capW + ts.x + 36.0f, ts.y + 16.0f};
 
     if (hintTex.id == 0) hintTex = LoadRenderTexture(LIST_TEX_W, HINT_TEX_H);
 
@@ -573,8 +581,9 @@ static void BakeHint(const char* text) {
     BakeBlendBegin();
     DrawRectangleRounded(box, 0.5f, 8, OPT_PANEL);
     DrawRectangleRoundedLinesEx(box, 0.5f, 8, 2.0f, OPT_ACCENT_DIM);
-    DrawTextEx(mainFont, text, (Vector2) {pos.x + 2.0f, pos.y + 2.0f}, 24, 2, (Color) {0, 0, 0, 200});   // sombra
-    DrawTextEx(mainFont, text, pos, 24, 2, OPT_ACCENT_TEXT);
+    if (enterKey) OptUi_Keycap(pos.x, pos.y + ts.y * 0.5f - 1.0f, "ENTER", 20.0f, OPT_ACCENT_DIM, WHITE);
+    DrawTextEx(mainFont, rest, (Vector2) {pos.x + capW + 2.0f, pos.y + 2.0f}, 24, 2, (Color) {0, 0, 0, 200});   // sombra
+    DrawTextEx(mainFont, rest, (Vector2) {pos.x + capW, pos.y}, 24, 2, OPT_ACCENT_TEXT);
     EndBlendMode();
     EndTextureMode();
 }
@@ -601,12 +610,8 @@ static void Caches_Refresh(void) {
     bakedHint = hint;
 }
 
-static void OptionsMenu_Draw([[maybe_unused]] RayScene* scene) {
-    Render_SetCamera(&cam);
-    Render_DrawGraphicObject(&bg);
-    // Escurece o fundo de cima para baixo: o texto fica legivel sobre qualquer imagem de menu.
-    DrawRectangleGradientV(0, 0, 1280, 720, (Color) {0, 0, 0, 70}, (Color) {0, 0, 0, 190});
-
+/* Lista, abas, dica, marca da engine e lupa: o menu em si (fica escondido com uma sub-tela aberta). */
+static void DrawMenu(void) {
     // Arredondado: barra e lista usam o mesmo pixel, sem tremer durante o scroll.
     const float top = roundf(SCREEN_H / 2.0f - scrollOffset * ROW_HEIGHT);
 
@@ -636,8 +641,7 @@ static void OptionsMenu_Draw([[maybe_unused]] RayScene* scene) {
     }
 
     // Dica da opcao atual, no rodape.
-    if (CurrentHint())
-    {
+    if (CurrentHint()) {
         BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
         DrawTextureRec(hintTex.texture, (Rectangle) {0.0f, 0.0f, LIST_TEX_W, -(float)HINT_TEX_H},
                        (Vector2) {0.0f, HINT_TOP}, WHITE);
@@ -646,7 +650,15 @@ static void OptionsMenu_Draw([[maybe_unused]] RayScene* scene) {
 
     DrawEngineMark();
     SearchBox_Draw(&search, mainFont);
+}
 
+static void OptionsMenu_Draw([[maybe_unused]] RayScene* scene) {
+    Render_SetCamera(&cam);
+    Render_DrawGraphicObject(&bg);
+    // Escurece o fundo de cima para baixo: o texto fica legivel sobre qualquer imagem de menu.
+    DrawRectangleGradientV(0, 0, 1280, 720, (Color) {0, 0, 0, 70}, (Color) {0, 0, 0, 190});
+
+    // Sub-tela aberta cobre o menu: so ela e desenhada sobre o fundo.
     if (capturing)
         Capture_Draw();
     else if (threadsScreen)
@@ -657,6 +669,8 @@ static void OptionsMenu_Draw([[maybe_unused]] RayScene* scene) {
         GameplayExtra_Draw();
     else if (warnsScreen)
         WarnsScreen_Draw();
+    else
+        DrawMenu();
 
     Render_StopCamera();
 }

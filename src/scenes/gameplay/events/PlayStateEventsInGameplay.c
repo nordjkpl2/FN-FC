@@ -197,6 +197,7 @@ static PsEvent* evs;
 static int evCount;
 static int evCap;
 static int nextIdx;    /* proximo evento a disparar */
+static char earlyDone; /* eventEarlyTrigger ja aplicado nesta carga */
 static char seeking;   /* SeekTo: pula efeitos instantaneos (som, tremor, pulso, animacao) */
 static float curAlpha; /* alpha do overlay preto (0..1) neste instante */
 
@@ -869,6 +870,20 @@ char PlayStateEvents_HandledInC(const char* name) {
     return 0;
 }
 
+void PlayStateEvents_ForEachPushed(double (*fn)(const char* name, const char* v1, const char* v2, double ms)) {
+    char moved = 0;
+    for (int i = 0; i < evCount; i++) {
+        PsEvent* e = &evs[i];
+        const double early = fn(e->name, e->str1, e->str2, e->timeMs);
+        if (!earlyDone && early != 0.0) {
+            e->timeMs -= early;
+            moved = 1;
+        }
+    }
+    earlyDone = 1;
+    if (moved) qsort(evs, (size_t)evCount, sizeof(PsEvent), CmpEvent);
+}
+
 void PlayStateEvents_ForEachName(void (*fn)(const char* name, void* user), void* user) {
     for (int i = 0; i < evCount; i++) {
         char seen = 0;
@@ -987,6 +1002,7 @@ void PlayStateEvents_Unload(void) {
     evs = NULL;
     evCount = 0;
     evCap = 0;
+    earlyDone = 0;
     PlayStateEvents_Reset();
 }
 

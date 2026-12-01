@@ -53,6 +53,10 @@ void PlayStateDeath_Stop(void) {
     StopSound(deathSounds);
 }
 
+char PlayStateDeath_Retrying(void) {
+    return retryin;
+}
+
 PlayStateDeathAction PlayStateDeath_Update(float dt, Character* bf) {
     PlayStateAudio_Pause();
 

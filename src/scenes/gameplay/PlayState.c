@@ -69,6 +69,7 @@ static Song song;
 
 // dialogo da Psych antes da contagem (dialogue.json da musica)
 static char dialogueOn;
+static int dialogueLine;   /* fala atual (onNextDialogue) */
 static DialogueFile dialogueFile;
 
 // cenario
@@ -337,6 +338,7 @@ static void LoadMark_End(double start) {
 // Psych (script padrao): dialogue.json so no Story Mode e so na primeira vez (o restart pula).
 static void StartDialogue(void) {
     dialogueOn = 0;
+    dialogueLine = 0;
     if (!returnToWeek || testMode != PLAYSTATE_TEST_FULL) return;
 
     char path[512];
@@ -500,6 +502,14 @@ static void SeekBy(double deltaSecs) {
     PlayStateNoteSpawn_SeekTo((float)target); // notas: anteriores resolvidas sem score
 }
 
+// Saindo da gameplay: na semana a musica do menu continua pausada entre as musicas (e na tela da semana).
+static void ResumeMenuMusic(void) {
+    if (!LeavesToEditor(1) && !returnToWeek) {
+        RayGame_ResetMusic();
+        RayGame_ToggleMusic(1);
+    }
+}
+
 // Retorna 1 se a cena mudou (fim da musica).
 static char UpdateSong(void) {
     PlayStateAudio_Update();
@@ -507,13 +517,20 @@ static char UpdateSong(void) {
     PlayStateBeat_Update();
     PlayStateEvents_Update(PlayStateBeat_Time());
 
-    if (!PlayStateAudio_IsPlaying()) {
-        // Na semana a musica do menu continua pausada entre as musicas (e na tela da semana).
-        if (!LeavesToEditor(1) && !returnToWeek) {
-            RayGame_ResetMusic();
-            RayGame_ToggleMusic(1);
-        }
-
+    const int luaReq = PlayStateLua_TakeRequest();   // endSong/restartSong/exitSong de script
+    if (luaReq == PLAYSTATE_LUA_REQ_RESTART) {
+        restarted = 1;
+        PlayState_SetScene();
+        return 1;
+    }
+    if (luaReq == PLAYSTATE_LUA_REQ_EXIT) {
+        ResumeMenuMusic();
+        LeaveGameplay(1);
+        return 1;
+    }
+    // onEndSong com Function_Stop segura aqui (musica parada) ate o script liberar.
+    if ((!PlayStateAudio_IsPlaying() || luaReq == PLAYSTATE_LUA_REQ_END) && PlayStateLua_EndSong()) {
+        ResumeMenuMusic();
         if (returnToWeek)
             FinishWeekSong();
         else
@@ -521,12 +538,14 @@ static char UpdateSong(void) {
         return 1;
     }
 
+    PlayStateLua_Keys(1, NULL);   // onKeyPressPre/onKeyReleasePre (so se algum script define)
     PlayStatePlayerKeys keys[2] = {{{0}}};   // botplay nao preenche: fica zerado e o monitor apaga
     if (PlayStatePlayerInput_Update(PlayStateBeat_Time(), keys)) {
         for (int slot = 0; slot < PlayStatePlayerInput_Slots(); slot++)
             PlayStateStrums_ApplyInput(&keys[slot], PlayStatePlayerInput_SlotSideBf(slot));
     }
     PlayStateStrums_UpdateGlow(keys);
+    PlayStateLua_Keys(0, keys[0].pressed);   // onGhostTap/onKeyPress/onKeyRelease
 
     // Hits automaticos, hold e miss das notas (antes ficava no Draw).
     const PlayStateNoteView view = NoteView();
@@ -563,10 +582,7 @@ static char UpdatePause(float dt) {
             PlayState_SetScene();
             return 1;
         case PLAYSTATE_PAUSE_EXIT:
-            if (!LeavesToEditor(1) && !returnToWeek) {
-                RayGame_ResetMusic();
-                RayGame_ToggleMusic(1);
-            }
+            ResumeMenuMusic();
             LeaveGameplay(1);
             return 1;
         case PLAYSTATE_PAUSE_SEEK_BACK:
@@ -606,26 +622,43 @@ static void PlayState_Update(RayScene* scene) {
         if (UpdatePause(dt)) return; // cena trocada: `scene` ja nao e desta tela
         if (PlayStatePause_TakeRedraw()) RayScene_RequestRedraw(scene);
         scene->staticWhenIdle = PlayStatePause_IsPaused(); // parado: so desenha quando o menu muda
-        if (!scene->staticWhenIdle) pauseShotOk = 0;        // Resume
+        if (!scene->staticWhenIdle) {                       // Resume
+            pauseShotOk = 0;
+            PlayStateLua_Resume();
+        }
+        return;
+    }
+
+    if (PlayStateLua_SubstateFrozen()) {   // openCustomSubstate(nome, true): jogo parado, so o substate roda
+        PlayStateAudio_Pause();
+        PlayStateLua_SubstateUpdate(dt);
         return;
     }
 
     const char inDialogue = dialogueOn; // o Enter que fecha o dialogo nao abre a pausa
     if (PlayStateHealth_IsDead()) {
+        const char wasRetrying = PlayStateDeath_Retrying();
         const PlayStateDeathAction action = PlayStateDeath_Update(dt, PlayStateAnimations_Bf());
+        if (!wasRetrying && PlayStateDeath_Retrying()) PlayStateLua_GameOverConfirm(1);
         if (action == PLAYSTATE_DEATH_RESTART) {
             restarted = 1;
             PlayState_SetScene();
         }
-        else if (action == PLAYSTATE_DEATH_LEAVE)
+        else if (action == PLAYSTATE_DEATH_LEAVE) {
+            PlayStateLua_GameOverConfirm(0);
             LeaveGameplay(0);
+        }
     }
     else if (dialogueOn) {
         const bool accept = IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE);
         const bool back = IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE);
+        const bool typing = !DialogueBox_TextDone();
         if (DialogueBox_Update(dt, accept, back)) {
             DialogueBox_End();
             dialogueOn = 0;
+        } else if (accept && !back) {   // onSkipDialogue (texto completado) / onNextDialogue (proxima fala)
+            if (typing) PlayStateLua_Dialogue(1, dialogueLine);
+            else if (dialogueLine + 1 < dialogueFile.count) PlayStateLua_Dialogue(0, ++dialogueLine);
         }
     }
     else if (PlayStateBeat_InCountdown()) {
@@ -635,7 +668,7 @@ static void PlayState_Update(RayScene* scene) {
         return;
     }
 
-    if (!inDialogue && !PlayStateHealth_IsDead() && IsKeyPressed(KEY_ENTER)) {
+    if (!inDialogue && !PlayStateHealth_IsDead() && IsKeyPressed(KEY_ENTER) && PlayStateLua_Pause()) {
         OpenPause();
         scene->staticWhenIdle = true;
     }

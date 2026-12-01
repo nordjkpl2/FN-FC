@@ -12,11 +12,15 @@
 
 #define LUA_TWEENS_MAX 1024   /* particulas de mods (2 tweens de 6 s por step a 465 BPM) passam de 256 */
 #define LUA_TIMERS_MAX 128
+#define LUA_TWEEN_DONEFN 32   /* startTween com onComplete ativos ao mesmo tempo */
 
 typedef struct {
     char tag[LUA_TAG_MAX];
     uint32_t hash;
     uint8_t active, ease, color;
+    uint8_t notify;       /* 0 = sem aviso, 1 = onTweenCompleted, 2 = doneFns[done] */
+    uint8_t waiting;      /* startDelay: o valor inicial e lido quando comeca */
+    uint8_t done;         /* 1 + indice em doneFns; 0 = nenhum */
     PropRef ref;
     float t, dur, from, to;
     Color cFrom, cTo;
@@ -32,6 +36,12 @@ typedef struct {
 
 static Tween tweens[LUA_TWEENS_MAX];
 static int tweenHigh;
+static struct { char fn[48]; char tag[LUA_TAG_MAX]; char vars[LUA_TAG_MAX]; uint8_t used; } doneFns[LUA_TWEEN_DONEFN];
+
+static void DropDone(Tween* t) {
+    if (t->done > 0) doneFns[t->done - 1].used = 0;
+    t->done = 0;
+}
 static Timer timers[LUA_TIMERS_MAX];
 static int timerHigh;
 
@@ -139,6 +149,9 @@ void LuaTween_Start(const char* tag, const PropRef* ref, float to, float dur, in
     t->hash = LuaCore_Hash(t->tag);
     t->active = 1;
     t->color = 0;
+    t->notify = 1;
+    t->waiting = 0;
+    DropDone(t);
     t->ease = (uint8_t)ease;
     t->ref = *ref;
     t->t = 0.0f;
@@ -160,6 +173,9 @@ void LuaTween_StartColor(const char* tag, const PropRef* ref, Color to, float du
     t->hash = LuaCore_Hash(t->tag);
     t->active = 1;
     t->color = 1;
+    t->notify = 1;
+    t->waiting = 0;
+    DropDone(t);
     t->ease = (uint8_t)ease;
     t->ref = *ref;
     t->t = 0.0f;
@@ -171,12 +187,58 @@ void LuaTween_StartColor(const char* tag, const PropRef* ref, Color to, float du
 void LuaTween_Cancel(const char* tag) {
     const uint32_t h = LuaCore_Hash(tag);
     for (int i = 0; i < tweenHigh; i++)
-        if (tweens[i].active && tweens[i].hash == h && strcmp(tweens[i].tag, tag) == 0) tweens[i].active = 0;
+        if (tweens[i].active && tweens[i].hash == h && strcmp(tweens[i].tag, tag) == 0) {
+            tweens[i].active = 0;
+            DropDone(&tweens[i]);
+        }
+}
+
+void LuaTween_StartGroup(const char* tag, const PropRef* refs, const float* to, int n, float dur, int ease,
+                         float delay, int notify, const char* doneFn, const char* vars) {
+    LuaTween_Cancel(tag);
+    char first = 1;
+    for (int k = 0; k < n; k++) {
+        if (refs[k].kind == PR_NONE) continue;
+        Tween* t = NULL;
+        for (int i = 0; i < tweenHigh && t == NULL; i++)
+            if (!tweens[i].active) t = &tweens[i];
+        if (t == NULL) {
+            if (tweenHigh >= LUA_TWEENS_MAX) return;
+            t = &tweens[tweenHigh++];
+        }
+        snprintf(t->tag, sizeof(t->tag), "%s", tag);
+        t->hash = LuaCore_Hash(t->tag);
+        t->active = 1;
+        t->color = 0;
+        t->ease = (uint8_t)ease;
+        t->ref = refs[k];
+        t->t = delay > 0.0f ? -delay : 0.0f;
+        t->dur = dur;
+        t->waiting = delay > 0.0f;
+        t->from = t->waiting ? 0.0f : (float)LuaProp_Get(&refs[k]);
+        t->to = to[k];
+        t->notify = first ? (uint8_t)notify : 0;   /* um aviso por grupo */
+        t->done = 0;
+        if (first && notify == 2) {
+            for (int d = 0; d < LUA_TWEEN_DONEFN && t->done == 0; d++) {
+                if (doneFns[d].used) continue;
+                doneFns[d].used = 1;
+                snprintf(doneFns[d].fn, sizeof(doneFns[d].fn), "%s", doneFn ? doneFn : "");
+                snprintf(doneFns[d].tag, sizeof(doneFns[d].tag), "tween_%s", tag);
+                snprintf(doneFns[d].vars, sizeof(doneFns[d].vars), "%s", vars ? vars : "");
+                t->done = (uint8_t)(d + 1);
+            }
+        }
+        first = 0;
+    }
 }
 
 void LuaTween_DropObj(int objIndex) {
     for (int i = 0; i < tweenHigh; i++)
-        if (tweens[i].active && tweens[i].ref.kind == PR_OBJ && tweens[i].ref.idx == objIndex) tweens[i].active = 0;
+        if (tweens[i].active && tweens[i].ref.kind == PR_OBJ && tweens[i].ref.idx == objIndex) {
+            tweens[i].active = 0;
+            DropDone(&tweens[i]);
+        }
 }
 
 static unsigned char LerpByte(unsigned char a, unsigned char b, float p) {
@@ -223,6 +285,11 @@ void LuaTween_Update(float dt) {
         Tween* t = &tweens[i];
         if (!t->active) continue;
         t->t += dt;
+        if (t->t < 0.0f) continue;   /* startDelay */
+        if (t->waiting) {
+            t->waiting = 0;
+            t->from = (float)LuaProp_Get(&t->ref);
+        }
         const float p = t->dur > 0.0f ? t->t / t->dur : 1.0f;
         const float e = LuaEase_Apply(t->ease, p > 1.0f ? 1.0f : p);
         if (t->color) {
@@ -234,8 +301,18 @@ void LuaTween_Update(float dt) {
         }
         if (p >= 1.0f) {
             t->active = 0;
-            memcpy(tag, t->tag, sizeof(tag));
-            LuaCore_CallTweenDone(tag);   /* pode criar tweens novos: o pool e fixo, seguro */
+            if (t->notify == 1) {
+                memcpy(tag, t->tag, sizeof(tag));
+                LuaCore_CallTweenDone(tag);   /* pode criar tweens novos: o pool e fixo, seguro */
+            } else if (t->notify == 2 && t->done > 0) {
+                char fn[48], vars[LUA_TAG_MAX];
+                const int d = t->done - 1;
+                memcpy(fn, doneFns[d].fn, sizeof(fn));
+                memcpy(tag, doneFns[d].tag, sizeof(tag));
+                memcpy(vars, doneFns[d].vars, sizeof(vars));
+                DropDone(t);
+                LuaCore_CallNamed(fn, tag, vars);
+            }
         }
     }
     while (tweenHigh > 0 && !tweens[tweenHigh - 1].active) tweenHigh--;
@@ -261,4 +338,5 @@ void LuaTween_Clear(void) {
     timerHigh = 0;
     memset(tweens, 0, sizeof(tweens));
     memset(timers, 0, sizeof(timers));
+    memset(doneFns, 0, sizeof(doneFns));
 }

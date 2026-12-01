@@ -31,6 +31,7 @@
 #include "scenes/gameplay/notes/PlayStatePlayerInput.h"
 #include "scenes/gameplay/notes/PlayStateStrums.h"
 #include "scenes/gameplay/audio/PlayStateAudio.h"
+#include "scenes/gameplay/flow/PlayStateChangers.h"
 #include "scenes/gameplay/visual/PlayStateCamera.h"
 
 #define LUA_SCRIPTS_MAX 96
@@ -39,21 +40,36 @@
 enum {
     CB_CREATE, CB_CREATEPOST, CB_UPDATE, CB_UPDATEPOST, CB_BEAT, CB_STEP, CB_SECTION, CB_EVENT,
     CB_GOODHIT, CB_OPPHIT, CB_MISS, CB_MISSPRESS, CB_SONGSTART, CB_COUNTTICK, CB_STARTCOUNT,
-    CB_TWEENDONE, CB_TIMERDONE, CB_MOVECAM, CB_GAMEOVER, CB_DESTROY, CB_COUNT
+    CB_TWEENDONE, CB_TIMERDONE, CB_MOVECAM, CB_GAMEOVER, CB_DESTROY,
+    CB_PAUSE, CB_RESUME, CB_KEYPRESSPRE, CB_KEYPRESS, CB_KEYRELEASEPRE, CB_KEYRELEASE, CB_GHOSTTAP,
+    CB_SPAWNNOTE, CB_RECALC, CB_PRESCORE, CB_UPDSCORE, CB_EARLY, CB_EVENTPUSHED, CB_COUNTSTARTED,
+    CB_GAMEOVERSTART, CB_GAMEOVERCONFIRM, CB_SOUNDDONE, CB_ENDSONG, CB_GOODHITPRE, CB_OPPHITPRE,
+    CB_NEXTDIALOGUE, CB_SKIPDIALOGUE, CB_SUBCREATE, CB_SUBCREATEPOST, CB_SUBUPDATE, CB_SUBUPDATEPOST,
+    CB_SUBDESTROY, CB_COUNT
 };
 static const char* const cbNames[CB_COUNT] = {
     "onCreate", "onCreatePost", "onUpdate", "onUpdatePost", "onBeatHit", "onStepHit", "onSectionHit",
     "onEvent", "goodNoteHit", "opponentNoteHit", "noteMiss", "noteMissPress", "onSongStart",
     "onCountdownTick", "onStartCountdown", "onTweenCompleted", "onTimerCompleted", "onMoveCamera",
-    "onGameOver", "onDestroy"
+    "onGameOver", "onDestroy",
+    "onPause", "onResume", "onKeyPressPre", "onKeyPress", "onKeyReleasePre", "onKeyRelease", "onGhostTap",
+    "onSpawnNote", "onRecalculateRating", "preUpdateScore", "onUpdateScore", "eventEarlyTrigger",
+    "onEventPushed", "onCountdownStarted", "onGameOverStart", "onGameOverConfirm", "onSoundFinished",
+    "onEndSong", "goodNoteHitPre", "opponentNoteHitPre", "onNextDialogue", "onSkipDialogue",
+    "onCustomSubstateCreate", "onCustomSubstateCreatePost", "onCustomSubstateUpdate",
+    "onCustomSubstateUpdatePost", "onCustomSubstateDestroy"
 };
+#define CB_BIT(c) (1ull << (c))
+#define CB_KEYS (CB_BIT(CB_KEYPRESSPRE) | CB_BIT(CB_KEYPRESS) | CB_BIT(CB_KEYRELEASEPRE) | \
+                 CB_BIT(CB_KEYRELEASE) | CB_BIT(CB_GHOSTTAP))
+#define CB_SCORE (CB_BIT(CB_RECALC) | CB_BIT(CB_PRESCORE) | CB_BIT(CB_UPDSCORE))
 
 typedef struct {
     lua_State* L;
     char path[300];
     char* src;
-    uint32_t mask;      /* bit = callback definido */
-    uint32_t warned;    /* bit = erro daquele callback ja foi para o log (a Psych segue chamando) */
+    uint64_t mask;      /* bit = callback definido */
+    uint64_t warned;    /* bit = erro daquele callback ja foi para o log (a Psych segue chamando) */
     char decVars;       /* usa curDecBeat/curDecStep: atualizados por frame so nele */
     char pending;       /* chunk compilado esperando o Create */
 } Script;
@@ -75,6 +91,13 @@ static const Song* luaSong;
 static char luaStageName[64];
 static char wasCountdown;
 static int callDepth;
+static uint64_t anyMask;    /* uniao das mascaras: callbacks de input/spawn/som so custam se alguem define */
+/* onEndSong com Function_Stop segura o fim ate endSong()/startVideo()/startDialogue() (Psych sem video) */
+static char endBlocked, endRetry, inEndSong;
+static uint8_t luaRequest;  /* LuaCore_Request: fim/restart/saida pedidos por script */
+/* openCustomSubstate */
+static char subName[LUA_TAG_MAX];
+static char subOpen, subFrozen;
 static LuaVar vars[LUA_VARS_MAX];
 static int varCount;
 
@@ -212,9 +235,14 @@ static void LuaVars_Clear(void) {
 static void RefreshMask(Script* s) {
     s->mask = 0;
     for (int c = 0; c < CB_COUNT; c++) {
-        if (lua_getglobal(s->L, cbNames[c]) == LUA_TFUNCTION) s->mask |= 1u << c;
+        if (lua_getglobal(s->L, cbNames[c]) == LUA_TFUNCTION) s->mask |= CB_BIT(c);
         lua_pop(s->L, 1);
     }
+}
+
+static void RefreshAnyMask(void) {
+    anyMask = 0;
+    for (int i = 0; i < scriptCount; i++) anyMask |= scripts[i].mask;
 }
 
 static void Warn(Script* s, const char* what) {
@@ -243,20 +271,43 @@ static int PushArgs(lua_State* L, const Args* a) {
     return n;
 }
 
-static void CallOne(Script* s, int cb, const Args* a) {
-    if (!(s->mask & (1u << cb))) return;
+enum { RET_CONTINUE = 0, RET_STOP, RET_STOPALL };
+
+/* ret = 1: le o retorno. Function_Stop -> RET_STOP; Function_StopLua/StopAll -> RET_STOPALL (os outros
+ * scripts nao sao chamados). Numero vai para *num (eventEarlyTrigger). */
+static int CallOneR(Script* s, int cb, const Args* a, char ret, double* num) {
+    if (!(s->mask & CB_BIT(cb))) return RET_CONTINUE;
     lua_State* L = s->L;
     if (lua_getglobal(L, cbNames[cb]) != LUA_TFUNCTION) {
         lua_pop(L, 1);
-        s->mask &= ~(1u << cb);
-        return;
+        s->mask &= ~CB_BIT(cb);
+        return RET_CONTINUE;
     }
     const int n = PushArgs(L, a);
-    if (lua_pcall(L, n, 0, 0) != LUA_OK) {
-        if (s->warned & (1u << cb)) lua_pop(L, 1);   /* um aviso por callback; o proximo frame pode dar certo */
+    if (lua_pcall(L, n, ret ? 1 : 0, 0) != LUA_OK) {
+        if (s->warned & CB_BIT(cb)) lua_pop(L, 1);   /* um aviso por callback; o proximo frame pode dar certo */
         else Warn(s, cbNames[cb]);
-        s->warned |= 1u << cb;
+        s->warned |= CB_BIT(cb);
+        return RET_CONTINUE;
     }
+    if (!ret) return RET_CONTINUE;
+    int r = RET_CONTINUE;
+    if (lua_type(L, -1) == LUA_TSTRING) {
+        static const char stop[] = "##PSYCHLUA_FUNCTIONSTOP";
+        const char* v = lua_tostring(L, -1);
+        if (strncmp(v, stop, sizeof(stop) - 1) == 0) {
+            v += sizeof(stop) - 1;
+            r = *v == 0 ? RET_STOP : (!strcmp(v, "LUA") || !strcmp(v, "ALL")) ? RET_STOPALL : RET_CONTINUE;
+        }
+    } else if (num != NULL && lua_type(L, -1) == LUA_TNUMBER) {
+        *num = lua_tonumber(L, -1);
+    }
+    lua_pop(L, 1);
+    return r;
+}
+
+static void CallOne(Script* s, int cb, const Args* a) {
+    (void)CallOneR(s, cb, a, 0, NULL);
 }
 
 static void CallAll(int cb, const Args* a) {
@@ -265,6 +316,23 @@ static void CallAll(int cb, const Args* a) {
     for (int i = 0; i < scriptCount; i++)
         if (!scripts[i].pending) CallOne(&scripts[i], cb, a);
     callDepth--;
+}
+
+/* callOnScripts com retorno: 1 se algum script devolveu Function_Stop. num: ultimo numero != 0. */
+static char CallAllR(int cb, const Args* a, double* num) {
+    if (callDepth > 8 || !(anyMask & CB_BIT(cb))) return 0;
+    callDepth++;
+    char stop = 0;
+    for (int i = 0; i < scriptCount; i++) {
+        if (scripts[i].pending) continue;
+        double v = 0.0;
+        const int r = CallOneR(&scripts[i], cb, a, 1, num != NULL ? &v : NULL);
+        if (num != NULL && v != 0.0) *num = v;
+        if (r != RET_CONTINUE) stop = 1;
+        if (r == RET_STOPALL) break;
+    }
+    callDepth--;
+    return stop;
 }
 
 void LuaCore_CallTweenDone(const char* tag) {
@@ -280,6 +348,79 @@ void LuaCore_CallTimerDone(const char* tag, int loops, int loopsLeft) {
 void LuaCore_CallEvent(const char* name, const char* v1, const char* v2) {
     const Args a = {"sss", {name, v1 ? v1 : "", v2 ? v2 : ""}};
     CallAll(CB_EVENT, &a);
+}
+
+void LuaCore_CallSoundDone(const char* tag) {
+    const Args a = {"s", {tag}};
+    CallAll(CB_SOUNDDONE, &a);
+}
+
+void LuaCore_CallNamed(const char* fn, const char* a1, const char* a2) {
+    if (fn == NULL || fn[0] == 0 || callDepth > 8) return;
+    callDepth++;
+    for (int i = 0; i < scriptCount; i++) {
+        lua_State* L = scripts[i].L;
+        if (scripts[i].pending) continue;
+        if (lua_getglobal(L, fn) != LUA_TFUNCTION) { lua_pop(L, 1); continue; }
+        lua_pushstring(L, a1);
+        lua_pushstring(L, a2);
+        if (lua_pcall(L, 2, 0, 0) != LUA_OK) Warn(&scripts[i], fn);
+    }
+    callDepth--;
+}
+
+void LuaCore_Request(int kind) {
+    luaRequest = (uint8_t)kind;
+    if (kind == PLAYSTATE_LUA_REQ_END) endRetry = 1;   /* endSong(): chama onEndSong de novo */
+}
+
+void LuaCore_MediaSkipped(void) {
+    if (endBlocked || inEndSong) endRetry = 1;   /* sem video/dialogo: segue o fim como a Psych (startAndEnd) */
+}
+
+char LuaCore_SubstateOpen(void) {
+    return subOpen;
+}
+
+void LuaCore_OpenSubstate(const char* name, char pauseGame) {
+    if (subOpen) LuaCore_CloseSubstate();
+    snprintf(subName, sizeof(subName), "%s", name);
+    subOpen = 1;
+    subFrozen = pauseGame;
+    char n[LUA_TAG_MAX];
+    memcpy(n, subName, sizeof(n));
+    const Args a = {"s", {n}};
+    CallAll(CB_SUBCREATE, &a);
+    CallAll(CB_SUBCREATEPOST, &a);
+}
+
+char LuaCore_CloseSubstate(void) {
+    if (!subOpen) return 0;
+    const char frozen = subFrozen;
+    subOpen = subFrozen = 0;
+    char n[LUA_TAG_MAX];
+    memcpy(n, subName, sizeof(n));
+    const Args a = {"s", {n}};
+    CallAll(CB_SUBDESTROY, &a);
+    if (frozen) CallAll(CB_RESUME, NULL);   /* Psych closeSubState: jogo pausado volta com onResume */
+    return 1;
+}
+
+static void SubstateUpdate(float dt) {
+    char n[LUA_TAG_MAX];
+    memcpy(n, subName, sizeof(n));
+    const double e = dt;
+    const Args a = {"sn", {n, &e}};
+    CallAll(CB_SUBUPDATE, &a);
+    if (subOpen) CallAll(CB_SUBUPDATEPOST, &a);
+}
+
+static void SubstateReset(void) {
+    if (subOpen) {
+        const Args a = {"s", {subName}};
+        CallAll(CB_SUBDESTROY, &a);
+    }
+    subOpen = subFrozen = 0;
 }
 
 int LuaCore_CallGlobalFrom(lua_State* from, const char* fn) {
@@ -362,7 +503,7 @@ static void SetGlobals(lua_State* L, const char* path) {
     SetNum(L, "healthLossMult", 1);
     SetBool(L, "instakillOnMiss", 0);
     SetBool(L, "botPlay", gameOptions.botplay);
-    SetBool(L, "practice", 0);
+    SetBool(L, "practice", PlayStateChangers_Practice());
     SetBool(L, "downscroll", SCROLL_IS_DOWN(gameOptions.scroll));
     SetBool(L, "middlescroll", SCROLL_IS_MIDDLE(gameOptions.scroll));
     SetNum(L, "framerate", 60);
@@ -578,12 +719,45 @@ void PlayStateLua_Create(void) {
     RunPending();
 }
 
+/* onEventPushed + eventEarlyTrigger (ms para adiantar), uma vez por evento antes do onCreatePost. */
+static double EventPushed(const char* name, const char* v1, const char* v2, double ms) {
+    const Args a = {"sssn", {name, v1, v2, &ms}};
+    CallAll(CB_EVENTPUSHED, &a);
+    double early = 0.0;
+    (void)CallAllR(CB_EARLY, &a, &early);
+    return early;
+}
+
+/* onSpawnNote: a nota entrou na tela (so ligado se algum script define). */
+static void SpawnHook(const Note* note) {
+    const int id = (int)(note - PlayStateNoteSpawn_Notes());
+    const int dir = note->id;
+    const char sus = 0;
+    const double ms = (double)note->time * 1000.0;
+    const Args a = {"iisbn", {&id, &dir, NoteTypes_Name(note->type), &sus, &ms}};
+    CallAll(CB_SPAWNNOTE, &a);
+}
+
 void PlayStateLua_CreatePost(void) {
     if (scriptCount == 0) return;
+    RefreshAnyMask();
+    if (anyMask & (CB_BIT(CB_EVENTPUSHED) | CB_BIT(CB_EARLY))) PlayStateEvents_ForEachPushed(EventPushed);
     CallAll(CB_CREATEPOST, NULL);
     for (int i = 0; i < scriptCount; i++) RefreshMask(&scripts[i]);
+    RefreshAnyMask();
+    PlayStateNoteSpawn_SetSpawnHook((anyMask & CB_BIT(CB_SPAWNNOTE)) ? SpawnHook : NULL);
     for (int i = 0; i < scriptCount; i++) SetBool(scripts[i].L, "startedCountdown", 1);
     CallAll(CB_STARTCOUNT, NULL);
+    CallAll(CB_COUNTSTARTED, NULL);
+}
+
+static void ResetFlow(void) {
+    SubstateReset();
+    endBlocked = endRetry = inEndSong = 0;
+    luaRequest = 0;
+    anyMask = 0;
+    PlayStateNoteSpawn_SetSpawnHook(NULL);
+    LuaApi_Clear();
 }
 
 char PlayStateLua_SkipCountdown(void) {
@@ -604,6 +778,7 @@ void PlayStateLua_Restart(void) {
     if (paths == NULL) return;
     const int n = scriptCount;
     for (int i = 0; i < n; i++) memcpy(paths[i], scripts[i].path, sizeof(paths[i]));
+    ResetFlow();
     CallAll(CB_DESTROY, NULL);
     CloseAll();
     LuaTween_Clear();
@@ -619,6 +794,7 @@ void PlayStateLua_Restart(void) {
 }
 
 void PlayStateLua_Unload(void) {
+    ResetFlow();
     if (scriptCount > 0) CallAll(CB_DESTROY, NULL);
     CloseAll();
     LuaTween_Clear();
@@ -644,6 +820,7 @@ void PlayStateLua_Update(float dt) {
     }
     LuaTween_Update(dt);
     LuaObj_UpdateAll(dt);
+    LuaApi_PollSounds();   /* onSoundFinished: so com som de tag tocando */
 
     const double stepMs = PlayStateBeat_StepCrochet() * 1000.0;
     const double ms = PlayStateBeat_Time() * 1000.0;
@@ -662,6 +839,7 @@ void PlayStateLua_UpdatePost(float dt) {
     const double e = dt;
     const Args a = {"n", {&e}};
     CallAll(CB_UPDATEPOST, &a);
+    if (subOpen && !subFrozen) SubstateUpdate(dt);   /* substate sem pausa: o jogo segue junto */
 }
 
 void PlayStateLua_Beat(int beat) {
@@ -699,19 +877,32 @@ static void SetScoreGlobals(void) {
     }
 }
 
+/* RecalculateRating + updateScore da Psych: onRecalculateRating, preUpdateScore (Stop pula), onUpdateScore. */
+static void ScoreCallbacks(char miss) {
+    if (!(anyMask & CB_SCORE)) return;
+    CallAll(CB_RECALC, NULL);
+    const Args a = {"b", {&miss}};
+    if (!CallAllR(CB_PRESCORE, &a, NULL)) CallAll(CB_UPDSCORE, &a);
+}
+
 void PlayStateLua_NoteHit(const Note* note) {
     if (scriptCount == 0 || note == NULL) return;
     const int id = (int)(note - PlayStateNoteSpawn_Notes());
     const int dir = note->id;
     const char sus = 0;
     const Args a = {"iisb", {&id, &dir, NoteTypes_Name(note->type), &sus}};
-    if (note->mustHit) SetScoreGlobals();
+    CallAll(note->mustHit ? CB_GOODHITPRE : CB_OPPHITPRE, &a);
+    if (note->mustHit) {
+        SetScoreGlobals();
+        if (!gameOptions.botplay) ScoreCallbacks(0);
+    }
     CallAll(note->mustHit ? CB_GOODHIT : CB_OPPHIT, &a);
 }
 
 void PlayStateLua_NoteMiss(int lane, const Note* note) {
     if (scriptCount == 0) return;
     SetScoreGlobals();
+    ScoreCallbacks(1);
     if (note == NULL) {
         const Args a = {"i", {&lane}};
         CallAll(CB_MISSPRESS, &a);
@@ -768,6 +959,68 @@ void PlayStateLua_GameOver(void) {
     if (scriptCount == 0) return;
     for (int i = 0; i < scriptCount; i++) SetBool(scripts[i].L, "inGameOver", 1);
     CallAll(CB_GAMEOVER, NULL);
+    CallAll(CB_GAMEOVERSTART, NULL);
+}
+
+void PlayStateLua_GameOverConfirm(char retry) {
+    if (scriptCount == 0) return;
+    const Args a = {"b", {&retry}};
+    CallAll(CB_GAMEOVERCONFIRM, &a);
+}
+
+char PlayStateLua_Pause(void) {
+    return scriptCount == 0 || !CallAllR(CB_PAUSE, NULL, NULL);
+}
+
+void PlayStateLua_Resume(void) {
+    if (scriptCount > 0) CallAll(CB_RESUME, NULL);
+}
+
+void PlayStateLua_Keys(char pre, const char* hit) {
+    if (scriptCount == 0 || !(anyMask & CB_KEYS) || gameOptions.botplay) return;
+    for (int i = 0; i < 4; i++) {
+        const int key = PlayStatePlayerInput_Key(0, i);
+        const Args a = {"i", {&i}};
+        if (IsKeyPressed(key)) {
+            if (pre) {
+                CallAll(CB_KEYPRESSPRE, &a);
+            } else {
+                if (hit != NULL && !hit[i] && gameOptions.ghost != 2) CallAll(CB_GHOSTTAP, &a);   /* sem miss */
+                CallAll(CB_KEYPRESS, &a);
+            }
+        }
+        if (IsKeyReleased(key)) CallAll(pre ? CB_KEYRELEASEPRE : CB_KEYRELEASE, &a);
+    }
+}
+
+char PlayStateLua_EndSong(void) {
+    if (scriptCount == 0) return 1;
+    if (endBlocked && !endRetry) return 0;
+    endRetry = 0;
+    inEndSong = 1;
+    endBlocked = CallAllR(CB_ENDSONG, NULL, NULL);
+    inEndSong = 0;
+    return !endBlocked;
+}
+
+int PlayStateLua_TakeRequest(void) {
+    const int r = luaRequest;
+    luaRequest = 0;
+    return r;
+}
+
+char PlayStateLua_SubstateFrozen(void) {
+    return subOpen && subFrozen;
+}
+
+void PlayStateLua_SubstateUpdate(float dt) {
+    if (subOpen) SubstateUpdate(dt);
+}
+
+void PlayStateLua_Dialogue(char skip, int count) {
+    if (scriptCount == 0) return;
+    const Args a = {"i", {&count}};
+    CallAll(skip ? CB_SKIPDIALOGUE : CB_NEXTDIALOGUE, &a);
 }
 
 /* ------------------------------------------------------------------ */

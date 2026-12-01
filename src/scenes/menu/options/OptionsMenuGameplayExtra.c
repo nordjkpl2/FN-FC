@@ -7,15 +7,13 @@
 #include "scenes/api/FontLoader.h"
 #include "scenes/menu/options/OptionsMenuInternal.h"
 #include "GameData.h"
+#include "rendering/TextMeasure.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
 /* Linhas da tela, de cima para baixo. */
 enum { GX_COOP, GX_PLAY_AS, GX_P1_NAME, GX_P1_KEYS, GX_P2_NAME, GX_P2_KEYS, GX_COUNT };
-
-#define GX_ROW_Y 170.0f
-#define GX_ROW_H 64.0f
-#define GX_ROW_X 120.0f
 
 bool gameplayExtraScreen;     // tela aberta
 static int gxSel;             // linha selecionada (GX_*)
@@ -167,76 +165,138 @@ void GameplayExtra_Update(void) {
     }
 }
 
-/* Texto das 4 teclas; slots sem tecla (count) mostram "...". */
-static void KeysText(const int* keys, int count, char* out, size_t size) {
-    char name[4][16];
-    for (int k = 0; k < 4; k++) {
-        if (k < count) Options_KeyName(keys[k], name[k], sizeof(name[k]));
-        else (void)snprintf(name[k], sizeof(name[k]), "...");
+/* Layout: secoes MODE, PLAYER 1 e PLAYER 2 no card; y do topo de cada linha (GX_*). */
+static const float GX_Y[GX_COUNT] = {174.0f, 230.0f, 326.0f, 382.0f, 478.0f, 534.0f};
+static const float GX_SECTION_Y[3] = {146.0f, 298.0f, 450.0f};
+static const Color GX_PLAYER_COLOR[2] = {{90, 200, 255, 255}, {255, 120, 170, 255}};
+#define GX_CY(row) (GX_Y[row] + (UI_ROW_H - 6.0f) * 0.5f)   // centro vertical da linha
+#define GX_FIELD_W 340.0f
+#define GX_NOTE_W 34.0f   // nota da coluna antes de cada tecla
+
+/* Rotulo da linha; nome e teclas ficam apagados com o Co-Op desligado (so valem no Co-Op). */
+static void GxRow(int row, const char* label, bool coopOnly) {
+    const bool sel = row == gxSel;
+    OptUi_Row(GX_Y[row], sel, coopOnly && !gameOptions.coopOn && !sel, label, sel ? WHITE : UI_DIM);
+}
+
+/* Seletor "< Boyfriend >". */
+static void DrawPlayAs(void) {
+    static TextMeasure whoMeasure;
+    const bool sel = gxSel == GX_PLAY_AS;
+    const float cy = GX_CY(GX_PLAY_AS);
+    const Rectangle box = {UI_VALUE_R - 260.0f, cy - 19.0f, 260.0f, 38.0f};
+    const char* who = gameOptions.playAsOpponent ? "Opponent" : "Boyfriend";
+
+    DrawRectangleRounded(box, 0.5f, 8, (Color) {0, 0, 0, 90});
+    const Vector2 ts = TextMeasure_Get(&whoMeasure, mainFont, who, 26, 1.0f);
+    DrawTextEx(mainFont, who, (Vector2) {box.x + (box.width - ts.x) * 0.5f, cy - ts.y * 0.5f}, 26, 1.0f, sel ? WHITE : UI_DIM);
+    const Color arrow = sel ? OPT_ACCENT : (Color) {255, 255, 255, 60};
+    OptUi_Arrow(box.x + 22.0f, cy, -1, arrow);
+    OptUi_Arrow(box.x + box.width - 22.0f, cy, 1, arrow);
+}
+
+/* Campo do nome: vazio mostra "Player N" apagado; em edicao, borda amarela e cursor piscando. */
+static void DrawNameField(int p, int row) {
+    static TextMeasure nameMeasure[2];
+    const bool editing = gxEditName == p;
+    const bool sel = row == gxSel;
+    const float cy = GX_CY(row);
+    const Rectangle f = {UI_VALUE_R - GX_FIELD_W, cy - 19.0f, GX_FIELD_W, 38.0f};
+
+    DrawRectangleRounded(f, 0.35f, 8, (Color) {6, 6, 10, 200});
+    DrawRectangleRoundedLinesEx(f, 0.35f, 8, editing ? 2.0f : 1.0f,
+                                editing ? Fade(OPT_ACCENT, 0.6f + 0.4f * OptUi_Pulse()) : (Color) {255, 255, 255, 40});
+
+    const char* text = editing ? gxName[p] : gameOptions.coopName[p];
+    char placeholder[16];
+    (void)snprintf(placeholder, sizeof(placeholder), "Player %d", p + 1);
+    const bool empty = text[0] == 0;
+    Color ink = empty ? (Color) {255, 255, 255, 70} : (sel ? WHITE : UI_DIM);
+    if (!gameOptions.coopOn && !sel) ink.a /= 2;
+    DrawTextEx(mainFont, empty ? placeholder : text, (Vector2) {f.x + 14.0f, cy - 12.0f}, 24, 1.0f, ink);
+
+    if (editing && fmodf((float)GetTime(), 1.0f) < 0.55f) {
+        const float tw = empty ? 0.0f : TextMeasure_Get(&nameMeasure[p], mainFont, text, 24, 1.0f).x;
+        DrawRectangleRec((Rectangle) {f.x + 16.0f + tw, cy - 12.0f, 3.0f, 24.0f}, OPT_ACCENT);
     }
-    (void)snprintf(out, size, "%s  %s  %s  %s", name[0], name[1], name[2], name[3]);
 }
 
-static void GxRow(int row, const char* text, Color color) {
-    const float y = GX_ROW_Y + (float)row * GX_ROW_H;
-    if (row == gxSel)
-        DrawRectangleRounded((Rectangle) {GX_ROW_X - 20.0f, y - 6.0f, 1120.0f, GX_ROW_H - 8.0f}, 0.35f, 8,
-                             (Color) {255, 255, 255, 30});
-    DrawTextEx(mainFont, text, (Vector2) {GX_ROW_X, y}, 40, 2, color);
+/* As 4 teclas do jogador: nota da coluna (com a cor dela) + keycap, alinhadas a direita.
+   Em captura: as ja escolhidas verdes, a atual "?" pulsando, as que faltam "-". */
+static void DrawKeysField(int p, int row) {
+    const bool cap = gxCapture == p;
+    const bool sel = row == gxSel;
+    const bool dim = !gameOptions.coopOn && !sel && !cap;
+    const float cy = GX_CY(row);
+    const float pulse = OptUi_Pulse();
+
+    char names[4][16];
+    float total = 0.0f;
+    for (int k = 0; k < 4; k++) {
+        if (cap && k >= gxStep) (void)snprintf(names[k], sizeof(names[k]), "%s", k == gxStep ? "?" : "-");
+        else Options_KeyName(cap ? gxKeys[k] : gameOptions.coopKeys[p][k], names[k], sizeof(names[k]));
+        total += GX_NOTE_W + OptUi_KeycapWidth(names[k], 22.0f) + (k < 3 ? 14.0f : 0.0f);
+    }
+
+    float x = UI_VALUE_R - total;
+    for (int k = 0; k < 4; k++) {
+        NoteColors_DrawNoteIcon(k, x + 14.0f, cy, 0.19f);
+        x += GX_NOTE_W;
+
+        Color edge = {255, 255, 255, (unsigned char)(sel ? 80 : 40)};
+        Color ink = sel ? WHITE : UI_DIM;
+        if (cap && k < gxStep)       { edge = UI_OK; ink = WHITE; }
+        else if (cap && k == gxStep) { edge = Fade(OPT_ACCENT, 0.5f + 0.5f * pulse); ink = OPT_ACCENT; }
+        else if (cap)                { edge = (Color) {255, 255, 255, 30}; ink = (Color) {255, 255, 255, 80}; }
+        if (dim) ink.a /= 2;
+        x += OptUi_Keycap(x, cy, names[k], 22.0f, edge, ink) + 14.0f;
+    }
 }
 
-static void DrawNameLine(int p, int row) {
-    char name[COOP_NAME_MAX + 32];
-    if (gxEditName == p)
-        (void)snprintf(name, sizeof(name), "Player %d name: %s_", p + 1, gxName[p]);
-    else if (gameOptions.coopName[p][0])
-        (void)snprintf(name, sizeof(name), "Player %d name: %s", p + 1, gameOptions.coopName[p]);
-    else
-        (void)snprintf(name, sizeof(name), "Player %d name: (Player %d)", p + 1, p + 1);
-    GxRow(row, name, row == gxSel ? WHITE : GRAY);
-}
+static void DrawPlayer(int p) {
+    const int nameRow = p == 0 ? GX_P1_NAME : GX_P2_NAME;
+    const int keysRow = p == 0 ? GX_P1_KEYS : GX_P2_KEYS;
 
-static void DrawKeysLine(int p, int row) {
-    char keys[64], line[128];
-    const bool capturing = gxCapture == p;
-    if (capturing) KeysText(gxKeys, gxStep, keys, sizeof(keys));
-    else KeysText(gameOptions.coopKeys[p], 4, keys, sizeof(keys));
-    (void)snprintf(line, sizeof(line), "Player %d keys: %s", p + 1, keys);
-    GxRow(row, line, row == gxSel ? WHITE : GRAY);
+    GxRow(nameRow, "Name", true);
+    DrawNameField(p, nameRow);
+
+    if (gxCapture == p) {   // o rotulo vira a instrucao do passo atual
+        char label[32];
+        if (gxStep < 4) (void)snprintf(label, sizeof(label), "Press %s", GX_LANES[gxStep]);
+        else (void)snprintf(label, sizeof(label), "ENTER to save");
+        OptUi_Row(GX_Y[keysRow], true, false, label, gxStep < 4 ? OPT_ACCENT : UI_OK);
+    } else {
+        GxRow(keysRow, "Keys", true);
+    }
+    DrawKeysField(p, keysRow);
 }
 
 void GameplayExtra_Draw(void) {
-    DrawRectangle(0, 0, 1280, 720, (Color) {0, 0, 0, 230});
-    DrawTextEx(mainFont, "GAMEPLAY EXTRA", (Vector2) {80, 40}, 60, TEXT_SPACING, YELLOW);
+    OptUi_Backdrop("GAMEPLAY EXTRA");
+    OptUi_Card(UI_CARD);
 
-    char line[96];
-    (void)snprintf(line, sizeof(line), "Co-Op: [%s]", gameOptions.coopOn ? "ON" : "OFF");
-    GxRow(GX_COOP, line, gxSel == GX_COOP ? WHITE : GRAY);
+    OptUi_Section(GX_SECTION_Y[0], "MODE", OPT_ACCENT);
+    OptUi_Section(GX_SECTION_Y[1], "PLAYER 1", GX_PLAYER_COLOR[0]);
+    OptUi_Section(GX_SECTION_Y[2], "PLAYER 2", GX_PLAYER_COLOR[1]);
 
-    (void)snprintf(line, sizeof(line), "Play as: << %s >>", gameOptions.playAsOpponent ? "Opponent" : "Boyfriend");
-    GxRow(GX_PLAY_AS, line, gxSel == GX_PLAY_AS ? WHITE : GRAY);
+    GxRow(GX_COOP, "Co-Op", false);
+    OptUi_Toggle(UI_VALUE_R, GX_CY(GX_COOP), gameOptions.coopOn);
+    GxRow(GX_PLAY_AS, "Play as", false);
+    DrawPlayAs();
 
-    DrawNameLine(0, GX_P1_NAME);
-    DrawKeysLine(0, GX_P1_KEYS);
-    DrawNameLine(1, GX_P2_NAME);
-    DrawKeysLine(1, GX_P2_KEYS);
+    DrawPlayer(0);
+    DrawPlayer(1);
 
     // Rodape: o que as teclas fazem agora.
-    if (gxCapture >= 0) {
-        if (gxStep < 4) {
-            (void)snprintf(line, sizeof(line), "Press the key for %s (player %d)", GX_LANES[gxStep], gxCapture + 1);
-            DrawTextEx(mainFont, line, (Vector2) {80, 560}, 36, 3, WHITE);
-        } else {
-            DrawTextEx(mainFont, "ENTER to confirm", (Vector2) {80, 560}, 36, 3, GREEN);
-        }
-        DrawTextEx(mainFont, "BACKSPACE: back     ESC: cancel", (Vector2) {80, 650}, 24, 2, GRAY);
-    } else if (gxEditName >= 0) {
-        DrawTextEx(mainFont, "Type the name (optional, empty = Player N)", (Vector2) {80, 560}, 30, 2, WHITE);
-        DrawTextEx(mainFont, "ENTER confirm     ESC cancel", (Vector2) {80, 650}, 24, 2, GRAY);
-    } else {
-        DrawTextEx(mainFont, "ENTER / LEFT / RIGHT: change     ESC / BACKSPACE: back", (Vector2) {80, 650}, 24, 2, GRAY);
-    }
-
-    if (gxMsg[0] != 0)
-        DrawTextEx(mainFont, gxMsg, (Vector2) {80, 610}, 28, 2, RED);
+    if (gxCapture >= 0 && gxStep == 4)
+        OptUi_Footer(UI_FOOT_X, UI_FOOT_CY, (const char*[]) {"ENTER", "save", "BACKSPACE", "undo", "ESC", "cancel"}, 6);
+    else if (gxCapture >= 0)
+        OptUi_Footer(UI_FOOT_X, UI_FOOT_CY, (const char*[]) {"BACKSPACE", "undo", "ESC", "cancel"}, 4);
+    else if (gxEditName >= 0)
+        OptUi_Footer(UI_FOOT_X, UI_FOOT_CY, (const char*[]) {"ENTER", "save", "ESC", "cancel"}, 4);
+    else if (gxSel <= GX_PLAY_AS)
+        OptUi_Footer(UI_FOOT_X, UI_FOOT_CY, (const char*[]) {"UP/DOWN", "move", "LEFT/RIGHT", "change", "ESC", "back"}, 6);
+    else
+        OptUi_Footer(UI_FOOT_X, UI_FOOT_CY, (const char*[]) {"UP/DOWN", "move", "ENTER", "edit", "ESC", "back"}, 6);
+    OptUi_Message(gxMsg);
 }

@@ -46,7 +46,25 @@ char PlayStateLua_HandlesEvent(const char* name);       /* algum script trata (o
 /* Evento Set Property com variavel que o C nao conhece: "true"/"false"/numero/texto. */
 void PlayStateLua_SetProperty(const char* path, const char* value);
 void PlayStateLua_MoveCamera(char bf);
-void PlayStateLua_GameOver(void);
+void PlayStateLua_GameOver(void);                       /* onGameOver + onGameOverStart */
+void PlayStateLua_GameOverConfirm(char retry);          /* 1 = retry, 0 = saiu */
+
+/* Pausa: 0 se algum script devolveu Function_Stop no onPause (nao abre). */
+char PlayStateLua_Pause(void);
+void PlayStateLua_Resume(void);
+/* Teclas do jogador (sem botplay): pre = antes do input (onKeyPressPre/onKeyReleasePre);
+ * depois: onGhostTap (hit[i] == 0, sem miss), onKeyPress, onKeyRelease. So custa se algum script define. */
+void PlayStateLua_Keys(char pre, const char* hit);
+/* Fim da musica: 1 = pode sair. onEndSong com Function_Stop segura ate endSong()/startVideo()/startDialogue(). */
+char PlayStateLua_EndSong(void);
+/* Pedido de script (endSong/restartSong/exitSong): le e zera. */
+enum { PLAYSTATE_LUA_REQ_NONE = 0, PLAYSTATE_LUA_REQ_END, PLAYSTATE_LUA_REQ_RESTART, PLAYSTATE_LUA_REQ_EXIT };
+int PlayStateLua_TakeRequest(void);
+/* openCustomSubstate(nome, true): jogo parado, so os callbacks do substate rodam. */
+char PlayStateLua_SubstateFrozen(void);
+void PlayStateLua_SubstateUpdate(float dt);
+/* Dialogo da musica: onNextDialogue (skip 0) / onSkipDialogue (skip 1). */
+void PlayStateLua_Dialogue(char skip, int count);
 
 /* Desenho: mundo (camera de jogo aberta), HUD (camera HUD aberta), camOther (sem camera). */
 /* sprites do camGame na ordem do PlayState.members: 0 = antes da GF, 1 = GF..dad, 2 = dad..BF, 3 = depois do BF */

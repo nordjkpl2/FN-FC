@@ -35,6 +35,8 @@ typedef struct {
 void PlayStateNoteSpawn_Init(void);
 
 void PlayStateNoteSpawn_SetEvents(const PlayStateNoteEvents* events);
+/* onSpawnNote (Lua): uma vez por nota quando entra na tela. NULL = desligado (custo zero). */
+void PlayStateNoteSpawn_SetSpawnHook(void (*hook)(const Note* note));
 
 /* Tipos de nota da musica: le custom_notetypes e acha a textura de cada tipo. Depois da skin da musica
    (Note_SetCurrentSkin) e antes de PlayStateNoteSpawn_Load. */
