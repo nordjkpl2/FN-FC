@@ -18,13 +18,13 @@
 // texto e header ta tudo aqui
 #define SCROLL_LERP_SPEED 09.0f
 #define WHEEL_ROWS_PER_NOTCH 1 // linhas puladas a cada clique da roda do mouse
-#define ROW_FONT_SIZE 43
-#define LABEL_FONT_SIZE 25 // subtitulos estaticos (ex.: Score, Zoom), menores que as opcoes
-#define ROW_PADDING 9
-#define HEADER_FONT_SIZE 56
+#define ROW_FONT_SIZE 41
+#define LABEL_FONT_SIZE 23 // subtitulos estaticos (ex.: Score, Zoom), menores que as opcoes
+#define ROW_PADDING 3
+#define HEADER_FONT_SIZE 54
 #define HEADER_PADDING 2
 #define TEXT_SHADOW 6
-#define TEXT_SPACING 0.3f
+#define TEXT_SPACING 0.2f
 #define ROW_X 150.0f
 #define HEADER_X 45.0f
 #define ROW_HEIGHT (ROW_FONT_SIZE + ROW_PADDING)

@@ -301,8 +301,9 @@ static void DrawIconPanel(float cx, float cy) {
 }
 
 /* Teclas do Keys Monitor: 4 quadradinhos na cor de cada coluna, com a letra do esquema (como no gameplay). */
+static const Color laneCol[4] = {{200, 80, 255, 255}, {80, 180, 255, 255}, {80, 255, 150, 255}, {255, 90, 90, 255}};
+
 static void DrawKeysMonitorIcon(float cx, float cy) {
-    static const Color laneCol[4] = {{200, 80, 255, 255}, {80, 180, 255, 255}, {80, 255, 150, 255}, {255, 90, 90, 255}};
     static const char* const laneLetter[4] = {"L", "D", "U", "R"};
     const float total = 4.0f * KEYMON_BOX + 3.0f * KEYMON_BOX_GAP;
     const float x0 = cx - total * 0.5f;
@@ -448,7 +449,84 @@ static void DrawSmallNoteIcon(float cx, float cy, Color color) {
     DrawRoundLine((Vector2) {stemX, top}, (Vector2) {stemX + flagW, top + flagH}, color);
 }
 
+/* Dois jogadores lado a lado (cabeca + ombros), para o Gameplay Extra (co-op / play as). */
+static void DrawPlayersIcon(float cx, float cy, Color color) {
+    for (int k = -1; k <= 1; k += 2) {
+        const float x = cx + 10.0f * (float)k;
+        DrawCircleV((Vector2) {x, cy - 7.0f}, 5.5f, color);
+        DrawCircleSector((Vector2) {x, cy + 13.0f}, 9.5f, 180.0f, 360.0f, 16, color);
+    }
+}
+
+/* Tres abas em linha, a do meio aberta (preenchida e sublinhada), para o Horizontal Menu. */
+static void DrawTabsIcon(float cx, float cy, Color color) {
+    const float w = 11.0f, h = 10.0f, gap = 3.0f;
+    const float x0 = cx - (3.0f * w + 2.0f * gap) * 0.5f;
+
+    for (int k = 0; k < 3; k++) {
+        const Rectangle r = {x0 + (float)k * (w + gap), cy - 9.0f, w, h};
+        if (k == 1) DrawRectangleRounded(r, 0.3f, 4, color);
+        else DrawRectangleRoundedLinesEx(r, 0.3f, 4, 2.5f, color);
+    }
+    DrawRectangleRounded((Rectangle) {x0 + w + gap, cy + 5.0f, w, 4.0f}, 1.0f, 4, color);   // sublinhado
+    DrawLineEx((Vector2) {x0, cy + 13.0f}, (Vector2) {x0 + 3.0f * w + 2.0f * gap, cy + 13.0f}, 2.0f, color);
+}
+
+/* Grafico de barras crescentes sobre uma base, para o Chart Debug Info (notas / NPS). */
+static void DrawBarsIcon(float cx, float cy, Color color) {
+    static const float barH[3] = {10.0f, 18.0f, 26.0f};
+    const float base = cy + 13.0f, w = 8.0f;
+
+    for (int k = 0; k < 3; k++)
+        DrawRectangleRec((Rectangle) {cx - 15.0f + 11.0f * (float)k, base - barH[k], w, barH[k]}, color);
+    DrawLineEx((Vector2) {cx - 19.0f, base + 2.0f}, (Vector2) {cx + 19.0f, base + 2.0f}, 3.0f, color);
+}
+
+/* Triangulo de aviso com "!", para o Warns. */
+static void DrawWarnIcon(float cx, float cy, Color color) {
+    const Vector2 p[3] = {{cx, cy - 16.0f}, {cx - 18.0f, cy + 14.0f}, {cx + 18.0f, cy + 14.0f}};
+    const float stroke = 4.0f;
+
+    for (int k = 0; k < 3; k++) {
+        DrawLineEx(p[k], p[(k + 1) % 3], stroke, color);
+        DrawCircleV(p[k], stroke * 0.5f, color);
+    }
+    DrawLineEx((Vector2) {cx, cy - 5.0f}, (Vector2) {cx, cy + 4.0f}, stroke, color);
+    DrawCircleV((Vector2) {cx, cy + 9.0f}, 2.5f, color);
+}
+
 /* Quatro notas (uma de cada cor) ao lado do rotulo "Notes". */
+/* Splash: raios em volta de uma nota, cada raio na cor de uma coluna (Note Splashes). */
+static void DrawSplashIcon(float cx, float cy) {
+    for (int k = 0; k < 8; k++) {
+        const float a = (float)k * PI * 0.25f + PI * 0.125f;
+        const Vector2 d = {cosf(a), sinf(a)};
+        DrawLineEx((Vector2) {cx + d.x * 12.0f, cy + d.y * 12.0f}, (Vector2) {cx + d.x * 20.0f, cy + d.y * 20.0f}, 4.0f, laneCol[k % 4]);
+    }
+    NoteColors_DrawNoteIcon(2, cx, cy, 0.12f);
+}
+
+/* Receptor brilhando com sustain (Note Style: o brilho do Vanilla ao segurar). */
+static void DrawNoteStyleIcon(float cx, float cy) {
+    const float pulse = 0.5f + 0.5f * sinf((float)GetTime() * 4.0f);
+    const Color c = laneCol[2];
+
+    DrawRectangleRounded((Rectangle) {cx - 4.0f, cy - 2.0f, 8.0f, 20.0f}, 1.0f, 4, (Color) {c.r, c.g, c.b, 200});   // sustain
+    DrawCircleV((Vector2) {cx, cy - 4.0f}, 15.0f + 3.0f * pulse, (Color) {c.r, c.g, c.b, (unsigned char)(50.0f + 50.0f * pulse)});
+    NoteColors_DrawNoteIcon(2, cx, cy - 4.0f, 0.16f);
+}
+
+/* Pente de RAM (placa, chips e contatos), para o Show Memory Monitor. */
+static void DrawRamIcon(float cx, float cy, Color color) {
+    const float w = 44.0f, h = 22.0f, top = cy - 14.0f;
+
+    DrawRectangleRoundedLinesEx((Rectangle) {cx - w * 0.5f, top, w, h}, 0.2f, 4, 3.5f, color);
+    for (int k = 0; k < 3; k++)
+        DrawRectangleRec((Rectangle) {cx - 15.0f + 11.0f * (float)k, top + 5.0f, 8.0f, 12.0f}, color);   // chips
+    for (int k = 0; k < 6; k++)
+        DrawRectangleRec((Rectangle) {cx - 18.0f + 6.6f * (float)k, top + h + 2.0f, 3.0f, 6.0f}, color); // contatos
+}
+
 void DrawNotesLabelIcon(float x, float cy) {
     for (int k = 0; k < 4; k++)
         NoteColors_DrawNoteIcon(k, x + 15.0f * (float)k, cy, 0.1f);
@@ -483,6 +561,14 @@ void DrawExtraIcon(int i, float rowY, Color fill, Color shadow) {
             NoteColors_DrawNoteIcon(k, EXTRA_ICON_CX - 10.0f + 20.0f * (float)(k % 2), cy - 10.0f + 20.0f * (float)(k / 2), 0.13f);
         return;
     }
+    if (i == OPTION_NOTE_SPLASH) {
+        DrawSplashIcon(EXTRA_ICON_CX, cy);
+        return;
+    }
+    if (i == OPTION_NOTE_STYLE) {
+        DrawNoteStyleIcon(EXTRA_ICON_CX, cy);
+        return;
+    }
     if (i == OPTION_HIDDEN_NOTES) {   // notas subindo e sumindo devagar
         DrawHiddenNotesIcon(EXTRA_ICON_CX, cy);
         return;
@@ -515,6 +601,7 @@ void DrawExtraIcon(int i, float rowY, Color fill, Color shadow) {
             case OPTION_RESET_CONFIG:   DrawResetIcon(cx, y, color); break;
             case OPTION_STREAM_JSON:    DrawResetIcon(cx, y, color); break;
             case OPTION_VSYNC:          DrawMonitorIcon(TV_X + TV_W * 0.5f + shift, y, color); break;
+            case OPTION_SHOW_MEMORY:    DrawRamIcon(TV_X + TV_W * 0.5f + shift, y, color); break;
             case OPTION_THREADS:        DrawTechTreeIcon(cx, y, color); break;
             case OPTION_SHADERS:        DrawBeachUmbrellaIcon(cx, y, color); break;
             case OPTION_LOSE_ICON:      DrawSadFaceIcon(cx, y, color); break;
@@ -522,6 +609,10 @@ void DrawExtraIcon(int i, float rowY, Color fill, Color shadow) {
             case OPTION_MENU_MUSIC:     DrawSmallNoteIcon(cx, y, color); break;
             case OPTION_HITSOUND:       DrawSpeakerIcon(cx, y, color); break;
             case OPTION_HITSOUND_BOTPLAY: DrawSpeakerIcon(cx, y, color); break;
+            case OPTION_GAMEPLAY_EXTRA: DrawPlayersIcon(cx, y, color); break;
+            case OPTION_HORIZONTAL_MENU: DrawTabsIcon(cx, y, color); break;
+            case OPTION_CHART_INFO:     DrawBarsIcon(cx, y, color); break;
+            case OPTION_WARNS:          DrawWarnIcon(cx, y, color); break;
             default: return;
         }
     }
