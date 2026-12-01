@@ -138,7 +138,8 @@ static const char* const ignoredEvents[] = {
     "stage test",   /* troca o script .lua do stage */
 };
 /* Outros nomes aceitos fora do picker. */
-static const char* const extraEvents[] = {"Enable Camera Bop", "Disable Camera Bop", "Set Cam Zoom"};
+static const char* const extraEvents[] = {"Enable Camera Bop", "Disable Camera Bop", "Set Cam Zoom", "CamSwing",
+                                          "triggerEffect", "Change Botplay Text"};
 
 /* Vinhetas dos mods D&B: evento -> images/<img>.png em camOther. Ao disparar fica alpha 1;
  * v2 = segundos ate sumir (quadInOut). Mesma logica de todos os .lua (cyrillVig, redVig, vignette...). */
@@ -219,6 +220,7 @@ static float curFlash;
 static int bnwMode;        /* BnW bg */
 static float bopAmp;       /* Bopping HUD: graus / 12 (0 = desligado) */
 static char newBop;        /* NewBopping HUD */
+static float camSwing;     /* CamSwing: graus por beat no camGame (0 = desligado) */
 static char blackScreen;   /* Black screen */
 static Tween blackFlash;   /* Flash Camera But Black: alpha */
 static float curBlackFlash;
@@ -572,6 +574,19 @@ static char FireCustom(const PsEvent* e) {
         PlayStateExtraChars_SetAlpha(e->str2, 1.0f);
         return 1;
     }
+    if (strcmp(n, "CamSwing") == 0) {   /* sem .lua no mod: camGame balanca +-v1 graus por beat */
+        camSwing = e->has1 ? (float)e->v1 : 0.0f;
+        if (camSwing == 0.0f) PlayStateCamera_TweenAngle(0, 0.0f, seeking ? 0.0f : 0.5f, CAM_EASE_CIRC_OUT);
+        return 1;
+    }
+    if (strcmp(n, "triggerEffect") == 0) {   /* sem .lua no mod: shake curto, v1 = forca */
+        if (!seeking && e->has1 && e->v1 > 0.0) PlayStateCamera_Shake(0, (float)e->v1 * 0.002f, 0.4f);
+        return 1;
+    }
+    if (strcmp(n, "Change Botplay Text") == 0) {   /* vazio volta ao texto padrao */
+        PlayStateText_SetBotplayText(e->str1[0] != 0 ? e->str1 : NULL);
+        return 1;
+    }
     if (strcmp(n, "lyrics") == 0) {   /* lyrics.lua: setTextString + setTextColor se v2 nao for vazio */
         if (e->str2[0] != 0) lyricsColor = ParseHexColor(e->str2);
         PlayStateText_SetLyrics(e->str1, (unsigned int)ColorToInt(lyricsColor));
@@ -581,6 +596,9 @@ static char FireCustom(const PsEvent* e) {
 }
 
 void PlayStateEvents_BeatHit(int beat) {
+    if (camSwing != 0.0f)
+        PlayStateCamera_TweenAngle(0, beat % 2 == 0 ? camSwing : -camSwing,
+                                   (float)(PlayStateBeat_StepCrochet() * 4.0), CAM_EASE_CIRC_OUT);
     if (bopAmp != 0.0f) {
         const float a = (beat % 2 == 0 ? 12.0f : -12.0f) * bopAmp;
         for (char hud = 0; hud < 2; hud++) {
@@ -1045,6 +1063,8 @@ void PlayStateEvents_Reset(void) {
     bnwMode = 0;
     bopAmp = 0.0f;
     newBop = 0;
+    camSwing = 0.0f;
+    PlayStateText_SetBotplayText(NULL);
     blackScreen = 0;
     blackFlash.on = 0;
     curBlackFlash = 0.0f;

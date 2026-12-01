@@ -33,6 +33,9 @@ void PlayStateText_Draw(char showScore, char scorePosition);
 /* Evento lyrics: texto no HUD (vazio esconde); rgba = 0xRRGGBBAA. Rasteriza no proximo Refresh. */
 void PlayStateText_SetLyrics(const char* text, unsigned int rgba);
 
+/* Evento Change Botplay Text; NULL volta ao texto do HUD Editor. */
+void PlayStateText_SetBotplayText(const char* text);
+
 /* Marca d'agua fixa; desenhar por ultimo. */
 void PlayStateText_DrawBotplayMark(void);
 

@@ -586,6 +586,10 @@ void PlayStateText_SetLyrics(const char* text, unsigned int rgba) {
     HudText_SetText(&hLyrics, text);
 }
 
+void PlayStateText_SetBotplayText(const char* text) {
+    HudText_SetText(&hBotplay, text != NULL ? text : HudConfig_Text(HudConfig_Get(), HUD_EL_BOTPLAY));
+}
+
 void PlayStateText_DrawBotplayMark(void) {
     if (!showBotplay) return;
     BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
