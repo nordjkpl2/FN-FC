@@ -7,6 +7,7 @@
 
 #include "Game.h"
 #include "GameData.h"
+#include "core/AudioPath.h"
 #include "core/Log.h"
 #include "threads/cpu/Jobs.h"
 #include "data/modimport/ModImport.h"
@@ -318,7 +319,7 @@ void RayGame_SetMusic(const char *path, float volume, char looping)
     if (!audioReady || path == NULL || path[0] == '\0')
         return;
 
-    gameMusic = LoadMusicStream(path);
+    gameMusic = AudioPath_LoadMusic(path); // ogg/mp3/wav/flac
 
     if (gameMusic.stream.buffer == NULL)
     {

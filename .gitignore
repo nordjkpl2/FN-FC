@@ -40,4 +40,10 @@ codex.md
 MAPA.md
 mapa.md
 MapOfFiles.md
+#GAME
 logs.txt
+assets/logs.txt
+assets/notesplashes.json
+assets/hud.json
+assets/effects.json
+save.data

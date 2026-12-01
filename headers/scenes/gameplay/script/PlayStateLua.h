@@ -11,6 +11,7 @@
 #ifndef PLAYSTATE_LUA_H
 #define PLAYSTATE_LUA_H
 
+#include <stddef.h>
 #include "logic/notes/Note.h"
 #include "data/song/Song.h"
 
@@ -37,6 +38,7 @@ void PlayStateLua_UpdatePost(float dt);
 /* Ritmo e jogo. */
 void PlayStateLua_Beat(int beat);
 void PlayStateLua_Step(int step);
+void PlayStateLua_SeekSteps(int from, int to);   /* seek para frente: repassa os steps (from, to] */
 void PlayStateLua_Section(int section, char mustHit);
 void PlayStateLua_Countdown(int counter);
 void PlayStateLua_NoteHit(const Note* note);            /* goodNoteHit (mustHit) / opponentNoteHit */
@@ -58,8 +60,20 @@ void PlayStateLua_Keys(char pre, const char* hit);
 /* Fim da musica: 1 = pode sair. onEndSong com Function_Stop segura ate endSong()/startVideo()/startDialogue(). */
 char PlayStateLua_EndSong(void);
 /* Pedido de script (endSong/restartSong/exitSong): le e zera. */
-enum { PLAYSTATE_LUA_REQ_NONE = 0, PLAYSTATE_LUA_REQ_END, PLAYSTATE_LUA_REQ_RESTART, PLAYSTATE_LUA_REQ_EXIT };
+enum { PLAYSTATE_LUA_REQ_NONE = 0, PLAYSTATE_LUA_REQ_END, PLAYSTATE_LUA_REQ_RESTART, PLAYSTATE_LUA_REQ_EXIT,
+       PLAYSTATE_LUA_REQ_LOADSONG };
 int PlayStateLua_TakeRequest(void);
+/* loadSong(nome, dificuldade): nome da musica; retorna a dificuldade (-1 = a atual). */
+int PlayStateLua_TakeLoadSong(char* name, size_t cap);
+/* onStartCountdown com Function_Stop: contagem parada (jogo espera) ate startCountdown/startDialogue. */
+char PlayStateLua_CountdownHeld(void);
+/* isStoryMode / seenCutscene dos scripts (antes do Load). O restart marca seenCutscene. */
+void PlayStateLua_SetStory(char story, char seen);
+/* startDialogue: o PlayState abre a caixa (1 = abriu). No fim, PlayStateLua_DialogueDone (contagem ou fim). */
+void PlayStateLua_SetDialogueHook(char (*open)(const char* path));
+void PlayStateLua_DialogueDone(void);
+/* Algum script chama startDialogue(): o dialogo automatico do Story Mode fica com ele. */
+char PlayStateLua_ScriptDialogue(void);
 /* openCustomSubstate(nome, true): jogo parado, so os callbacks do substate rodam. */
 char PlayStateLua_SubstateFrozen(void);
 void PlayStateLua_SubstateUpdate(float dt);
@@ -71,6 +85,8 @@ void PlayStateLua_Dialogue(char skip, int count);
 void PlayStateLua_DrawWorld(int slot);
 void PlayStateLua_DrawHud(char front);
 void PlayStateLua_DrawOther(void);
+/* createCamera/addCamera: 1 = entre camGame e camHUD, 2 = entre camHUD e camOther, 3 = por cima. */
+void PlayStateLua_DrawCams(int layer);
 /* camGame.setFilters (runHaxeCode): o mundo vai para um alvo proprio e volta com os shaders. */
 char PlayStateLua_BeginWorldFilters(void);
 void PlayStateLua_EndWorldFilters(void);

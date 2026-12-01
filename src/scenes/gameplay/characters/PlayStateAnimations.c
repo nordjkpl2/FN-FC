@@ -3,6 +3,7 @@
  * PlayStateAnimations.c - personagens do PlayState (oponente, BF, GF).
  */
 
+#include "core/AudioPath.h"
 #include "scenes/gameplay/characters/PlayStateAnimations.h"
 #include "scenes/gameplay/flow/PlayStateDeath.h"
 #include "scenes/gameplay/HUD/PlayStateHealth.h"
@@ -181,11 +182,11 @@ void PlayStateAnimations_LoadSounds(void) {
     };
 
     for (int i = 0; i < 3; i++) {
-        missSFX[i] = LoadSound(missFiles[i]);
+        missSFX[i] = AudioPath_LoadSound(missFiles[i]);
         SetSoundVolume(missSFX[i], 0.4f);
     }
 
-    hitSFX = LoadSound("assets/sounds/hitosu!mania.ogg");
+    hitSFX = AudioPath_LoadSound("assets/sounds/hitosu!mania.ogg");
     SetSoundVolume(hitSFX, HIT_SOUND_BASE_VOLUME * RayGame_MusicVolumeLevel());
 }
 

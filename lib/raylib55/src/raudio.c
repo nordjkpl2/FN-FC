@@ -1202,6 +1202,35 @@ bool IsSoundPlaying(Sound sound)
     return result;
 }
 
+// Funkin C: position of a playing sound in seconds (Lua getSoundTime)
+float GetSoundTimePlayed(Sound sound)
+{
+    float time = 0.0f;
+
+    if ((sound.stream.buffer != NULL) && (sound.stream.sampleRate > 0))
+    {
+        ma_mutex_lock(&AUDIO.System.lock);
+        time = (float)sound.stream.buffer->frameCursorPos/(float)sound.stream.sampleRate;
+        ma_mutex_unlock(&AUDIO.System.lock);
+    }
+
+    return time;
+}
+
+// Funkin C: move a sound to a position in seconds (Lua setSoundTime)
+void SeekSound(Sound sound, float position)
+{
+    if ((sound.stream.buffer == NULL) || (sound.stream.sampleRate == 0) || (sound.frameCount == 0)) return;
+
+    unsigned int frame = (position > 0.0f)? (unsigned int)(position*(float)sound.stream.sampleRate) : 0;
+    if (frame >= sound.frameCount) frame = sound.frameCount - 1;
+
+    ma_mutex_lock(&AUDIO.System.lock);
+    sound.stream.buffer->frameCursorPos = frame;
+    sound.stream.buffer->framesProcessed = frame;
+    ma_mutex_unlock(&AUDIO.System.lock);
+}
+
 // Set volume for a sound
 void SetSoundVolume(Sound sound, float volume)
 {

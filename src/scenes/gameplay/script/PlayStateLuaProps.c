@@ -169,6 +169,15 @@ PropRef LuaProp_Resolve(const char* path) {
         r.idx = head[3] == 'G' ? 0 : head[3] == 'H' ? 1 : 2;
         return r;
     }
+    const int lc = LuaCam_Find(head);   /* createCamera: idx 3+ */
+    if (lc >= 0) {
+        const uint8_t f = FieldOf(rest);
+        if (f == F_NONE) return Var(path);
+        r.kind = PR_CAM;
+        r.field = f;
+        r.idx = (short)(3 + lc);
+        return r;
+    }
     static const struct { const char* name; uint8_t g; } globals[] = {
         {"defaultCamZoom", G_DEFZOOM}, {"health", G_HEALTH}, {"cameraSpeed", G_CAMSPEED},
         {"camZooming", G_CAMZOOMING}, {"songScore", G_SCORE}, {"songMisses", G_MISSES}, {"songHits", G_HITS},
@@ -368,7 +377,21 @@ static void CharSet(int t, int f, double v) {
     }
 }
 
+static double CustomCam(LuaCamera* k, int f, const double* set) {
+    if (k == NULL) return 0;
+    float* v = f == F_X ? &k->x : f == F_Y ? &k->y : f == F_ZOOM ? &k->zoom : f == F_ANGLE ? &k->angle :
+               f == F_ALPHA ? &k->alpha : f == F_WIDTH ? &k->w : f == F_HEIGHT ? &k->h : NULL;
+    if (f == F_VISIBLE) {
+        if (set != NULL) k->visible = *set != 0.0;
+        return k->visible;
+    }
+    if (v == NULL) return 0;
+    if (set != NULL) *v = (float)*set;
+    return *v;
+}
+
 static double CamGet(int c, int f) {
+    if (c >= 3) return CustomCam(LuaCam_At(c - 3), f, NULL);
     if (c == 2) return f == F_ZOOM || f == F_ALPHA || f == F_VISIBLE ? 1 : 0;
     const Camera2D* cam = PlayStateCamera_Get((char)c);
     switch (f) {
@@ -380,6 +403,10 @@ static double CamGet(int c, int f) {
 }
 
 static void CamSet(int c, int f, double v) {
+    if (c >= 3) {
+        (void)CustomCam(LuaCam_At(c - 3), f, &v);
+        return;
+    }
     if (c == 2) return;
     Camera2D* cam = PlayStateCamera_Get((char)c);
     switch (f) {
@@ -767,7 +794,7 @@ void LuaProp_PushClass(lua_State* L, const char* cls, const char* field) {
         if (!strcmp(f, "lowQuality")) { lua_pushboolean(L, 0); return; }
     }
     if (!strcmp(c, "PlayState")) {
-        if (!strcmp(field, "isStoryMode")) { lua_pushboolean(L, 0); return; }
+        if (!strcmp(field, "isStoryMode")) { lua_pushboolean(L, LuaCore_StoryMode()); return; }
     }
     char n[LUA_TAG_MAX];
     snprintf(n, sizeof(n), "%s.%s", c, field);

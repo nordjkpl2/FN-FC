@@ -1651,6 +1651,8 @@ RLAPI void StopSound(Sound sound);                                    // Stop pl
 RLAPI void PauseSound(Sound sound);                                   // Pause a sound
 RLAPI void ResumeSound(Sound sound);                                  // Resume a paused sound
 RLAPI bool IsSoundPlaying(Sound sound);                               // Check if a sound is currently playing
+RLAPI float GetSoundTimePlayed(Sound sound);                          // Funkin C: current position in seconds
+RLAPI void SeekSound(Sound sound, float position);                    // Funkin C: seek to a position in seconds
 RLAPI void SetSoundVolume(Sound sound, float volume);                 // Set volume for a sound (1.0 is max level)
 RLAPI void SetSoundPitch(Sound sound, float pitch);                   // Set pitch for a sound (1.0 is base level)
 RLAPI void SetSoundPan(Sound sound, float pan);                       // Set pan for a sound (0.5 is center)

@@ -7,6 +7,7 @@
 #include "std.h"
 #include "data/song/Song.h"
 #include "data/song/SongList.h"
+#include "core/AudioPath.h"
 #include "yyjson.h"
 
 #include <stdint.h>
@@ -428,14 +429,9 @@ char SongList_Opponent(const char *dir, char out[SONG_NAME_MAX])
 
 static char SongList_HasInstrumental(const char *dirPath)
 {
-    static const char *const names[] = {"Inst.ogg", "Inst.mp3", "Inst.wav"};
-    char path[SONGLIST_PATH_MAX];
-
-    for (size_t i = 0; i < sizeof(names) / sizeof(names[0]); ++i) {
-        (void)snprintf(path, sizeof(path), "%s/%s", dirPath, names[i]);
-        if (FileExists(path)) return 1;
-    }
-    return 0;
+    char asked[SONGLIST_PATH_MAX], path[SONGLIST_PATH_MAX];
+    (void)snprintf(asked, sizeof(asked), "%s/Inst", dirPath);
+    return AudioPath_Resolve(asked, path, sizeof(path)); // ogg/mp3/wav/flac
 }
 
 static char SongList_HasChartForSong(const char *songDir)
@@ -662,11 +658,10 @@ void SongList_Free(SongEntry *list)
 
 char SongList_IsHeavy(const char *dir)
 {
-    static const char *const instrumentals[] = {"Inst.ogg", "Inst.mp3", "Inst.wav"};
     char path[SONGLIST_PATH_MAX];
 
-    for (size_t i = 0; i < sizeof(instrumentals) / sizeof(instrumentals[0]); ++i) {
-        (void)snprintf(path, sizeof(path), "%s/%s", dir, instrumentals[i]);
+    for (int i = 0; i < AUDIOPATH_EXT_COUNT; ++i) {
+        (void)snprintf(path, sizeof(path), "%s/Inst.%s", dir, AudioPath_Ext(i));
         if (File_SizeFast(path) > 1024L * 1024L) return 1;
     }
 

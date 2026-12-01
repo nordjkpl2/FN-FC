@@ -562,7 +562,7 @@ static void DrawSustainClipped(const Note* note, const StrumNote* strum, float k
 /* Tecla do dono da nota segurada neste frame (automatico conta como sempre segurada). So e consultada com sustain ativo. */
 static char LaneHeld(const Note* note) {
     const int slot = PlayStatePlayerInput_Owner(note);
-    return slot < 0 || IsKeyDown(PlayStatePlayerInput_Key(slot, note->id));
+    return slot < 0 || PlayStatePlayerInput_Lane(slot, note->id, 1);
 }
 
 /* Logica do sustain (hold/miss). Sem desenho: roda no Update. */

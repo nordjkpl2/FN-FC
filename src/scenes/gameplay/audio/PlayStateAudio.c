@@ -11,6 +11,7 @@
 #include <math.h>
 #include <stdio.h>
 #include "Game.h"
+#include "core/AudioPath.h"
 #include "core/Log.h"
 
 // slots de faixa vocal
@@ -26,26 +27,13 @@ static float appliedVolume = -1.0f;
 static PlayStateAudioMix mix = PSA_MIX_FULL;
 static float speed = 1.0f;   /* fica entre restarts (pratica); slot do stretch: 0 = inst, 1+i = vox[i] */
 
-// Mesmas extensoes aceitas pelo ModImport e pelo SongList.
-static char FindAudioPath(const char* songDir, const char* baseName, char out[512]) {
-    static const char* const extensions[] = {"ogg", "mp3", "wav"};
-
-    if (out == NULL || baseName == NULL || baseName[0] == '\0') return 0;
-    out[0] = '\0';
-
-    for (size_t i = 0; i < sizeof(extensions) / sizeof(extensions[0]); ++i) {
-        int written = snprintf(out, 512, "%s/%s.%s", songDir, baseName, extensions[i]);
-        if (written > 0 && written < 512 && FileExists(out)) return 1;
-    }
-    out[0] = '\0';
-    return 0;
-}
-
+// <songDir>/<baseName> em ogg/mp3/wav/flac (ogg preferido), como ModImport e SongList.
 static char LoadStream(const char* songDir, const char* baseName, Music* out, const char* what) {
-    char path[512];
+    char asked[512], path[512];
 
     *out = (Music){0};
-    if (!FindAudioPath(songDir, baseName, path)) return 0;
+    (void)snprintf(asked, sizeof(asked), "%s/%s", songDir, baseName);
+    if (!AudioPath_Resolve(asked, path, sizeof(path))) return 0;
 
     *out = LoadMusicStream(path);
     if (out->stream.buffer == NULL) {
@@ -59,7 +47,7 @@ static char LoadStream(const char* songDir, const char* baseName, Music* out, co
 
 /* Volume efetivo de cada faixa conforme o mix. Slot 0 = inst; 1..3 = vox[slot-1]. */
 static char Audible(int slot) {
-    const char split = !voxOk[VOX_MAIN]; // sem Voices.ogg: vale o par separado
+    const char split = !voxOk[VOX_MAIN]; // sem Voices: vale o par separado
     switch (mix) {
         case PSA_MIX_INST:
             return slot == 0;
@@ -117,7 +105,7 @@ void PlayStateAudio_SetMix(PlayStateAudioMix newMix) {
 
 void PlayStateAudio_Load(const char* songDir) {
     instOk = LoadStream(songDir, "Inst", &inst, "a Inst");
-    if (!instOk) Log_WarnF("Inst nao encontrada (ogg/mp3/wav): %s", songDir);
+    if (!instOk) Log_WarnF("Inst nao encontrada (ogg/mp3/wav/flac): %s", songDir);
 
     voxOk[VOX_MAIN] = LoadStream(songDir, "Voices", &vox[VOX_MAIN], "as Voices");
     voxOk[VOX_PLAYER] = LoadStream(songDir, "Voices-Player", &vox[VOX_PLAYER], "Voices-Player");

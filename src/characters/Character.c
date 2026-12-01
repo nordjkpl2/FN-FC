@@ -255,6 +255,7 @@ void Character_Load(Character *restrict character,
     character->singDuration = 4.0f;
     character->hasHealthColor = false;
     character->healthColor = (Color){ 255, 255, 255, 255 };
+    character->hitFx = (CharHitFx){ 0 };
     Char_InitAnimationSlots(character);
 
     if (!Char_IsSafeName(characterName))

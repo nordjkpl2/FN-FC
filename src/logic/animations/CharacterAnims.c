@@ -187,6 +187,7 @@ bool Char_LoadLegacyCustom(const CharCtx *ctx, Character *character,
     character->singDuration = json.singDuration;
     character->hasHealthColor = json.hasHealthColor;
     character->healthColor = json.healthColor;
+    character->hitFx = json.hitFx;
     /* camera_position cru: PlayStateStage soma o ponto medio e as constantes da Psych. */
     character->cameraOffset = json.camera;
     character->psychCamera = true;

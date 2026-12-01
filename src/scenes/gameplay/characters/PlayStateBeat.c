@@ -153,6 +153,8 @@ void PlayStateBeat_SeekTo(double t) {
     if (section >= beatSong->sectionCount)
         localSteps = 0;
 
+    const int oldStep = songBeat.step;
+    const int oldSection = currentSection;
     currentSection = section;
     currentSteps = localSteps;
 
@@ -161,6 +163,13 @@ void PlayStateBeat_SeekTo(double t) {
     BeatManager_SeekTo(&songBeat, t, btime, step);
 
     UpdateSection();   // ajusta camera e bpm da secao alvo (no-op se passou do fim)
+
+    // Para frente: os scripts veem os steps pulados (curStep == N no onUpdate/onStepHit)
+    if (step > oldStep) {
+        PlayStateLua_SeekSteps(oldStep, step);
+        if (section != oldSection)
+            PlayStateLua_Section(section, section < beatSong->sectionCount && beatSong->sections[section].mustHit);
+    }
 }
 
 char PlayStateBeat_SingerIsBf(void) {

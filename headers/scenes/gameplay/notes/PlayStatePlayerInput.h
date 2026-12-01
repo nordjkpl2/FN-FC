@@ -48,6 +48,9 @@ int PlayStatePlayerInput_Owner(const Note* note);
 int PlayStatePlayerInput_Slots(void);
 /* Tecla do jogador (slot 0 ou 1) na coluna lane. */
 int PlayStatePlayerInput_Key(int slot, int lane);
+/* Lane do jogador no teclado ou no gamepad do slot (D-pad e X/A/Y/B, padrao da Psych).
+   mode: 0 = acabou de apertar, 1 = segurando, 2 = acabou de soltar. */
+char PlayStatePlayerInput_Lane(int slot, int lane, int mode);
 /* 1 se o slot toca no lado do BF; 0 se toca no lado do oponente. */
 char PlayStatePlayerInput_SlotSideBf(int slot);
 

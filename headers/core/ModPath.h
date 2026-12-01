@@ -15,7 +15,8 @@ bool ModPath_Root(const char* restrict songDir, char* restrict out, size_t capac
 bool ModPath_IsLayoutFolder(const char* name);
 
 /* Procura <root>/<relative> numa unica raiz (sem fallback). Para ordens de busca
- * proprias. root vazio ou NULL = false. Devolve true com o caminho em out. */
+ * proprias. root vazio ou NULL = false. Devolve true com o caminho em out.
+ * relative de audio (.ogg/.mp3/.wav/.flac) aceita qualquer um desses formatos (AudioPath). */
 bool ModPath_FindIn(const char* restrict root, const char* restrict relative,
                     char* restrict out, size_t capacity);
 

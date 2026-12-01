@@ -5,6 +5,7 @@
  */
 
 #include "core/ModPath.h"
+#include "core/AudioPath.h"
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -78,7 +79,15 @@ bool ModPath_FindIn(const char* restrict root, const char* restrict relative,
     if (root == NULL || root[0] == '\0' || relative == NULL || relative[0] == '\0') return false;
 
     const int written = snprintf(out, capacity, "%s/%s", root, relative);
-    if (written > 0 && (size_t)written < capacity && IsRegularFile(out)) return true;
+    if (written > 0 && (size_t)written < capacity) {
+        if (!AudioPath_HasExt(relative)) {
+            if (IsRegularFile(out)) return true;
+        } else {
+            char asked[512]; // audio: qualquer formato aceito nesta raiz (ogg primeiro)
+            (void)snprintf(asked, sizeof(asked), "%s", out);
+            if (AudioPath_Resolve(asked, out, capacity)) return true;
+        }
+    }
 
     out[0] = '\0';
     return false;

@@ -14,6 +14,7 @@
 #include "data/modimport/ModImportPath.h"
 #include "data/modimport/ModImportFiles.h"
 #include "data/modimport/ModImportParse.h"
+#include "core/AudioPath.h"
 
 #include "threads/cpu/Jobs.h"
 #include "threads/Thread.h"
@@ -244,8 +245,7 @@ static void MI_CopyVoiceFiles(const char *sourceSong, const char *destinationSon
         const char *base = MI_BaseName(entries.paths[i]);
         char destination[MI_PATH_MAX];
         if (MI_IsDirectoryPath(entries.paths[i]) || !MI_StartsWithI(base, "Voices")) continue;
-        if (!MI_EndsWithI(base, ".ogg") && !MI_EndsWithI(base, ".mp3") &&
-            !MI_EndsWithI(base, ".wav")) continue;
+        if (!AudioPath_HasExt(base)) continue;
         if (!MI_IsSafeComponent(base) ||
             !MI_Join(destination, sizeof(destination), destinationSong, base)) continue;
         (void)MI_CopyFile(entries.paths[i], destination, &context->stats->bytes);
@@ -256,7 +256,7 @@ static void MI_CopyVoiceFiles(const char *sourceSong, const char *destinationSon
 static int MI_CopySongFolder(const char *sourceSong, const char *destinationSong,
                              const char *sourceData, MI_ImportContext *context)
 {
-    static const char *const instrumentals[] = {"Inst.ogg", "Inst.mp3", "Inst.wav"};
+    char instrumental[16];
     char sourceFile[MI_PATH_MAX];
     char destinationFile[MI_PATH_MAX];
     char chartDir[MI_PATH_MAX];
@@ -267,10 +267,11 @@ static int MI_CopySongFolder(const char *sourceSong, const char *destinationSong
 
     /* Audio e opcional para importar charts: mods podem conter apenas dados. */
     if (sourceSong != NULL && DirectoryExists(sourceSong)) {
-        for (size_t i = 0; i < sizeof(instrumentals) / sizeof(instrumentals[0]); ++i) {
-            if (!MI_Join(sourceFile, sizeof(sourceFile), sourceSong, instrumentals[i])) continue;
+        for (int i = 0; i < AUDIOPATH_EXT_COUNT; ++i) {
+            (void)snprintf(instrumental, sizeof(instrumental), "Inst.%s", AudioPath_Ext(i));
+            if (!MI_Join(sourceFile, sizeof(sourceFile), sourceSong, instrumental)) continue;
             if (!FileExists(sourceFile)) continue;
-            if (!MI_Join(destinationFile, sizeof(destinationFile), destinationSong, instrumentals[i])) continue;
+            if (!MI_Join(destinationFile, sizeof(destinationFile), destinationSong, instrumental)) continue;
             if (MI_CopyFile(sourceFile, destinationFile, &context->stats->bytes)) {
                 hasInst = 1;
                 break;

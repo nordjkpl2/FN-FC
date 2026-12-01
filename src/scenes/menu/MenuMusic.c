@@ -5,6 +5,7 @@
 #include "scenes/menu/MenuMusic.h"
 #include "Game.h"
 #include "GameData.h"
+#include "core/AudioPath.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,10 +49,13 @@ static void BuildLabel(MenuTrack* t) {
 void MenuMusic_Init(void) {
     trackCount = 0;
 
-    FilePathList list = LoadDirectoryFilesEx(MENU_MUSIC_DIR, ".ogg", false);
+    FilePathList list = LoadDirectoryFilesEx(MENU_MUSIC_DIR, ".ogg;.mp3;.wav;.flac", false);
     for (unsigned int i = 0; i < list.count && trackCount < MENU_MUSIC_MAX; i++) {
         MenuTrack* t = &tracks[trackCount];
         (void)snprintf(t->file, sizeof(t->file), "%s", GetFileNameWithoutExt(list.paths[i]));
+        int dup = 0; // mesma musica em 2 formatos: uma faixa so (o Play escolhe o ogg)
+        for (int k = 0; k < trackCount && !dup; k++) dup = strcmp(tracks[k].file, t->file) == 0;
+        if (dup) continue;
         BuildLabel(t);
         trackCount++;
     }

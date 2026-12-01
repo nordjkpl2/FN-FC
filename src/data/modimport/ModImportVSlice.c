@@ -19,6 +19,7 @@
 #include "data/modimport/ModImportFiles.h"
 #include "data/modimport/ModImportPath.h"
 #include "data/modimport/ModImportParse.h"
+#include "core/AudioPath.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -350,10 +351,9 @@ static void MI_VsCollectVisit(const char *path, void *user)
 
 /* Vozes V-Slice: o metadata so diz os personagens (player/opponent), nao os arquivos de voz.
  * Se o engine nao acha Voices / Voices-Player / Voices-Opponent, copia Voices-<personagem>.ogg
- * (ou mp3/wav) para o nome que o engine le. */
+ * (ou mp3/wav/flac) para o nome que o engine le. */
 static void MI_VsAliasVoices(const char *songDir, const MI_VsMeta *meta, MI_ImportContext *context)
 {
-    static const char *const exts[] = {"ogg", "mp3", "wav"};
     static const char *const aliases[] = {"Voices-Player", "Voices-Opponent"};
     const char *characters[2] = {meta->player1, meta->player2};
     char path[MI_PATH_MAX];
@@ -361,11 +361,11 @@ static void MI_VsAliasVoices(const char *songDir, const MI_VsMeta *meta, MI_Impo
     char dst[MI_PATH_MAX];
 
     for (int a = 0; a < 2; ++a) {
-        for (size_t e = 0; e < sizeof(exts) / sizeof(exts[0]); ++e) {
-            (void)snprintf(name, sizeof(name), "Voices-%s.%s", characters[a], exts[e]);
+        for (int e = 0; e < AUDIOPATH_EXT_COUNT; ++e) {
+            (void)snprintf(name, sizeof(name), "Voices-%s.%s", characters[a], AudioPath_Ext(e));
             if (!MI_IsSafeComponent(name) || !MI_Join(path, sizeof(path), songDir, name)) continue;
             if (!FileExists(path)) continue;
-            (void)snprintf(name, sizeof(name), "%s.%s", aliases[a], exts[e]);
+            (void)snprintf(name, sizeof(name), "%s.%s", aliases[a], AudioPath_Ext(e));
             if (!MI_Join(dst, sizeof(dst), songDir, name) || FileExists(dst)) break;
             (void)MI_CopyFile(path, dst, &context->stats->bytes);
             break;

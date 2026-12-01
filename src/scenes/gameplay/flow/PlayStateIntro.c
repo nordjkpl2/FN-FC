@@ -4,6 +4,7 @@
  */
 
 
+#include "core/AudioPath.h"
 #include "scenes/gameplay/flow/PlayStateIntro.h"
 #include "raymath.h"
 #include "scenes/gameplay/stage/PlayStateStage.h"
@@ -29,7 +30,7 @@ void PlayStateIntro_LoadSounds(void) {
     };
 
     for (int i = 0; i < 4; i++) {
-        introSounds[i] = LoadSound(introFiles[i]);
+        introSounds[i] = AudioPath_LoadSound(introFiles[i]);
         SetSoundVolume(introSounds[i], 0.7f);
     }
 }

@@ -91,7 +91,8 @@ static bool Char_JsonReadDef(yyjson_val *entry, CharAnimDef *def)
 void Char_JsonInit(CharJson *json)
 {
     *json = (CharJson){ .scale = 1.0f, .singDuration = 4.0f,
-                        .healthColor = { 255, 255, 255, 255 } };
+                        .healthColor = { 255, 255, 255, 255 },
+                        .hitFx = { .shakeIntensity = 0.0075f, .shakeDuration = 0.1f } };
 }
 
 /* Preenche so o que o JSON define; json deve ter passado por Char_JsonInit. */
@@ -124,6 +125,16 @@ bool Char_ReadJson(const char *path, CharJson *json)
     Char_JsonVec2(yyjson_obj_get(root, "camera_position"), &json->camera.x, &json->camera.y);
     Char_JsonVec2(yyjson_obj_get(root, "position"), &json->position.x, &json->position.y);
     Char_JsonReadColor(yyjson_obj_get(root, "healthbar_colors"), json);
+
+    CharHitFx *fx = &json->hitFx;
+    yyjson_val *flag = yyjson_obj_get(root, "health_drain");
+    fx->healthDrain = yyjson_is_bool(flag) && yyjson_get_bool(flag);
+    flag = yyjson_obj_get(root, "shake_screen");
+    fx->shakeScreen = yyjson_is_bool(flag) && yyjson_get_bool(flag);
+    if (Char_JsonNumber(yyjson_obj_get(root, "drain_amount"), &number)) fx->drainAmount = (float)number;
+    if (Char_JsonNumber(yyjson_obj_get(root, "drain_floor"), &number)) fx->drainFloor = (float)number;
+    if (Char_JsonNumber(yyjson_obj_get(root, "shake_intensity"), &number)) fx->shakeIntensity = (float)number;
+    if (Char_JsonNumber(yyjson_obj_get(root, "shake_duration"), &number)) fx->shakeDuration = (float)number;
 
     yyjson_val *icon = yyjson_obj_get(root, "healthicon");
     if (yyjson_is_str(icon) && Char_IsSafeName(yyjson_get_str(icon)))

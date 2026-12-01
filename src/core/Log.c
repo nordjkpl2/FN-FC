@@ -144,6 +144,10 @@ void Log_WarnF(const char* fmt, ...) {
     LogUnlock();
 }
 
+void Log_CrashFlush(void) {
+    if (logFile) fflush(logFile);
+}
+
 void Log_WarnClear(void) { LogLock(); warnTotal = 0; LogUnlock(); }
 int Log_WarnCount(void) { LogLock(); int n = warnTotal; LogUnlock(); return n; }
 const char* Log_WarnAt(int index) {

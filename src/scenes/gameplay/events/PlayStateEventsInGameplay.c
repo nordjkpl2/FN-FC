@@ -817,20 +817,13 @@ static void LoadVignettes(const char* root) {
     }
 }
 
-/* Psych (Paths.sound): <mod>/sounds/<nome>.ogg, depois assets/sounds e assets/shared/sounds. */
+/* Psych (Paths.sound): <mod>/sounds/<nome>, depois assets/sounds e assets/shared/sounds.
+ * Em cada pasta: ogg, mp3, wav ou flac (ModPath_FindIn, ogg primeiro). */
 static int ResolveSound(const char* root, const char* name, char out[512]) {
-    static const char* const exts[] = {"ogg", "wav", "mp3"};
-    for (size_t e = 0; e < sizeof(exts) / sizeof(exts[0]); e++) {
-        if (root[0] != '\0') {
-            snprintf(out, 512, "%s/sounds/%s.%s", root, name, exts[e]);
-            if (FileExists(out)) return 1;
-        }
-        snprintf(out, 512, "assets/sounds/%s.%s", name, exts[e]);
-        if (FileExists(out)) return 1;
-        snprintf(out, 512, "assets/shared/sounds/%s.%s", name, exts[e]);
-        if (FileExists(out)) return 1;
-    }
-    return 0;
+    char rel[300];
+    snprintf(rel, sizeof(rel), "sounds/%s.ogg", name);
+    return ModPath_FindIn(root, rel, out, 512) || ModPath_FindIn("assets", rel, out, 512)
+        || ModPath_FindIn("assets/shared", rel, out, 512);
 }
 
 /* Sons dos Play Sound: carregados no Load para nao travar a musica no disparo. */

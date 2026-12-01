@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "raylib.h"
+#include "rlgl.h"
 #include "core/Log.h"
 #include "rendering/shaders/ShaderFx.h"
 #include "scenes/gameplay/visual/PlayStateCamera.h"
@@ -50,6 +51,9 @@ static LuaFont fonts[LUA_FONTS_MAX];
 static int fontCount;
 static LuaSnd sounds[LUA_SOUNDS_MAX];
 static int soundCount;
+static LuaCamera cams[LUA_CAMS_MAX];
+static int camsAdded;     /* cameras adicionadas: o desenho delas so custa com alguma */
+static float camAlpha = 1.0f;   /* alpha da camera de script sendo desenhada */
 
 /* ------------------------------------------------------------------ */
 /* Membros (ordem de desenho)                                          */
@@ -523,7 +527,7 @@ static void DrawTextObj(const LuaObj* o, float x, float y, Color tint) {
 /* Desenho                                                             */
 /* ------------------------------------------------------------------ */
 
-static void DrawObj(const LuaObj* o, char world) {
+static void DrawObjRaw(const LuaObj* o, char world) {
     if (!o->visible || o->alpha <= 0.0f) return;
     float x = o->x, y = o->y;
     if (world && (o->sfX != 1.0f || o->sfY != 1.0f)) {   /* Flixel: scroll do canto da tela */
@@ -532,7 +536,7 @@ static void DrawObj(const LuaObj* o, char world) {
         y += (1.0f - o->sfY) * (t.y - 360.0f);
     }
     Color tint = o->color;
-    const float a = o->alpha > 1.0f ? 1.0f : o->alpha;
+    const float a = (o->alpha > 1.0f ? 1.0f : o->alpha) * camAlpha;
     tint.a = (unsigned char)(tint.a * a);
     if (tint.a == 0) return;
 
@@ -589,6 +593,108 @@ static void DrawObj(const LuaObj* o, char world) {
     if (glitch) ShaderFx_EndBackgroundWave();
 }
 
+LuaBlend LuaObj_BlendOf(const char* name) {
+    static const struct { const char* n; LuaBlend b; } modes[] = {
+        {"add", LBLEND_ADD}, {"multiply", LBLEND_MULTIPLY}, {"subtract", LBLEND_SUBTRACT},
+        {"screen", LBLEND_SCREEN}, {"lighten", LBLEND_LIGHTEN}, {"darken", LBLEND_DARKEN},
+    };
+    char low[16];
+    size_t n = 0;
+    for (; name[n] && n < sizeof(low) - 1; n++) low[n] = (char)((name[n] >= 'A' && name[n] <= 'Z') ? name[n] + 32 : name[n]);
+    low[n] = 0;
+    for (size_t i = 0; i < sizeof(modes) / sizeof(modes[0]); i++)
+        if (!strcmp(modes[i].n, low)) return modes[i].b;
+    return LBLEND_NORMAL;
+}
+
+/* Blend do Flixel (texturas com alfa normal): so troca o estado do GL nos sprites que pedem. */
+static void DrawObj(const LuaObj* o, char world) {
+    if (o->blend == LBLEND_NORMAL) {
+        DrawObjRaw(o, world);
+        return;
+    }
+    switch (o->blend) {
+    case LBLEND_ADD: BeginBlendMode(BLEND_ADDITIVE); break;
+    case LBLEND_MULTIPLY: BeginBlendMode(BLEND_MULTIPLIED); break;
+    case LBLEND_SUBTRACT: BeginBlendMode(BLEND_SUBTRACT_COLORS); break;
+    case LBLEND_SCREEN: rlSetBlendFactors(RL_ONE, RL_ONE_MINUS_SRC_COLOR, RL_FUNC_ADD); BeginBlendMode(BLEND_CUSTOM); break;
+    case LBLEND_LIGHTEN: rlSetBlendFactors(RL_ONE, RL_ONE, RL_MAX); BeginBlendMode(BLEND_CUSTOM); break;
+    default: rlSetBlendFactors(RL_ONE, RL_ONE, RL_MIN); BeginBlendMode(BLEND_CUSTOM); break;
+    }
+    DrawObjRaw(o, world);
+    EndBlendMode();
+}
+
+/* ------------------------------------------------------------------ */
+/* Cameras de script                                                   */
+/* ------------------------------------------------------------------ */
+
+int LuaCam_Find(const char* name) {
+    if (name == NULL || name[0] == 0) return -1;
+    for (int i = 0; i < LUA_CAMS_MAX; i++)
+        if (cams[i].used && !strcmp(cams[i].name, name)) return i;
+    return -1;
+}
+
+LuaCamera* LuaCam_At(int i) {
+    return (i >= 0 && i < LUA_CAMS_MAX && cams[i].used) ? &cams[i] : NULL;
+}
+
+int LuaCam_Create(const char* name) {
+    int i = LuaCam_Find(name);
+    for (int k = 0; k < LUA_CAMS_MAX && i < 0; k++)
+        if (!cams[k].used) i = k;
+    if (i < 0 || name == NULL || name[0] == 0) return -1;
+    if (cams[i].added) camsAdded--;
+    LuaCamera* c = &cams[i];
+    memset(c, 0, sizeof(*c));
+    snprintf(c->name, sizeof(c->name), "%s", name);
+    c->zoom = 1.0f;
+    c->alpha = 1.0f;
+    c->visible = 1;
+    c->layer = 3;
+    c->used = 1;
+    return i;
+}
+
+/* Chamado pelo Api ao (re)adicionar/remover: mantem a contagem. */
+void LuaCam_SetAdded(int i, char on, int layer) {
+    LuaCamera* c = LuaCam_At(i);
+    if (c == NULL) return;
+    if (c->added != (uint8_t)on) camsAdded += on ? 1 : -1;
+    c->added = (uint8_t)on;
+    if (on) c->layer = (uint8_t)layer;
+}
+
+void LuaCam_Draw(int layer) {
+    if (camsAdded <= 0) return;
+    for (int i = 0; i < LUA_CAMS_MAX; i++) {
+        const LuaCamera* c = &cams[i];
+        if (!c->used || !c->added || c->layer != layer || !c->visible || c->alpha <= 0.0f) continue;
+        const float w = c->w > 0.0f ? c->w : 1280.0f, h = c->h > 0.0f ? c->h : 720.0f;
+        const Camera2D cam = {
+            .offset = {c->x + w * 0.5f, c->y + h * 0.5f},
+            .target = {w * 0.5f, h * 0.5f},
+            .rotation = c->angle,
+            .zoom = c->zoom > 0.0f ? c->zoom : 1.0f,
+        };
+        BeginMode2D(cam);
+        camAlpha = c->alpha > 1.0f ? 1.0f : c->alpha;
+        for (int m = 0; m < memberCount; m++) {
+            const short id = members[m];
+            const LuaObj* o = id >= 0 ? objs[id] : NULL;
+            if (o != NULL && o->cam == LCAM_CUSTOM + i) DrawObj(o, 0);
+        }
+        camAlpha = 1.0f;
+        EndMode2D();
+    }
+}
+
+void LuaCam_Clear(void) {
+    memset(cams, 0, sizeof(cams));
+    camsAdded = 0;
+}
+
 void LuaObj_DrawLayer(LuaCam cam, int part) {
     const int gf = MemberPos(LUA_MARK_GF);
     for (int i = 0; i < memberCount; i++) {
@@ -621,11 +727,9 @@ Sound* LuaObj_Sound(const char* name) {
     for (int i = 0; i < soundCount; i++)
         if (strcmp(sounds[i].name, name) == 0) return &sounds[i].snd;
     if (soundCount >= LUA_SOUNDS_MAX) return NULL;
-    static const char* const exts[] = {"ogg", "mp3", "wav"};
     char rel[200], path[300];
-    for (int e = 0; e < 3; e++) {
-        snprintf(rel, sizeof(rel), "sounds/%s.%s", name, exts[e]);
-        if (!LuaCore_Find(rel, path, sizeof(path))) continue;
+    snprintf(rel, sizeof(rel), "sounds/%s.ogg", name); // ModPath: aceita mp3/wav/flac tambem
+    if (LuaCore_Find(rel, path, sizeof(path))) {
         LuaSnd* s = &sounds[soundCount];
         s->snd = LoadSound(path);
         if (s->snd.frameCount == 0) return NULL;
@@ -640,6 +744,7 @@ Sound* LuaObj_Sound(const char* name) {
 /* ------------------------------------------------------------------ */
 
 void LuaObj_Clear(char keepCache) {
+    LuaCam_Clear();
     for (int i = 0; i < objHigh; i++) FreeObj(i);
     objHigh = 0;
     MembersInit();

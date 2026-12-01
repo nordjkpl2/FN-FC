@@ -6,6 +6,7 @@
 #include"data/song/Song.h"
 #include"data/song/SongList.h"
 #include "core/ModPath.h"
+#include "core/AudioPath.h"
 #include "Game.h"
 #include "raymath.h"
 #include "scenes/modding/charteditor/io/EditorDataAndIO.h"
@@ -132,15 +133,13 @@ static void Dialogs_Draw(void) {
                 tChart = tInst = tVox = 0;
                 if(clean[0] != 0) {
                     tChart = Song_HasChart(dstDir);
-                    char p[176];
+                    char p[176], found[184];
                     // se o destino ja existe mostra o destino, senao mostra o que sera copiado da origem
                     const char* srcDir = (tChart || chart.dir[0] == 0) ? dstDir : chart.dir;
-                    snprintf(p, sizeof(p), "%s/Inst.ogg", srcDir);
-                    FILE* f = fopen(p, "rb");
-                    if(f != NULL) { fclose(f); tInst = 1; }
-                    snprintf(p, sizeof(p), "%s/Voices.ogg", srcDir);
-                    f = fopen(p, "rb");
-                    if(f != NULL) { fclose(f); tVox = 1; }
+                    snprintf(p, sizeof(p), "%s/Inst", srcDir);       // ogg/mp3/wav/flac
+                    tInst = AudioPath_Resolve(p, found, sizeof(found));
+                    snprintf(p, sizeof(p), "%s/Voices", srcDir);
+                    tVox = AudioPath_Resolve(p, found, sizeof(found));
                 }
             }
             float tx = 780;

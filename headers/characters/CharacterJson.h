@@ -29,6 +29,7 @@ typedef struct {
     float singDuration;      /* sing_duration */
     bool hasHealthColor;     /* healthbar_colors */
     Color healthColor;
+    CharHitFx hitFx;         /* health_drain, drain_*, shake_screen, shake_* */
     char healthIcon[64];     /* healthicon */
     char imageBase[64];      /* image (nome do png, sem pasta/extensao) */
     CharAnimDef defs[CHAR_MAX_DEFS];

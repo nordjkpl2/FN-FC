@@ -2,7 +2,8 @@
  * Friday Night Funkin' C Engine (c) 2026 nordjkpl
  * PlayStateLuaApi.c - funcoes da API Lua da Psych/JS Engine (makeLuaSprite, setProperty, doTweenX...).
  *
- * O que o engine nao tem (video, save, janelas, gamepad...) vira funcao vazia: o script segue rodando.
+ * O que o engine nao tem (video, janelas, HScript...) vira funcao vazia: o script segue rodando.
+ * Save, arquivos e gamepad ficam em PlayStateLuaIo.c.
  * Numeros chegam como texto em muitos mods ('0.4'): lua_tonumber converte.
  */
 #include "scenes/gameplay/script/PlayStateLuaInternal.h"
@@ -29,8 +30,16 @@
 
 #define LUA_TAGGED_SOUNDS 16
 
-static struct { char tag[LUA_TAG_MAX]; Sound* snd; float vol, pitch; char loop; } taggedSounds[LUA_TAGGED_SOUNDS];
+/* soundFadeIn/Out: volume de from a to em dur segundos; stop = para no fim (fim do dialogo). */
+typedef struct { float from, to, t, dur; char on, stop; } SndFade;
+
+static struct { char tag[LUA_TAG_MAX]; Sound* snd; float vol, pitch; char loop; SndFade fade; } taggedSounds[LUA_TAGGED_SOUNDS];
 static int taggedCount;   /* slots em uso: o poll do onSoundFinished so roda com som de tag */
+/* playMusic (FlxG.sound.music dos scripts; a musica da fase e outra): stream so atualizado enquanto toca */
+static Music luaMusic;
+static char musicOn, musicLoop;
+static float musicVol = 1.0f;
+static SndFade musicFade;
 static int debugPrints;
 
 /* ------------------------------------------------------------------ */
@@ -72,7 +81,8 @@ static LuaCam CamOf(const char* s) {
     low[n] = 0;
     if (!strcmp(low, "camhud") || !strcmp(low, "hud")) return LCAM_HUD;
     if (!strcmp(low, "camother") || !strcmp(low, "other")) return LCAM_OTHER;
-    return LCAM_GAME;
+    const int c = LuaCam_Find(s);   /* createCamera */
+    return c >= 0 ? (LuaCam)(LCAM_CUSTOM + c) : LCAM_GAME;
 }
 
 static char IsHudCam(const char* s) {
@@ -676,12 +686,69 @@ static void TaggedDrop(int i) {
     taggedCount--;
 }
 
+static float SndLevel(void) {
+    return RayGame_MusicVolumeLevel();
+}
+
+static void MusicStop(void) {
+    if (!musicOn) return;
+    StopMusicStream(luaMusic);
+    UnloadMusicStream(luaMusic);
+    musicOn = 0;
+    musicFade.on = 0;
+}
+
+/* playMusic(som, volume, loop): music/<som>.ogg num stream proprio. */
+static char MusicPlay(const char* name, float vol, char loop) {
+    MusicStop();
+    char rel[200], path[300];
+    snprintf(rel, sizeof(rel), "music/%s.ogg", name);
+    if (strstr(name, "..") != NULL || !LuaCore_Find(rel, path, sizeof(path))) return 0;
+    luaMusic = LoadMusicStream(path);
+    if (luaMusic.frameCount == 0) return 0;
+    luaMusic.looping = loop;
+    musicLoop = loop;
+    musicVol = vol;
+    SetMusicVolume(luaMusic, vol * SndLevel());
+    PlayMusicStream(luaMusic);
+    musicOn = 1;
+    return 1;
+}
+
+static void FadeStart(SndFade* f, float dur, float from, float to, char stop) {
+    const float rate = PlayStateAudio_Speed();
+    f->from = from;
+    f->to = to;
+    f->t = 0.0f;
+    f->dur = rate > 0.0f ? dur / rate : dur;
+    f->stop = stop;
+    f->on = 1;
+}
+
+/* Avanca o fade e devolve o volume (on = 0 no fim). */
+static float FadeStep(SndFade* f, float dt) {
+    f->t += dt;
+    if (f->dur <= 0.0f || f->t >= f->dur) {
+        f->on = 0;
+        return f->to;
+    }
+    return f->from + (f->to - f->from) * (f->t / f->dur);
+}
+
+void LuaApi_DialogueMusic(const char* name, char start) {
+    if (start) {   /* Psych: playMusic(musica, 0) + fadeIn(2, 0, 1) */
+        if (MusicPlay(name, 0.0f, 1)) FadeStart(&musicFade, 2.0f, 0.0f, 1.0f, 0);
+    } else if (musicOn) {
+        FadeStart(&musicFade, 1.0f, musicVol, 0.0f, 1);
+    }
+}
+
 /* playSound(som, volume, tag, loop) */
 static int L_playSound(lua_State* L) {
     Sound* s = LuaObj_Sound(Str(L, 1));
     if (s == NULL) return 0;
     const float vol = Num(L, 2, 1.0f);
-    SetSoundVolume(*s, vol * RayGame_MusicVolumeLevel());
+    SetSoundVolume(*s, vol * SndLevel());
     SetSoundPitch(*s, 1.0f);
     PlaySound(*s);
     if (lua_type(L, 3) != LUA_TSTRING || Str(L, 3)[0] == 0) return 0;
@@ -697,6 +764,7 @@ static int L_playSound(lua_State* L) {
     taggedSounds[slot].vol = vol;
     taggedSounds[slot].pitch = 1.0f;
     taggedSounds[slot].loop = Bool(L, 4, 0);
+    taggedSounds[slot].fade.on = 0;
     lua_pushstring(L, Str(L, 3));
     return 1;
 }
@@ -709,11 +777,30 @@ static int L_stopSound(lua_State* L) {
     return 0;
 }
 
-/* op: 0 pause, 1 resume, 2 setVolume, 3 setPitch, 4 getVolume, 5 getPitch */
+static int L_playMusic(lua_State* L) {
+    (void)MusicPlay(Str(L, 1), Num(L, 2, 1.0f), Bool(L, 3, 0));
+    return 0;
+}
+
+/* op: 0 pause, 1 resume, 2 setVolume, 3 setPitch, 4 getVolume, 5 getPitch, 6 getTime, 7 setTime (ms).
+ * Tag vazia = musica do playMusic (FlxG.sound.music). */
 static int SoundOp(lua_State* L, int op) {
-    const int i = TaggedFind(Str(L, 1));
+    const char* tag = Str(L, 1);
+    if (tag[0] == 0 && musicOn) {
+        switch (op) {
+        case 0: PauseMusicStream(luaMusic); return 0;
+        case 1: ResumeMusicStream(luaMusic); return 0;
+        case 2: musicVol = Num(L, 2, 1.0f); SetMusicVolume(luaMusic, musicVol * SndLevel()); return 0;
+        case 3: SetMusicPitch(luaMusic, Num(L, 2, 1.0f)); return 0;
+        case 4: lua_pushnumber(L, musicVol); return 1;
+        case 5: lua_pushinteger(L, 1); return 1;
+        case 6: PushNum(L, GetMusicTimePlayed(luaMusic) * 1000.0); return 1;
+        default: SeekMusicStream(luaMusic, Num(L, 2, 0.0f) / 1000.0f); return 0;
+        }
+    }
+    const int i = TaggedFind(tag);
     if (i < 0) {
-        if (op >= 4) { lua_pushinteger(L, op == 4 ? 0 : 1); return 1; }
+        if (op >= 4 && op <= 6) { lua_pushinteger(L, op == 5 ? 1 : 0); return 1; }
         return 0;
     }
     Sound* s = taggedSounds[i].snd;
@@ -722,14 +809,16 @@ static int SoundOp(lua_State* L, int op) {
     case 1: ResumeSound(*s); return 0;
     case 2:
         taggedSounds[i].vol = Num(L, 2, 1.0f);
-        SetSoundVolume(*s, taggedSounds[i].vol * RayGame_MusicVolumeLevel());
+        SetSoundVolume(*s, taggedSounds[i].vol * SndLevel());
         return 0;
     case 3:
         taggedSounds[i].pitch = Num(L, 2, 1.0f);
         SetSoundPitch(*s, taggedSounds[i].pitch);
         return 0;
     case 4: lua_pushnumber(L, taggedSounds[i].vol); return 1;
-    default: lua_pushnumber(L, taggedSounds[i].pitch); return 1;
+    case 5: lua_pushnumber(L, taggedSounds[i].pitch); return 1;
+    case 6: PushNum(L, GetSoundTimePlayed(*s) * 1000.0); return 1;
+    default: SeekSound(*s, Num(L, 2, 0.0f) / 1000.0f); return 0;
     }
 }
 
@@ -739,17 +828,77 @@ static int L_setSoundVolume(lua_State* L) { return SoundOp(L, 2); }
 static int L_setSoundPitch(lua_State* L) { return SoundOp(L, 3); }
 static int L_getSoundVolume(lua_State* L) { return SoundOp(L, 4); }
 static int L_getSoundPitch(lua_State* L) { return SoundOp(L, 5); }
+static int L_getSoundTime(lua_State* L) { return SoundOp(L, 6); }
+static int L_setSoundTime(lua_State* L) { return SoundOp(L, 7); }
+
+/* Fade do som com tag (ou da musica com tag vazia). */
+static SndFade* FadeOf(const char* tag, float* cur) {
+    if (tag[0] == 0) {
+        *cur = musicVol;
+        return musicOn ? &musicFade : NULL;
+    }
+    const int i = TaggedFind(tag);
+    if (i < 0) return NULL;
+    *cur = taggedSounds[i].vol;
+    return &taggedSounds[i].fade;
+}
+
+static int L_soundFadeIn(lua_State* L) {
+    float cur;
+    SndFade* f = FadeOf(Str(L, 1), &cur);
+    if (f != NULL) FadeStart(f, Num(L, 2, 1.0f), Num(L, 3, 0.0f), Num(L, 4, 1.0f), 0);
+    return 0;
+}
+
+static int L_soundFadeOut(lua_State* L) {
+    float cur;
+    SndFade* f = FadeOf(Str(L, 1), &cur);
+    if (f != NULL) FadeStart(f, Num(L, 2, 1.0f), cur, Num(L, 3, 0.0f), 0);
+    return 0;
+}
+
+static int L_soundFadeCancel(lua_State* L) {
+    float cur;
+    SndFade* f = FadeOf(Str(L, 1), &cur);
+    if (f != NULL) f->on = 0;
+    return 0;
+}
+
+static int L_musicFadeIn(lua_State* L) {
+    if (musicOn) FadeStart(&musicFade, Num(L, 1, 1.0f), Num(L, 2, 0.0f), Num(L, 3, 1.0f), 0);
+    return 0;
+}
+
+static int L_musicFadeOut(lua_State* L) {
+    if (musicOn) FadeStart(&musicFade, Num(L, 1, 1.0f), musicVol, Num(L, 2, 0.0f), 0);
+    return 0;
+}
 
 static int L_luaSoundExists(lua_State* L) {
     lua_pushboolean(L, TaggedFind(Str(L, 1)) >= 0);
     return 1;
 }
 
-void LuaApi_PollSounds(void) {
+/* So roda com som de tag ou musica tocando: onSoundFinished, loop, fades e o stream da musica. */
+void LuaApi_PollSounds(float dt) {
+    if (musicOn) {
+        UpdateMusicStream(luaMusic);
+        if (musicFade.on) {
+            musicVol = FadeStep(&musicFade, dt);
+            SetMusicVolume(luaMusic, musicVol * SndLevel());
+            if (!musicFade.on && musicFade.stop) MusicStop();
+        }
+        if (musicOn && !musicLoop && !IsMusicStreamPlaying(luaMusic)) MusicStop();
+    }
     if (taggedCount <= 0) return;
     char tag[LUA_TAG_MAX];
     for (int i = 0; i < LUA_TAGGED_SOUNDS; i++) {
-        if (taggedSounds[i].snd == NULL || IsSoundPlaying(*taggedSounds[i].snd)) continue;
+        if (taggedSounds[i].snd == NULL) continue;
+        if (taggedSounds[i].fade.on) {
+            taggedSounds[i].vol = FadeStep(&taggedSounds[i].fade, dt);
+            SetSoundVolume(*taggedSounds[i].snd, taggedSounds[i].vol * SndLevel());
+        }
+        if (IsSoundPlaying(*taggedSounds[i].snd)) continue;
         memcpy(tag, taggedSounds[i].tag, sizeof(tag));
         if (taggedSounds[i].loop) PlaySound(*taggedSounds[i].snd);
         else TaggedDrop(i);
@@ -760,6 +909,7 @@ void LuaApi_PollSounds(void) {
 void LuaApi_Clear(void) {
     memset(taggedSounds, 0, sizeof(taggedSounds));
     taggedCount = 0;
+    MusicStop();
 }
 
 static int L_precacheSound(lua_State* L) {
@@ -901,9 +1051,11 @@ static int L_debugPrint(lua_State* L) {
     return 0;
 }
 
+/* close(): o script para de receber callbacks (fechado fora do callback). */
 static int L_close(lua_State* L) {
-    (void)L;   /* o script continua carregado, mas callbacks param ao dar erro; a Psych so o descarta */
-    return 0;
+    LuaCore_CloseScript(L);
+    lua_pushboolean(L, 1);
+    return 1;
 }
 
 int LuaApi_KeyCode(const char* name) {
@@ -931,8 +1083,7 @@ static char ControlKey(const char* name, char mode) {
     static const char* const lanes[4] = {"left", "down", "up", "right"};
     for (int l = 0; l < 4; l++) {
         if (strcmp(name, lanes[l]) != 0) continue;
-        const int k = PlayStatePlayerInput_Key(0, l);
-        return mode == 0 ? IsKeyPressed(k) : mode == 1 ? IsKeyDown(k) : IsKeyReleased(k);
+        return PlayStatePlayerInput_Lane(0, l, mode);
     }
     int k1 = 0, k2 = 0;
     if (!strcmp(name, "accept")) { k1 = KEY_ENTER; k2 = KEY_SPACE; }
@@ -1138,10 +1289,110 @@ static int L_endSong(lua_State* L) { return Request(L, PLAYSTATE_LUA_REQ_END); }
 static int L_restartSong(lua_State* L) { return Request(L, PLAYSTATE_LUA_REQ_RESTART); }
 static int L_exitSong(lua_State* L) { return Request(L, PLAYSTATE_LUA_REQ_EXIT); }
 
-/* startVideo/startDialogue sem suporte: como a Psych sem video, segue o fim da musica. */
+/* startVideo sem suporte: como a Psych sem video (startAndEnd), segue o fim ou a contagem. */
 static int L_mediaSkipped(lua_State* L) {
     LuaCore_MediaSkipped();
     lua_pushboolean(L, 1);
+    return 1;
+}
+
+static int L_startCountdown(lua_State* L) {
+    LuaCore_StartCountdown();
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+/* startDialogue(arquivo, musica) */
+static int L_startDialogue(lua_State* L) {
+    lua_pushboolean(L, LuaCore_StartDialogue(Str(L, 1), lua_isnoneornil(L, 2) ? NULL : Str(L, 2)));
+    return 1;
+}
+
+/* loadSong(nome, dificuldade): sem nome = a mesma musica (restart). */
+static int L_loadSong(lua_State* L) {
+    const char* name = lua_isnoneornil(L, 1) ? "" : Str(L, 1);
+    if (name[0] == 0) return Request(L, PLAYSTATE_LUA_REQ_RESTART);
+    LuaCore_LoadSong(name, lua_type(L, 2) == LUA_TNUMBER ? (int)lua_tonumber(L, 2) : -1);
+    lua_pushboolean(L, 1);
+    return 1;
+}
+
+static int L_addLuaScript(lua_State* L) {
+    lua_pushboolean(L, LuaCore_AddScript(Str(L, 1), Bool(L, 2, 0)));
+    return 1;
+}
+
+static int L_removeLuaScript(lua_State* L) {
+    lua_pushboolean(L, LuaCore_RemoveScript(Str(L, 1)) > 0);
+    return 1;
+}
+
+static int L_isRunning(lua_State* L) {
+    lua_pushboolean(L, LuaCore_IsRunning(Str(L, 1)));
+    return 1;
+}
+
+static int L_getRunningScripts(lua_State* L) {
+    LuaCore_PushRunning(L);
+    return 1;
+}
+
+/* setBlendMode(obj, 'add'/'multiply'/...) */
+static int L_setBlendMode(lua_State* L) {
+    LuaObj* o = Obj(L, 1);
+    if (o != NULL) o->blend = (uint8_t)LuaObj_BlendOf(Str(L, 2));
+    lua_pushboolean(L, o != NULL);
+    return 1;
+}
+
+static float Field(lua_State* L, int idx, const char* key, float def) {
+    lua_getfield(L, idx, key);
+    const float v = Num(L, -1, def);
+    lua_pop(L, 1);
+    return v;
+}
+
+/* createCamera(nome, {x, y, width, height, zoom}): so existe; addCamera poe na tela. */
+static int L_createCamera(lua_State* L) {
+    LuaCamera* c = LuaCam_At(LuaCam_Create(Str(L, 1)));
+    if (c == NULL) return 0;
+    if (lua_istable(L, 2)) {
+        c->x = Field(L, 2, "x", 0.0f);
+        c->y = Field(L, 2, "y", 0.0f);
+        c->w = Field(L, 2, "width", 0.0f);
+        c->h = Field(L, 2, "height", 0.0f);
+        c->zoom = Field(L, 2, "zoom", 0.0f);
+        if (c->zoom <= 0.0f) c->zoom = 1.0f;   /* Flixel: 0 = zoom padrao */
+    }
+    return 0;
+}
+
+/* addCamera(nome, posicao): FlxG.cameras.insert; [0 camGame, 1 camHUD, 2 camOther]. Sem posicao = topo. */
+static int L_addCamera(lua_State* L) {
+    const int pos = lua_isnoneornil(L, 2) ? 99 : (int)Num(L, 2, 99.0f);
+    LuaCam_SetAdded(LuaCam_Find(Str(L, 1)), 1, pos <= 1 ? 1 : pos == 2 ? 2 : 3);
+    return 0;
+}
+
+static int L_removeCamera(lua_State* L) {
+    LuaCam_SetAdded(LuaCam_Find(Str(L, 1)), 0, 0);
+    return 0;
+}
+
+static int CamFilterIndex(const char* cam) {
+    const LuaCam c = CamOf(cam);
+    return c == LCAM_GAME ? 0 : c == LCAM_HUD ? 1 : -1;
+}
+
+/* setCameraShader(cam, shader, index): index nomeia o filtro (setShaderFloat(index, ...)) */
+static int L_setCameraShader(lua_State* L) {
+    lua_pushboolean(L, LuaShader_CamAdd(CamFilterIndex(Str(L, 1)), Str(L, 2),
+                                        lua_isnoneornil(L, 3) ? NULL : Str(L, 3)));
+    return 1;
+}
+
+static int L_removeCameraShader(lua_State* L) {
+    lua_pushboolean(L, LuaShader_CamRemove(CamFilterIndex(Str(L, 1)), Str(L, 2)));
     return 1;
 }
 
@@ -1273,7 +1524,14 @@ static const luaL_Reg api[] = {
     {"getSoundVolume", L_getSoundVolume}, {"setSoundPitch", L_setSoundPitch}, {"getSoundPitch", L_getSoundPitch},
     {"luaSoundExists", L_luaSoundExists},
     {"endSong", L_endSong}, {"restartSong", L_restartSong}, {"exitSong", L_exitSong},
-    {"startVideo", L_mediaSkipped}, {"startDialogue", L_mediaSkipped},
+    {"startVideo", L_mediaSkipped}, {"startDialogue", L_startDialogue}, {"startCountdown", L_startCountdown},
+    {"loadSong", L_loadSong}, {"addLuaScript", L_addLuaScript}, {"removeLuaScript", L_removeLuaScript},
+    {"isRunning", L_isRunning}, {"getRunningScripts", L_getRunningScripts}, {"setBlendMode", L_setBlendMode},
+    {"createCamera", L_createCamera}, {"addCamera", L_addCamera}, {"removeCamera", L_removeCamera},
+    {"setCameraShader", L_setCameraShader}, {"removeCameraShader", L_removeCameraShader},
+    {"playMusic", L_playMusic}, {"soundFadeIn", L_soundFadeIn}, {"soundFadeOut", L_soundFadeOut},
+    {"soundFadeCancel", L_soundFadeCancel}, {"musicFadeIn", L_musicFadeIn}, {"musicFadeOut", L_musicFadeOut},
+    {"getSoundTime", L_getSoundTime}, {"setSoundTime", L_setSoundTime},
     {"openCustomSubstate", L_openCustomSubstate}, {"closeCustomSubstate", L_closeCustomSubstate},
     {"insertToCustomSubstate", L_insertToCustomSubstate},
     {"getHits", L_getHits}, {"getPlaybackSpeed", L_getPlaybackSpeed}, {"getMaxHealth", L_getMaxHealth},
@@ -1282,30 +1540,25 @@ static const luaL_Reg api[] = {
 
 /* Sem equivalente no engine: existem para o script nao quebrar. */
 static const char* const nops[] = {
-    "setBlendMode", "setTextItalic", "removeFromGroup", "updateHitboxFromGroup", "setHealthBarColors",
-    "setTimeBarColors", "playMusic", "soundFadeIn", "soundFadeOut", "soundFadeCancel", "setSoundTime",
-    "musicFadeIn", "musicFadeOut", "addMisses", "addHits", "addCombo", "addNPS", "setMisses", "setHits",
-    "setRatingPercent", "setRatingName", "setRatingFC", "changePresence", "startCountdown", "loadSong", "addHaxeLibrary", "runHaxeFunction", "setCameraShader", "removeCameraShader",
-    "setShaderSampler2D", "setShaderBool", "setShaderBoolArray", "setShaderIntArray", "initSaveData",
-    "flushSaveData", "setDataFromSave", "saveFile", "deleteFile", "changeCursor", "createCamera", "addCamera",
-    "removeCamera", "addLuaScript", "removeLuaScript", "setGlobalFromScript", "loopTheSong",
+    "setTextItalic", "removeFromGroup", "updateHitboxFromGroup", "setHealthBarColors",
+    "setTimeBarColors", "addMisses", "addHits", "addCombo", "addNPS", "setMisses", "setHits",
+    "setRatingPercent", "setRatingName", "setRatingFC", "changePresence", "addHaxeLibrary", "runHaxeFunction",
+    "setShaderSampler2D", "setShaderBool", "setShaderBoolArray", "setShaderIntArray",
+    "changeCursor", "setGlobalFromScript", "loopTheSong",
     "setPlaybackSpeed", "addPlaybackSpeed", "changeMaxHealth", "addTiltshiftEffect", "addInvertEffect",
     "addGlitchShader", "luaTrace", "callScript", "setRatingString", "resetCamCache", "loadScript",
     "doChromaticPulse", "addHScript", "removeHScript", "callOnHScript", "setOnHScript", "addInstance",
-    "callMethod", "callMethodFromClass", "createInstance", "instanceArg", "addToGroup", "eraseSaveData",
+    "callMethod", "callMethodFromClass", "createInstance", "instanceArg", "addToGroup",
     "setTextAutoSize", "setTextHeight", "updateScoreText", "unlockAchievement", "changeDiscordPresence",
     "changeDiscordClientID", "loadAnimateAtlas", "addAnimationBySymbol", "addAnimationBySymbolIndices",
 };
 static const char* const falses[] = {
-    "objectsOverlap", "checkFileExists", "anyGamepadJustPressed", "anyGamepadPressed", "anyGamepadReleased",
-    "gamepadJustPressed", "gamepadPressed", "gamepadReleased", "getDataFromSave", "getTextFromFile",
-    "getPixelColor", "getRunningScripts", "isRunning", "getGlobalFromScript", "getTextFont",
-    "directoryFileList", "achievementExists", "isAchievementUnlocked",
+    "objectsOverlap", "getPixelColor", "getGlobalFromScript", "getTextFont", "achievementExists",
+    "isAchievementUnlocked",
 };
 /* Getters numericos sem equivalente: 0 (false quebraria contas no script). */
 static const char* const zeros[] = {
-    "getSoundTime", "gamepadAnalogX", "gamepadAnalogY", "getAchievementScore", "setAchievementScore",
-    "addAchievementScore",
+    "getAchievementScore", "setAchievementScore", "addAchievementScore",
 };
 static const char* const effects[] = {
     "addChromaticAbberationEffect", "addScanlineEffect", "addScanLineEffect", "addGrainEffect", "addVCREffect",
@@ -1369,6 +1622,7 @@ void LuaApi_Register(lua_State* L) {
         lua_setfield(L, -2, effects[i]);
     }
     lua_pop(L, 1);
+    LuaIo_Register(L);
     if (luaL_loadbufferx(L, kCompat, sizeof(kCompat) - 1, "=compat", "t") == LUA_OK) {
         lua_pushstring(L, luaRootDir[0] ? luaRootDir : "assets");
         if (lua_pcall(L, 1, 0, 0) != LUA_OK) lua_pop(L, 1);

@@ -5,6 +5,7 @@
 
 
 #include "characters/Character.h"
+#include "core/AudioPath.h"
 #include "scenes/gameplay/flow/PlayStateDeath.h"
 #include "scenes/gameplay/audio/PlayStateAudio.h"
 #include "scenes/gameplay/visual/PlayStateCamera.h"
@@ -26,10 +27,10 @@ void PlayStateDeath_LoadAnimations(Character* bf) {
 }
 
 void PlayStateDeath_LoadSounds(void) {
-    deathSounds = LoadSound("assets/sounds/fnf_loss_sfx.ogg");
-    deathMusic = LoadMusicStream("assets/music/gameOver.ogg");
+    deathSounds = AudioPath_LoadSound("assets/sounds/fnf_loss_sfx.ogg");
+    deathMusic = AudioPath_LoadMusic("assets/music/gameOver.ogg");
     deathMusic.looping = 1;
-    deathMusicEnd = LoadMusicStream("assets/music/gameOverEnd.ogg");
+    deathMusicEnd = AudioPath_LoadMusic("assets/music/gameOverEnd.ogg");
     deathMusicEnd.looping = 0;
 }
 

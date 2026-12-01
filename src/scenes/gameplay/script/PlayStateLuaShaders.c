@@ -404,6 +404,48 @@ static void EndLayer(int cam) {
     }
 }
 
+/* setCameraShader(cam, shader, index): filtro da camera; os uniforms ficam num objeto nunca adicionado com a
+ * tag index (setShaderFloat(index, ...) funciona). Sprite visivel com essa tag: usa "__cam:index". */
+static LuaObj* CamShaderObj(const char* index, char create) {
+    LuaObj* o = LuaObj_Find(index);
+    if (o != NULL && !o->added) return o;
+    char tag[LUA_TAG_MAX];
+    snprintf(tag, sizeof(tag), "__cam:%s", index);
+    o = LuaObj_Find(tag);
+    if (o == NULL && create) o = LuaObj_Make(LuaObj_Find(index) ? tag : index, LOBJ_SPRITE);
+    return o;
+}
+
+char LuaShader_CamAdd(int cam, const char* shader, const char* index) {
+    if (cam < 0 || cam > 1 || shader == NULL || shader[0] == 0) return 0;
+    int sh = LuaShader_Find(shader);
+    if (sh < 0) sh = LuaShader_Init(shader);
+    if (sh < 0) return 0;
+    LuaObj* o = CamShaderObj(index != NULL && index[0] ? index : shader, 1);
+    if (o == NULL) return 0;
+    o->shader = (short)sh;
+    const short idx = (short)LuaObj_Index(o);
+    for (int k = 0; k < filterCount[cam]; k++)
+        if (filters[cam][k] == idx) return 1;
+    if (filterCount[cam] >= LUA_FILTERS_MAX) return 0;
+    filters[cam][filterCount[cam]++] = idx;
+    return 1;
+}
+
+char LuaShader_CamRemove(int cam, const char* index) {
+    if (cam < 0 || cam > 1 || index == NULL) return 0;
+    const LuaObj* o = CamShaderObj(index, 0);
+    if (o == NULL) return 0;
+    const short idx = (short)LuaObj_Index(o);
+    for (int k = 0; k < filterCount[cam]; k++) {
+        if (filters[cam][k] != idx) continue;
+        memmove(&filters[cam][k], &filters[cam][k + 1], sizeof(short) * (size_t)(filterCount[cam] - k - 1));
+        filterCount[cam]--;
+        return 1;
+    }
+    return 0;
+}
+
 char PlayStateLua_BeginWorldFilters(void) {
     return BeginLayer(0);
 }

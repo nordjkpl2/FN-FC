@@ -41,6 +41,7 @@
 #include "logic/dialogue/DialogueBox.h"
 #include "scenes/Transition.h"
 #include "rendering/cpu/ImagePrefetch.h"
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
@@ -69,6 +70,7 @@ static Song song;
 
 // dialogo da Psych antes da contagem (dialogue.json da musica)
 static char dialogueOn;
+static char dialogueLua;   /* aberto por startDialogue de script: no fim o Lua segue (contagem ou fim) */
 static int dialogueLine;   /* fala atual (onNextDialogue) */
 static DialogueFile dialogueFile;
 
@@ -109,9 +111,31 @@ static const char* OpponentName(void) {
 /* Os que so mexem em animacao ou popup vao direto para o modulo dono. */
 /* ------------------------------------------------------------------ */
 
+/* health_drain/shake_screen do personagem que cantou (JS Engine). parts = pedacos de nota (1 na cabeca;
+   no hold, fracao de step deste frame: a Psych drena/treme a cada pedaco do sustain). Vida da Psych = 2x. */
+static void CharHitFx_Apply(const Character* c, char drain, float parts) {
+    const CharHitFx* fx = &c->hitFx;
+    if (drain && fx->healthDrain && oppDrain <= 0.0f) {   /* opcao de drain ligada ja drena */
+        const float floor = (fx->drainFloor != 0.0f ? fx->drainFloor : 0.1f) * 0.5f;
+        if (PlayStateHealth_Get() > floor)
+            PlayStateHealth_Drain((fx->drainAmount != 0.0f ? fx->drainAmount : 0.023f) * 0.5f * parts);
+    }
+    if (fx->shakeScreen && fx->shakeIntensity > 0.0f) {
+        const float secs = fx->shakeDuration / PlayStateAudio_Speed();
+        PlayStateCamera_Shake(0, fx->shakeIntensity, secs);
+        PlayStateCamera_Shake(1, fx->shakeIntensity * 0.5f, secs);
+    }
+}
+
+static float HoldParts(void) {
+    const double step = PlayStateBeat_StepCrochet();
+    return step > 0.0 ? (float)(RayGame_DeltaTime() * PlayStateAudio_Speed() / step) : 0.0f;
+}
+
 static void Event_OpponentHit(Note* note) {
     if (oppDrain > 0.0f)
         PlayStateHealth_Drain(oppDrain);   // drain nunca mata: para em 0
+    CharHitFx_Apply(PlayStateAnimations_Dad(), 1, 1.0f);
     PlayStateAnimations_OpponentHit(note);
     PlayStateStrums_ConfirmDad(note->id);
     PlayStateLua_NoteHit(note);
@@ -127,6 +151,7 @@ static void Event_BotHit(Note* note) {
     }
     else if (oppDrain > 0.0f)
         PlayStateHealth_Drain(oppDrain);    // a IA do BF acertando desconta a vida, como o oponente
+    CharHitFx_Apply(PlayStateAnimations_Bf(), !gameOptions.botplay, 1.0f);
     PlayStateAnimations_BotHit(note);
     PlayStateStrums_ConfirmBf(note->id);
     PlayStateLua_NoteHit(note);
@@ -142,17 +167,20 @@ static void HoldCover(const Note* note) {
 }
 
 static void Event_OpponentHold(const Note* note) {
+    CharHitFx_Apply(PlayStateAnimations_Dad(), 1, HoldParts());
     PlayStateAnimations_OpponentHold(note);
     HoldCover(note);
 }
 
 static void Event_BotHold(const Note* note) {
+    CharHitFx_Apply(PlayStateAnimations_Bf(), !gameOptions.botplay, HoldParts());
     PlayStateAnimations_BotHold(note);
     HoldCover(note);
 }
 
 static void Event_PlayerHold(const Note* note) {
     PlayStateHealth_AddForSide(0.04f * RayGame_DeltaTime(), (char)note->mustHit);
+    CharHitFx_Apply(note->mustHit ? PlayStateAnimations_Bf() : PlayStateAnimations_Dad(), 0, 0.0f);
     if (note->mustHit) PlayStateAnimations_PlayerHold(note);
     else PlayStateAnimations_OpponentHold(note);   // jogador no lado do oponente (Co-Op ou Play as)
     HoldCover(note);
@@ -161,6 +189,7 @@ static void Event_PlayerHold(const Note* note) {
 static void Event_PlayerHit(Note* note, PlayerRating rating) {
     PlayStateRatingPopups_Show(rating);
     PlayStateText_Bump();
+    CharHitFx_Apply(note->mustHit ? PlayStateAnimations_Bf() : PlayStateAnimations_Dad(), 0, 0.0f);
     if (note->mustHit) PlayStateAnimations_PlayerHit(note);
     else PlayStateAnimations_OpponentHit(note);
     if (!NoteTypes_Get(note->type)->noSplash)
@@ -338,8 +367,9 @@ static void LoadMark_End(double start) {
 // Psych (script padrao): dialogue.json so no Story Mode e so na primeira vez (o restart pula).
 static void StartDialogue(void) {
     dialogueOn = 0;
+    dialogueLua = 0;
     dialogueLine = 0;
-    if (!returnToWeek || testMode != PLAYSTATE_TEST_FULL) return;
+    if (!returnToWeek || testMode != PLAYSTATE_TEST_FULL || PlayStateLua_ScriptDialogue()) return;
 
     char path[512];
     if (!Dialogue_FindForSong(songDir, path, sizeof(path)) || !Dialogue_Load(path, &dialogueFile) ||
@@ -350,6 +380,19 @@ static void StartDialogue(void) {
     DialogueBox_Begin(ModPath_Root(songDir, root, sizeof(root)) ? root : NULL);
     DialogueBox_Start(&dialogueFile);
     dialogueOn = 1;
+}
+
+/* startDialogue('dialogue', musica) de script (a musica fica com o Lua). */
+static char OpenLuaDialogue(const char* path) {
+    if (dialogueOn) return 1;
+    if (!Dialogue_Load(path, &dialogueFile) || dialogueFile.count == 0) return 0;
+    char root[512];
+    DialogueBox_Begin(ModPath_Root(songDir, root, sizeof(root)) ? root : NULL);
+    DialogueBox_Start(&dialogueFile);
+    dialogueOn = 1;
+    dialogueLua = 1;
+    dialogueLine = 0;
+    return 1;
 }
 
 static void PlayState_Create([[maybe_unused]] RayScene* scene) {
@@ -398,6 +441,8 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
     LoadMark("characters");
 
     // Scripts Lua (VM so se houver): o stage .lua roda la, aqui o stage le so o .json.
+    PlayStateLua_SetStory(returnToWeek && testMode == PLAYSTATE_TEST_FULL, 0);
+    PlayStateLua_SetDialogueHook(OpenLuaDialogue);
     PlayStateStage_SetScriptOwned(PlayStateLua_Load(&song, songDir, song.stage));
     PlayStateStage_Load(&stage, song.stage, songDir,
                         PlayStateAnimations_Gf(), PlayStateAnimations_Dad(), PlayStateAnimations_Bf());
@@ -510,6 +555,36 @@ static void ResumeMenuMusic(void) {
     }
 }
 
+// loadSong(nome, dificuldade) de script: outra musica da mesma pasta (nome ou formatado como a Psych).
+static char LoadLuaSong(void) {
+    char name[128], dir[512];
+    const int diff = PlayStateLua_TakeLoadSong(name, sizeof(name));
+    if (name[0] == 0 || strstr(name, "..") != NULL) return 0;
+    char parent[512];
+    snprintf(parent, sizeof(parent), "%s", songDir);
+    for (size_t n = strlen(parent); n > 0 && (parent[n - 1] == '/' || parent[n - 1] == '\\'); --n)
+        parent[n - 1] = 0;
+    char* slash = strrchr(parent, '/');
+    char* bslash = strrchr(parent, '\\');
+    if (bslash != NULL && (slash == NULL || bslash > slash)) slash = bslash;
+    if (slash == NULL) return 0;
+    *slash = 0;
+    snprintf(dir, sizeof(dir), "%s/%s", parent, name);
+    if (!DirectoryExists(dir)) {   // Paths.formatToSongPath: minusculas, espaco vira '-'
+        for (char* c = name; *c; c++) *c = *c == ' ' ? '-' : (char)tolower((unsigned char)*c);
+        snprintf(dir, sizeof(dir), "%s/%s", parent, name);
+        if (!DirectoryExists(dir)) {
+            Log_WarnF("Lua loadSong: musica nao encontrada: %s", name);
+            return 0;
+        }
+    }
+    PlayState_SetSongDirKeep(dir);
+    if (diff >= 0) PlayState_SetDiff(diff == 0 ? "easy" : diff == 2 ? "hard" : "");
+    overrideP2[0] = 0;
+    PlayState_SetScene();
+    return 1;
+}
+
 // Retorna 1 se a cena mudou (fim da musica).
 static char UpdateSong(void) {
     PlayStateAudio_Update();
@@ -523,6 +598,8 @@ static char UpdateSong(void) {
         PlayState_SetScene();
         return 1;
     }
+    if (luaReq == PLAYSTATE_LUA_REQ_LOADSONG && LoadLuaSong())
+        return 1;
     if (luaReq == PLAYSTATE_LUA_REQ_EXIT) {
         ResumeMenuMusic();
         LeaveGameplay(1);
@@ -656,10 +733,17 @@ static void PlayState_Update(RayScene* scene) {
         if (DialogueBox_Update(dt, accept, back)) {
             DialogueBox_End();
             dialogueOn = 0;
+            if (dialogueLua) {
+                dialogueLua = 0;
+                PlayStateLua_DialogueDone();
+            }
         } else if (accept && !back) {   // onSkipDialogue (texto completado) / onNextDialogue (proxima fala)
             if (typing) PlayStateLua_Dialogue(1, dialogueLine);
             else if (dialogueLine + 1 < dialogueFile.count) PlayStateLua_Dialogue(0, ++dialogueLine);
         }
+    }
+    else if (PlayStateLua_CountdownHeld()) {
+        // onStartCountdown devolveu Function_Stop: so os scripts rodam (timers, startDialogue)
     }
     else if (PlayStateBeat_InCountdown()) {
         PlayStateBeat_Countdown(dt * PlayStateAudio_Speed()); // contagem no ritmo da musica
@@ -734,7 +818,7 @@ static void CoopName(int slot, char* out, size_t size) {
 }
 
 static void DrawHud(float dt) {
-    if (dialogueOn) { // Psych: receptores so aparecem na contagem
+    if (dialogueOn || PlayStateLua_CountdownHeld()) { // Psych: receptores so aparecem na contagem
         PlayStateHealth_Draw(PlayStateAnimations_Dad()->icon, PlayStateAnimations_Bf()->icon);
         PlayStateText_Draw(gameOptions.showScore, gameOptions.scorePosition);
         return;
@@ -801,6 +885,7 @@ static void DrawScene(float dt) {
     ClearBackground(BLACK); // Psych: cor de fundo da camera e preta
 
     DrawWorld(dt);
+    PlayStateLua_DrawCams(1);   // addCamera(nome, 1)
 
     const char hudFiltered = PlayStateLua_BeginHudFilters();   // camHUD.setFilters
     PlayStateCamera_BeginHUD();
@@ -812,8 +897,10 @@ static void DrawScene(float dt) {
     }
     Render_StopCamera();
     if (hudFiltered) PlayStateLua_EndHudFilters();
+    PlayStateLua_DrawCams(2);
     PlayStateEvents_Draw(); // camOther: fades cobrem a tela (HUD incluso), sem zoom/giro do HUD
     PlayStateLua_DrawOther();
+    PlayStateLua_DrawCams(3);
     PlayStateChartInfo_Draw(); // debug: por cima de tudo
     if (dialogueOn) {
         PlayStateCamera_BeginHUD();

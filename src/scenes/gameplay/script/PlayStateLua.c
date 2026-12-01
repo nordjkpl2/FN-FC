@@ -72,6 +72,7 @@ typedef struct {
     uint64_t warned;    /* bit = erro daquele callback ja foi para o log (a Psych segue chamando) */
     char decVars;       /* usa curDecBeat/curDecStep: atualizados por frame so nele */
     char pending;       /* chunk compilado esperando o Create */
+    char dead;          /* close()/removeLuaScript: sem callbacks; fechado fora de callback (Compact) */
 } Script;
 
 typedef struct {
@@ -95,6 +96,13 @@ static uint64_t anyMask;    /* uniao das mascaras: callbacks de input/spawn/som 
 /* onEndSong com Function_Stop segura o fim ate endSong()/startVideo()/startDialogue() (Psych sem video) */
 static char endBlocked, endRetry, inEndSong;
 static uint8_t luaRequest;  /* LuaCore_Request: fim/restart/saida pedidos por script */
+/* onStartCountdown com Function_Stop: contagem parada ate startCountdown()/startDialogue()/startVideo() */
+static char countHeld, countRetry, inCount, countStarted;
+static char storyMode, seenCutscene;
+static int deadCount;
+static char loadSongName[128];
+static int loadSongDiff;
+static char (*dialogueHook)(const char* path);
 /* openCustomSubstate */
 static char subName[LUA_TAG_MAX];
 static char subOpen, subFrozen;
@@ -234,6 +242,7 @@ static void LuaVars_Clear(void) {
 
 static void RefreshMask(Script* s) {
     s->mask = 0;
+    if (s->dead) return;
     for (int c = 0; c < CB_COUNT; c++) {
         if (lua_getglobal(s->L, cbNames[c]) == LUA_TFUNCTION) s->mask |= CB_BIT(c);
         lua_pop(s->L, 1);
@@ -360,7 +369,7 @@ void LuaCore_CallNamed(const char* fn, const char* a1, const char* a2) {
     callDepth++;
     for (int i = 0; i < scriptCount; i++) {
         lua_State* L = scripts[i].L;
-        if (scripts[i].pending) continue;
+        if (scripts[i].pending || scripts[i].dead) continue;
         if (lua_getglobal(L, fn) != LUA_TFUNCTION) { lua_pop(L, 1); continue; }
         lua_pushstring(L, a1);
         lua_pushstring(L, a2);
@@ -374,8 +383,61 @@ void LuaCore_Request(int kind) {
     if (kind == PLAYSTATE_LUA_REQ_END) endRetry = 1;   /* endSong(): chama onEndSong de novo */
 }
 
+static const char* BaseName(const char* path, char* out, size_t cap);
+
+/* Psych startAndEnd: no fim segue o fim, senao tenta a contagem de novo. */
 void LuaCore_MediaSkipped(void) {
-    if (endBlocked || inEndSong) endRetry = 1;   /* sem video/dialogo: segue o fim como a Psych (startAndEnd) */
+    if (endBlocked || inEndSong) endRetry = 1;
+    else LuaCore_StartCountdown();
+}
+
+static void SetAllBool(const char* name, char v) {
+    for (int i = 0; i < scriptCount; i++) SetBool(scripts[i].L, name, v);
+}
+
+/* onStartCountdown; Function_Stop segura. startCountdown() dentro dele tenta de novo depois. */
+static void TryCountdown(void) {
+    for (int tries = 0; tries < 4; tries++) {
+        countRetry = 0;
+        inCount = 1;
+        countHeld = CallAllR(CB_STARTCOUNT, NULL, NULL);
+        inCount = 0;
+        if (!countHeld) {
+            countStarted = 1;
+            SetAllBool("startedCountdown", 1);
+            CallAll(CB_COUNTSTARTED, NULL);
+            seenCutscene = 1;
+            return;
+        }
+        if (!countRetry) return;
+    }
+}
+
+void LuaCore_StartCountdown(void) {
+    if (inCount) countRetry = 1;
+    else if (countHeld) TryCountdown();
+}
+
+/* startDialogue(arquivo, musica): data/<musica do jogo>/<arquivo>.json. Sem arquivo = startAndEnd. */
+char LuaCore_StartDialogue(const char* file, const char* music) {
+    char song[128], path[512], rel[300];
+    BaseName(luaSongDir, song, sizeof(song));
+    snprintf(path, sizeof(path), "%s/%s.json", luaSongDir, file);
+    snprintf(rel, sizeof(rel), "data/%s/%s.json", song, file);
+    if (dialogueHook != NULL && strstr(file, "..") == NULL &&
+        (FileExists(path) || LuaCore_Find(rel, path, sizeof(path))) && dialogueHook(path)) {
+        if (music != NULL && music[0] != 0) LuaApi_DialogueMusic(music, 1);
+        return 1;
+    }
+    Log_WarnF("Lua startDialogue: dialogo nao encontrado: %s", file);
+    LuaCore_MediaSkipped();
+    return 0;
+}
+
+void LuaCore_LoadSong(const char* name, int diff) {
+    snprintf(loadSongName, sizeof(loadSongName), "%s", name);
+    loadSongDiff = diff;
+    luaRequest = PLAYSTATE_LUA_REQ_LOADSONG;
 }
 
 char LuaCore_SubstateOpen(void) {
@@ -427,7 +489,7 @@ int LuaCore_CallGlobalFrom(lua_State* from, const char* fn) {
     int n = 0;
     for (int i = 0; i < scriptCount; i++) {
         lua_State* L = scripts[i].L;
-        if (L == from || scripts[i].pending) continue;
+        if (L == from || scripts[i].pending || scripts[i].dead) continue;
         if (lua_getglobal(L, fn) != LUA_TFUNCTION) { lua_pop(L, 1); continue; }
         if (lua_pcall(L, 0, 0, 0) != LUA_OK) Warn(&scripts[i], fn);
         n++;
@@ -469,8 +531,8 @@ static void SetGlobals(lua_State* L, const char* path) {
     SetStr(L, "currentModDirectory", "");
     SetStr(L, "difficultyName", "hard");
     SetNum(L, "difficulty", 1);
-    SetBool(L, "isStoryMode", 0);
-    SetBool(L, "seenCutscene", 1);
+    SetBool(L, "isStoryMode", storyMode);
+    SetBool(L, "seenCutscene", seenCutscene);
     SetBool(L, "hasVocals", 1);
     SetNum(L, "week", 0);
     SetStr(L, "weekRaw", "");
@@ -577,11 +639,11 @@ static int Panic(lua_State* L) {
     return 0;
 }
 
-/* Compila o script (o chunk fica na pilha ate o Create). Retorna 1 se entrou. */
-static char AddScript(const char* path) {
+/* Compila o script (o chunk fica na pilha ate o Create). Retorna 1 se entrou. dup = 1: mesmo se ja roda. */
+static char AddScriptEx(const char* path, char dup) {
     if (scriptCount >= LUA_SCRIPTS_MAX) return 0;
-    for (int i = 0; i < scriptCount; i++)
-        if (strcmp(scripts[i].path, path) == 0) return 1;
+    for (int i = 0; i < scriptCount && !dup; i++)
+        if (strcmp(scripts[i].path, path) == 0 && !scripts[i].dead) return 1;
     char* text = LoadFileText(path);
     if (text == NULL) return 0;
 
@@ -615,6 +677,10 @@ static char AddScript(const char* path) {
     s->decVars = strstr(text, "curDec") != NULL;
     s->pending = 1;
     return 1;
+}
+
+static char AddScript(const char* path) {
+    return AddScriptEx(path, 0);
 }
 
 static int CmpNoCase(const void* a, const void* b) {
@@ -671,6 +737,7 @@ static void CloseAll(void) {
         UnloadFileText(scripts[i].src);
     }
     scriptCount = 0;
+    deadCount = 0;
 }
 
 char PlayStateLua_Load(const Song* song, const char* songDir, const char* stageName) {
@@ -699,17 +766,129 @@ char PlayStateLua_Active(void) {
     return scriptCount > 0;
 }
 
+static void RunOne(Script* s) {
+    s->pending = 0;
+    SetLateGlobals(s->L);
+    if (lua_pcall(s->L, 0, 0, 0) != LUA_OK) Warn(s, "topo do script");
+    RefreshMask(s);
+    CallOne(s, CB_CREATE, NULL);
+    RefreshMask(s);
+}
+
 static void RunPending(void) {
+    for (int i = 0; i < scriptCount; i++)
+        if (scripts[i].pending) RunOne(&scripts[i]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Scripts em jogo: addLuaScript/removeLuaScript/close/isRunning       */
+/* ------------------------------------------------------------------ */
+
+/* Psych findScript: <x>.lua no mod da musica, depois assets/ ("mods/" no comeco e ignorado). */
+static char ScriptRel(const char* file, char* rel, size_t cap) {
+    if (strncmp(file, "mods/", 5) == 0) file += 5;
+    if (file[0] == 0 || strstr(file, "..") != NULL) return 0;
+    const size_t n = strlen(file);
+    snprintf(rel, cap, n > 4 && strcmp(file + n - 4, ".lua") == 0 ? "%s" : "%s.lua", file);
+    return 1;
+}
+
+/* Caminho do script termina em rel (separador antes). */
+static char PathIs(const char* path, const char* rel) {
+    const size_t a = strlen(path), b = strlen(rel);
+    if (b > a) return 0;
+    for (size_t i = 0; i < b; i++) {
+        char x = path[a - b + i], y = rel[i];
+        if (x == '\\') x = '/';
+        if (y == '\\') y = '/';
+        if (tolower((unsigned char)x) != tolower((unsigned char)y)) return 0;
+    }
+    return a == b || path[a - b - 1] == '/' || path[a - b - 1] == '\\';
+}
+
+static void SpawnHook(const Note* note);
+
+static void RefreshHooks(void) {
+    RefreshAnyMask();
+    PlayStateNoteSpawn_SetSpawnHook((anyMask & CB_BIT(CB_SPAWNNOTE)) ? SpawnHook : NULL);
+}
+
+char LuaCore_AddScript(const char* file, char dup) {
+    char rel[256], path[512];
+    if (!ScriptRel(file, rel, sizeof(rel)) || !LuaCore_Find(rel, path, sizeof(path))) {
+        Log_WarnF("Lua addLuaScript: nao encontrado: %s", file);
+        return 0;
+    }
+    const int before = scriptCount;
+    if (!AddScriptEx(path, dup) || scriptCount == before) return 0;   /* ja rodando */
+    Script* s = &scripts[scriptCount - 1];
+    SetBool(s->L, "startedCountdown", countStarted);
+    RunOne(s);
+    RefreshHooks();
+    return 1;
+}
+
+static void Kill(Script* s) {
+    if (s->dead) return;
+    s->dead = 1;
+    s->mask = 0;
+    deadCount++;
+}
+
+int LuaCore_RemoveScript(const char* file) {
+    char rel[256];
+    if (!ScriptRel(file, rel, sizeof(rel))) return 0;
+    int n = 0;
+    for (int i = 0; i < scriptCount; i++)
+        if (!scripts[i].dead && PathIs(scripts[i].path, rel)) { Kill(&scripts[i]); n++; }
+    if (n > 0) RefreshHooks();
+    return n;
+}
+
+void LuaCore_CloseScript(lua_State* L) {
+    Script* s = ScriptOf(L);
+    if (s == NULL) return;
+    Kill(s);
+    RefreshHooks();
+}
+
+char LuaCore_IsRunning(const char* file) {
+    char rel[256];
+    if (!ScriptRel(file, rel, sizeof(rel))) return 0;
+    for (int i = 0; i < scriptCount; i++)
+        if (!scripts[i].dead && PathIs(scripts[i].path, rel)) return 1;
+    return 0;
+}
+
+void LuaCore_PushRunning(lua_State* L) {
+    lua_newtable(L);
+    int n = 0;
+    for (int i = 0; i < scriptCount; i++) {
+        if (scripts[i].dead) continue;
+        lua_pushstring(L, scripts[i].path);
+        lua_rawseti(L, -2, ++n);
+    }
+}
+
+/* Fecha os mortos fora de qualquer callback (o script pode ter pedido o proprio fim). */
+static void Compact(void) {
+    int w = 0;
     for (int i = 0; i < scriptCount; i++) {
         Script* s = &scripts[i];
-        if (!s->pending) continue;
-        s->pending = 0;
-        SetLateGlobals(s->L);
-        if (lua_pcall(s->L, 0, 0, 0) != LUA_OK) Warn(s, "topo do script");
-        RefreshMask(s);
-        CallOne(s, CB_CREATE, NULL);
-        RefreshMask(s);
+        if (s->dead) {
+            lua_close(s->L);
+            UnloadFileText(s->src);
+            continue;
+        }
+        if (w != i) {
+            scripts[w] = *s;
+            *(int*)lua_getextraspace(scripts[w].L) = w;
+        }
+        w++;
     }
+    scriptCount = w;
+    deadCount = 0;
+    RefreshHooks();
 }
 
 void PlayStateLua_Create(void) {
@@ -746,18 +925,18 @@ void PlayStateLua_CreatePost(void) {
     for (int i = 0; i < scriptCount; i++) RefreshMask(&scripts[i]);
     RefreshAnyMask();
     PlayStateNoteSpawn_SetSpawnHook((anyMask & CB_BIT(CB_SPAWNNOTE)) ? SpawnHook : NULL);
-    for (int i = 0; i < scriptCount; i++) SetBool(scripts[i].L, "startedCountdown", 1);
-    CallAll(CB_STARTCOUNT, NULL);
-    CallAll(CB_COUNTSTARTED, NULL);
+    TryCountdown();
 }
 
 static void ResetFlow(void) {
     SubstateReset();
     endBlocked = endRetry = inEndSong = 0;
+    countHeld = countRetry = inCount = countStarted = 0;
     luaRequest = 0;
     anyMask = 0;
     PlayStateNoteSpawn_SetSpawnHook(NULL);
     LuaApi_Clear();
+    LuaIo_Clear();
 }
 
 char PlayStateLua_SkipCountdown(void) {
@@ -778,6 +957,7 @@ void PlayStateLua_Restart(void) {
     if (paths == NULL) return;
     const int n = scriptCount;
     for (int i = 0; i < n; i++) memcpy(paths[i], scripts[i].path, sizeof(paths[i]));
+    seenCutscene = 1;   /* Psych: o restart nao repete a cena */
     ResetFlow();
     CallAll(CB_DESTROY, NULL);
     CloseAll();
@@ -811,7 +991,10 @@ void PlayStateLua_Unload(void) {
 /* Frame e callbacks                                                   */
 /* ------------------------------------------------------------------ */
 
+static void Compact(void);
+
 void PlayStateLua_Update(float dt) {
+    if (deadCount > 0 && callDepth == 0) Compact();
     if (scriptCount == 0) return;
     const char inCountdown = PlayStateBeat_InCountdown();
     if (wasCountdown && !inCountdown) {
@@ -820,7 +1003,7 @@ void PlayStateLua_Update(float dt) {
     }
     LuaTween_Update(dt);
     LuaObj_UpdateAll(dt);
-    LuaApi_PollSounds();   /* onSoundFinished: so com som de tag tocando */
+    LuaApi_PollSounds(dt);   /* onSoundFinished: so com som de tag tocando */
 
     const double stepMs = PlayStateBeat_StepCrochet() * 1000.0;
     const double ms = PlayStateBeat_Time() * 1000.0;
@@ -852,6 +1035,19 @@ void PlayStateLua_Step(int step) {
     if (scriptCount == 0) return;
     for (int i = 0; i < scriptCount; i++) SetNum(scripts[i].L, "curStep", step);
     CallAll(CB_STEP, NULL);
+}
+
+/* Skip time da pausa: os steps pulados passam pelos scripts (onStepHit/onBeatHit + onUpdate com elapsed 0).
+   Sem isso, quem espera curStep == N (creditos que saem num step) fica preso a musica inteira. */
+void PlayStateLua_SeekSteps(int from, int to) {
+    if (scriptCount == 0) return;
+    const double e = 0.0;
+    const Args a = {"n", {&e}};
+    for (int s = from + 1; s <= to; s++) {
+        PlayStateLua_Step(s);
+        if ((s & 3) == 0) PlayStateLua_Beat(s >> 2);
+        CallAll(CB_UPDATE, &a);
+    }
 }
 
 void PlayStateLua_Section(int section, char mustHit) {
@@ -979,9 +1175,8 @@ void PlayStateLua_Resume(void) {
 void PlayStateLua_Keys(char pre, const char* hit) {
     if (scriptCount == 0 || !(anyMask & CB_KEYS) || gameOptions.botplay) return;
     for (int i = 0; i < 4; i++) {
-        const int key = PlayStatePlayerInput_Key(0, i);
         const Args a = {"i", {&i}};
-        if (IsKeyPressed(key)) {
+        if (PlayStatePlayerInput_Lane(0, i, 0)) {
             if (pre) {
                 CallAll(CB_KEYPRESSPRE, &a);
             } else {
@@ -989,8 +1184,42 @@ void PlayStateLua_Keys(char pre, const char* hit) {
                 CallAll(CB_KEYPRESS, &a);
             }
         }
-        if (IsKeyReleased(key)) CallAll(pre ? CB_KEYRELEASEPRE : CB_KEYRELEASE, &a);
+        if (PlayStatePlayerInput_Lane(0, i, 2)) CallAll(pre ? CB_KEYRELEASEPRE : CB_KEYRELEASE, &a);
     }
+}
+
+char LuaCore_StoryMode(void) {
+    return storyMode;
+}
+
+char PlayStateLua_CountdownHeld(void) {
+    return countHeld;
+}
+
+void PlayStateLua_SetStory(char story, char seen) {
+    storyMode = story;
+    seenCutscene = seen;
+}
+
+void PlayStateLua_SetDialogueHook(char (*open)(const char* path)) {
+    dialogueHook = open;
+}
+
+char PlayStateLua_ScriptDialogue(void) {
+    for (int i = 0; i < scriptCount; i++)
+        if (scripts[i].src != NULL && strstr(scripts[i].src, "startDialogue(") != NULL) return 1;
+    return 0;
+}
+
+void PlayStateLua_DialogueDone(void) {
+    if (scriptCount == 0) return;
+    LuaApi_DialogueMusic(NULL, 0);
+    LuaCore_MediaSkipped();   /* startAndEnd: fim ou contagem */
+}
+
+int PlayStateLua_TakeLoadSong(char* name, size_t cap) {
+    snprintf(name, cap, "%s", loadSongName);
+    return loadSongDiff;
 }
 
 char PlayStateLua_EndSong(void) {
@@ -1035,6 +1264,10 @@ void PlayStateLua_DrawWorld(int slot) {
 void PlayStateLua_DrawHud(char front) {
     if (scriptCount == 0) return;
     LuaObj_DrawLayer(LCAM_HUD, front ? 1 : 0);
+}
+
+void PlayStateLua_DrawCams(int layer) {
+    if (scriptCount > 0) LuaCam_Draw(layer);
 }
 
 void PlayStateLua_DrawOther(void) {

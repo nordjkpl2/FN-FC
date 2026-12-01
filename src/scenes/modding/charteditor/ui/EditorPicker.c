@@ -5,6 +5,7 @@
 #include"data/song/Song.h"
 #include"data/song/SongList.h"
 #include "core/ModPath.h"
+#include "core/AudioPath.h"
 #include "Game.h"
 #include "raymath.h"
 #include "scenes/modding/charteditor/io/EditorDataAndIO.h"
@@ -136,15 +137,16 @@ static Rectangle Picker_SquareCrop(Texture2D t) {
     return (Rectangle) {0.0f, 0.0f, side, side};
 }
 
-// Existe <dir>/<base>.(ogg|mp3|wav)? Mesma regra da gameplay (PlayStateAudio).
+// <dir>/<base> em ogg/mp3/wav/flac (ogg preferido) -> out. Mesma regra da gameplay (PlayStateAudio).
+static char EdAudioPath(const char* dir, const char* base, char out[300]) {
+    char asked[300];
+    snprintf(asked, sizeof(asked), "%s/%s", dir, base);
+    return AudioPath_Resolve(asked, out, 300);
+}
+
 static char PlayFileExists(const char* dir, const char* base) {
-    static const char* const exts[] = {"ogg", "mp3", "wav"};
     char p[300];
-    for(size_t i = 0; i < sizeof(exts) / sizeof(exts[0]); i++) {
-        snprintf(p, sizeof(p), "%s/%s.%s", dir, base, exts[i]);
-        if(FileExists(p)) return 1;
-    }
-    return 0;
+    return EdAudioPath(dir, base, p);
 }
 
 void Editor_EnterDir(const char* dir) {
@@ -177,7 +179,7 @@ void Editor_EnterDir(const char* dir) {
     Editor_LoadIcons();
     // audio pra ouvir (se nao tiver, anda no silencio)
     // voz: Voices.ogg, ou o par separado Voices-Opponent/Voices-Player
-    char p[300];
+    char p[300], pp[300];
     if(edHasAudio) {
         UnloadMusicStream(edInst);
         edHasAudio = 0;
@@ -191,40 +193,21 @@ void Editor_EnterDir(const char* dir) {
         UnloadMusicStream(edSplitP);
         edHasSplit = 0;
     }
-    FILE* f;
-    snprintf(p, sizeof(p), "%s/Inst.ogg", dir);
-    f = fopen(p, "rb");
-    if(f != NULL) {
-        fclose(f);
+    if(EdAudioPath(dir, "Inst", p)) {
         edInst = LoadMusicStream(p);
         SetMusicVolume(edInst, RayGame_MusicVolumeLevel());
         edHasAudio = 1;
     }
-    snprintf(p, sizeof(p), "%s/Voices.ogg", dir);
-    f = fopen(p, "rb");
-    if(f != NULL) {
-        fclose(f);
+    if(EdAudioPath(dir, "Voices", p)) {
         edVoices = LoadMusicStream(p);
         SetMusicVolume(edVoices, RayGame_MusicVolumeLevel());
         edHasVoices = 1;
-    } else {
-        char po[300], pp[300];
-        snprintf(po, sizeof(po), "%s/Voices-Opponent.ogg", dir);
-        snprintf(pp, sizeof(pp), "%s/Voices-Player.ogg", dir);
-        FILE* fo = fopen(po, "rb");
-        FILE* fp = fopen(pp, "rb");
-        if(fo != NULL && fp != NULL) {
-            fclose(fo);
-            fclose(fp);
-            edSplitO = LoadMusicStream(po);
-            edSplitP = LoadMusicStream(pp);
-            SetMusicVolume(edSplitO, RayGame_MusicVolumeLevel());
-            SetMusicVolume(edSplitP, RayGame_MusicVolumeLevel());
-            edHasSplit = 1;
-        } else {
-            if(fo != NULL) fclose(fo);
-            if(fp != NULL) fclose(fp);
-        }
+    } else if(EdAudioPath(dir, "Voices-Opponent", p) && EdAudioPath(dir, "Voices-Player", pp)) {
+        edSplitO = LoadMusicStream(p);
+        edSplitP = LoadMusicStream(pp);
+        SetMusicVolume(edSplitO, RayGame_MusicVolumeLevel());
+        SetMusicVolume(edSplitP, RayGame_MusicVolumeLevel());
+        edHasSplit = 1;
     }
     // arquivos do test play (mesmas extensoes que a gameplay aceita): so pintam os botoes PLAY ONLY
     edSoloMix = 0;
@@ -350,18 +333,15 @@ char Editor_SaveAs(const char* modName) {
     }
     MakeDirectory(dir);
     char src[300], dst[300];
-    snprintf(src, sizeof(src), "%s/Inst.ogg", chart.dir);
-    snprintf(dst, sizeof(dst), "%s/Inst.ogg", dir);
-    EdCopyFile(src, dst);
-    snprintf(src, sizeof(src), "%s/Voices.ogg", chart.dir);
-    snprintf(dst, sizeof(dst), "%s/Voices.ogg", dir);
-    EdCopyFile(src, dst);
-    snprintf(src, sizeof(src), "%s/Voices-Opponent.ogg", chart.dir);
-    snprintf(dst, sizeof(dst), "%s/Voices-Opponent.ogg", dir);
-    EdCopyFile(src, dst);
-    snprintf(src, sizeof(src), "%s/Voices-Player.ogg", chart.dir);
-    snprintf(dst, sizeof(dst), "%s/Voices-Player.ogg", dir);
-    EdCopyFile(src, dst);
+    // audios: copia cada formato que existir (ogg/mp3/wav/flac), com o mesmo nome
+    static const char* const tracks[] = {"Inst", "Voices", "Voices-Opponent", "Voices-Player"};
+    for(int t = 0; t < 4; t++)
+        for(int e = 0; e < AUDIOPATH_EXT_COUNT; e++) {
+            snprintf(src, sizeof(src), "%s/%s.%s", chart.dir, tracks[t], AudioPath_Ext(e));
+            if(!FileExists(src)) continue;
+            snprintf(dst, sizeof(dst), "%s/%s.%s", dir, tracks[t], AudioPath_Ext(e));
+            EdCopyFile(src, dst);
+        }
     // chart vira <nome>.json na pasta nova; a copia do original preserva os campos que o editor nao usa
     snprintf(dst, sizeof(dst), "%s/%s.json", dir, clean);
     if(chart.file[0] != 0) {

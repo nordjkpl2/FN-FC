@@ -24,7 +24,20 @@
 #define LUA_MARK_DAD (-2)
 #define LUA_MARK_BF  (-3)
 
-typedef enum { LCAM_GAME = 0, LCAM_HUD, LCAM_OTHER } LuaCam;
+/* LCAM_CUSTOM + i = camera de createCamera/addCamera */
+typedef enum { LCAM_GAME = 0, LCAM_HUD, LCAM_OTHER, LCAM_CUSTOM } LuaCam;
+#define LUA_CAMS_MAX 8
+/* setBlendMode */
+typedef enum { LBLEND_NORMAL = 0, LBLEND_ADD, LBLEND_MULTIPLY, LBLEND_SUBTRACT, LBLEND_SCREEN, LBLEND_LIGHTEN,
+               LBLEND_DARKEN } LuaBlend;
+
+/* createCamera: FlxCamera simples (x/y/tamanho/zoom/angle/alpha). layer: 1 = antes do camHUD,
+ * 2 = antes do camOther, 3 = por cima de tudo (addCamera sem posicao). */
+typedef struct {
+    char name[LUA_TAG_MAX];
+    float x, y, w, h, zoom, angle, alpha;
+    uint8_t visible, added, layer, used;
+} LuaCamera;
 typedef enum { LOBJ_SPRITE = 1, LOBJ_TEXT } LuaObjKind;
 
 typedef struct {
@@ -48,7 +61,7 @@ typedef struct {
 typedef struct {
     char tag[LUA_TAG_MAX];
     uint32_t hash;
-    uint8_t kind, cam, added, visible, flipX, flipY, isGraphic, glitch, hitboxSet;
+    uint8_t kind, cam, added, visible, flipX, flipY, isGraphic, glitch, hitboxSet, blend;
     short tex;            /* LuaTex; -1 = sem imagem */
     short shader;         /* LuaShader; -1 = nenhum */
     short font;           /* LuaFont (texto) */
@@ -85,7 +98,16 @@ int LuaCore_CallGlobalFrom(lua_State* from, const char* fn); /* callOnLuas: soma
 void LuaCore_CallSoundDone(const char* tag);                 /* onSoundFinished */
 void LuaCore_CallNamed(const char* fn, const char* a1, const char* a2);   /* startTween options.onComplete */
 void LuaCore_Request(int kind);   /* PLAYSTATE_LUA_REQ_*: endSong/restartSong/exitSong */
-void LuaCore_MediaSkipped(void);  /* startVideo/startDialogue sem suporte: o fim segurado segue */
+void LuaCore_MediaSkipped(void);  /* startVideo sem suporte (Psych startAndEnd): fim segurado ou contagem */
+void LuaCore_StartCountdown(void);   /* startCountdown(): onStartCountdown de novo se estava segurada */
+char LuaCore_StartDialogue(const char* file, const char* music);
+void LuaCore_LoadSong(const char* name, int diff);
+char LuaCore_AddScript(const char* file, char dup);   /* addLuaScript: roda ja (chunk + onCreate) */
+int LuaCore_RemoveScript(const char* file);
+void LuaCore_CloseScript(lua_State* L);              /* close(): o proprio script */
+char LuaCore_IsRunning(const char* file);
+void LuaCore_PushRunning(lua_State* L);              /* getRunningScripts: tabela de caminhos */
+char LuaCore_StoryMode(void);
 char LuaCore_SubstateOpen(void);
 void LuaCore_OpenSubstate(const char* name, char pauseGame);
 char LuaCore_CloseSubstate(void);
@@ -133,6 +155,14 @@ int LuaObj_CountWorld(char front);
 void LuaObj_Clear(char keepCache);
 void LuaObj_FreeCache(void);
 Sound* LuaObj_Sound(const char* name);           /* sounds/<name>.ogg (cache) */
+LuaBlend LuaObj_BlendOf(const char* name);       /* "add", "multiply"... (desconhecido = normal) */
+/* Cameras de script (createCamera/addCamera/removeCamera). Indice ou -1. */
+int LuaCam_Create(const char* name);
+int LuaCam_Find(const char* name);
+LuaCamera* LuaCam_At(int i);
+void LuaCam_SetAdded(int i, char on, int layer);
+void LuaCam_Draw(int layer);
+void LuaCam_Clear(void);
 Texture2D LuaObj_Precache(const char* image);    /* precacheImage */
 
 /* ---- PlayStateLuaTween.c ---- */
@@ -186,11 +216,19 @@ void LuaShader_SetUniform(LuaObj* o, const char* name, const float* v, int n);
 void LuaShader_RunHaxe(lua_State* L, const char* code);
 void LuaShader_AddEffect(const char* fn, const char* cam, float a, float b);
 void LuaShader_Clear(char keepCache);
+/* setCameraShader/removeCameraShader: cam 0 = camGame, 1 = camHUD (camOther sem filtro). */
+char LuaShader_CamAdd(int cam, const char* shader, const char* index);
+char LuaShader_CamRemove(int cam, const char* index);
 
 /* ---- PlayStateLuaApi.c ---- */
 void LuaApi_Register(lua_State* L);
-void LuaApi_PollSounds(void);   /* playSound com tag: fim -> onSoundFinished (loop toca de novo) */
+void LuaApi_PollSounds(float dt);   /* sons com tag / playMusic: fim -> onSoundFinished, fades, stream */
+void LuaApi_DialogueMusic(const char* name, char start);   /* startDialogue: fade in; fim: fade out e para */
 void LuaApi_Clear(void);        /* sons com tag (o cache de sons e liberado depois) */
 int LuaApi_KeyCode(const char* name);   /* nome do FlxKey -> KEY_* do raylib (0 = desconhecido) */
+
+/* ---- PlayStateLuaIo.c ---- */
+void LuaIo_Register(lua_State* L);   /* save, arquivos, gamepad */
+void LuaIo_Clear(void);              /* grava saves mudados e fecha */
 
 #endif /* PLAYSTATE_LUA_INTERNAL_H */

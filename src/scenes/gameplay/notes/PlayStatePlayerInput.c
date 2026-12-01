@@ -70,6 +70,19 @@ int PlayStatePlayerInput_Key(int slot, int lane) {
     return gameOptions.coopKeys[slot][lane];
 }
 
+char PlayStatePlayerInput_Lane(int slot, int lane, int mode) {
+    static const int dpad[4] = {GAMEPAD_BUTTON_LEFT_FACE_LEFT, GAMEPAD_BUTTON_LEFT_FACE_DOWN,
+                                GAMEPAD_BUTTON_LEFT_FACE_UP, GAMEPAD_BUTTON_LEFT_FACE_RIGHT};
+    static const int face[4] = {GAMEPAD_BUTTON_RIGHT_FACE_LEFT, GAMEPAD_BUTTON_RIGHT_FACE_DOWN,
+                                GAMEPAD_BUTTON_RIGHT_FACE_UP, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT};
+    const int key = PlayStatePlayerInput_Key(slot, lane);
+    if (mode == 0 ? IsKeyPressed(key) : mode == 1 ? IsKeyDown(key) : IsKeyReleased(key)) return 1;
+    if (!IsGamepadAvailable(slot)) return 0;
+    if (mode == 0) return IsGamepadButtonPressed(slot, dpad[lane]) || IsGamepadButtonPressed(slot, face[lane]);
+    if (mode == 1) return IsGamepadButtonDown(slot, dpad[lane]) || IsGamepadButtonDown(slot, face[lane]);
+    return IsGamepadButtonReleased(slot, dpad[lane]) || IsGamepadButtonReleased(slot, face[lane]);
+}
+
 char PlayStatePlayerInput_SlotSideBf(int slot) {
     if (slot == 0) return gameOptions.playAsOpponent ? 0 : 1;
     return gameOptions.playAsOpponent ? 1 : 0;
@@ -171,9 +184,8 @@ static void UpdateSlot(int slot, float songTime, PlayStatePlayerKeys* keys) {
     char anyPressed = 0;
     for (int i = 0; i < 4; i++) {
         pressed[i] = 0;
-        const int key = PlayStatePlayerInput_Key(slot, i);
-        keyPressed[i] = IsKeyPressed(key);
-        keyDown[i] = IsKeyDown(key);
+        keyPressed[i] = PlayStatePlayerInput_Lane(slot, i, 0);
+        keyDown[i] = PlayStatePlayerInput_Lane(slot, i, 1);
         if (keyPressed[i])
             anyPressed = 1;
     }

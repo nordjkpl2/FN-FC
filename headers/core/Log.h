@@ -18,5 +18,7 @@ void Log_WarnF(const char* fmt, ...);
 void Log_WarnClear(void);
 int Log_WarnCount(void);                 // total de avisos desde o ultimo Clear (pode passar de LOG_WARN_MAX)
 const char* Log_WarnAt(int index);       // 0 .. min(count, LOG_WARN_MAX)-1
+// Crash (core/Crash.c): grava o que esta no buffer do logs.txt, sem travar (o processo vai morrer).
+void Log_CrashFlush(void);
 
 #endif

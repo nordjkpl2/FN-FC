@@ -15,6 +15,14 @@ typedef enum {
     CHAR_GF = 2
 } CharRole;
 
+/* Campos do JS Engine (Dave and Bambi): drain de vida e tremida a cada nota que o personagem canta.
+   Valores da Psych (vida 0..2); 0 em amount/floor = padrao do JS Engine (0.023 / 0.1). */
+typedef struct {
+    bool healthDrain, shakeScreen;
+    float drainAmount, drainFloor;
+    float shakeIntensity, shakeDuration;
+} CharHitFx;
+
 typedef struct {
     RayAnimatedObject object;
     Vector2 cameraOffset;    /* foco da camera = object.position + cameraOffset */
@@ -31,6 +39,7 @@ typedef struct {
     float singDuration;      /* passos que segura a pose de cantar (Psych; padrao 4) */
     bool hasHealthColor;     /* healthbar_colors do JSON do personagem */
     Color healthColor;
+    CharHitFx hitFx;         /* health_drain/shake_screen do JSON */
 } Character;
 
 /* Define a pasta do mod da musica (assets/mods/<mod>); chamar antes de carregar. */
