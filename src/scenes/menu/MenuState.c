@@ -7,13 +7,13 @@
  */
 #include "scenes/api/FontLoader.h"
 #include "scenes/menu/MenuState.h"
+#include "scenes/menu/MenuAudioLevel.h"
 #include "scenes/menu/freeplay/Freeplay.h"
 #include "scenes/menu/storymode/StoryMode.h"
 #include "scenes/menu/options/OptionsMenu.h"
 #include "scenes/modding/ModdingMenu.h"
 #include "core/AudioPath.h"
 #include <math.h>
-#include <stdatomic.h>
 #include "Game.h"
 #include "raymath.h"
 #include "rlgl.h"
@@ -86,7 +86,6 @@ static float confirmTimer; // >0 = confirmando
 static float bgShift;
 
 // Pulso: pico do audio mixado (thread de audio) -> envelope -> "batida".
-static _Atomic float audioPeak;
 static float envelope, envAvg, bump, bumpCooldown;
 
 static const char* const versionText = ENGINE_VERSION_TEXT;
@@ -95,20 +94,8 @@ static const Color TEXT_DARK = {45, 25, 55, 255};
 static const Color CARD_DIM = {70, 58, 82, 255};
 static const Color SHADOW = {15, 8, 25, 150};
 
-/* Thread de audio: buffer f32 estereo do mix final. Guarda o maior pico ate o jogo ler. */
-static void PeakProcessor(void* buffer, unsigned int frames) {
-    const float* s = buffer;
-    float peak = 0.0f;
-    for (unsigned int i = 0; i < frames * 2; i++) {
-        const float a = fabsf(s[i]);
-        if (a > peak) peak = a;
-    }
-    if (peak > atomic_load_explicit(&audioPeak, memory_order_relaxed))
-        atomic_store_explicit(&audioPeak, peak, memory_order_relaxed);
-}
-
 static void Pulse_Update(float dt) {
-    const float level = atomic_exchange_explicit(&audioPeak, 0.0f, memory_order_relaxed);
+    const float level = MenuAudioLevel_Take();
     envelope = fmaxf(level, envelope * expf(-dt * 12.0f));
     envAvg = Lerp(envAvg, envelope, fminf(1.0f, dt * 1.5f));
 
@@ -249,8 +236,7 @@ static void MenuState_Create([[maybe_unused]] RayScene* scene) {
     confirmTimer = 0.0f;
     bgShift = -selectedItem * 10.0f;
     envelope = envAvg = bump = bumpCooldown = 0.0f;
-    atomic_store(&audioPeak, 0.0f);
-    AttachAudioMixedProcessor(PeakProcessor);
+    MenuAudioLevel_Begin();
 }
 
 /* Abre a cena do item escolhido. */
@@ -399,7 +385,7 @@ static void MenuState_Draw([[maybe_unused]] RayScene* scene) {
 }
 
 static void MenuState_Destroy([[maybe_unused]] RayScene* scene) {
-    DetachAudioMixedProcessor(PeakProcessor);
+    MenuAudioLevel_End();
     UnloadTexture(bgTex);
     for (int i = 0; i < ITEM_COUNT; i++) UnloadTexture(icons[i]);
     UnloadFont(cardFont);

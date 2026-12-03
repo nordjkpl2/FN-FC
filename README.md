@@ -66,46 +66,6 @@ funcions of Lua language
 It’s being developed by me, and I’m writing the code from scratch, so it might not be released all that quickly
 </details>
 
-  <details>
-  <summary><b>——Idea</b></summary>
-  ```text
-  All Things your 2d (or semi 3d) game/mod needs, Made for Make
-  ```
-  <div align="left">
-  ⚙️ Backend, performance focus, and be all your need for game/mod
-    </div>
-
-  </details>
-
-  <details>
-  <summary><b>——Credits</b></summary>
-
-  <div align="right">
-
-  Created by (c)2026 nordjkpl
-
-  View License file 
-  for View Copyright/License
-
-  </div>
-
-<div align="left">
-  
-  ```text
-  All Friday Night Funkin' assets belong to their respective owners
-  ```
-
-  <div align="right">
-
-  nord in @nordjkpl 2 github
-
-  </div>
-
-  >> [...] I would like to thank Shadow Mario in (https://github.com/ShadowMario/FNF-PsychEngine) and Jordan SantiagoYT in (https://github.com/JordanSantiagoYT/FNF-JS-Engine) and the open-source community for the logic; without it, we wouldn't have been able to achieve the best result
-
-  </div>
-  </details>
-
 <div align="center">
   <h2>🤍</h2>
 </div>
