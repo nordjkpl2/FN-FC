@@ -293,3 +293,16 @@ LOAD [remorse] init: 0.0 ms, chart: 12.9 ms, sounds: 1.0 ms, characters: 425.4 m
 [WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
 [WARN] Lua: imagem nao encontrada: credits/empty
 LOAD [remorse] init: 0.0 ms, chart: 12.3 ms, sounds: 1.2 ms, characters: 437.2 ms, stage: 11.9 ms, song audio: 1.6 ms, notes: 0.0 ms, scripts: 24.9 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 455.2 ms) total: 489.4 ms
+[WARN] Skin '@NOTE_dave_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] evento desconhecido ignorado: add chromatic aberration
+LOAD [agony] init: 3.2 ms, chart: 60.8 ms, sounds: 159.5 ms, characters: 447.0 ms, stage: 65.5 ms, song audio: 1.8 ms, notes: 4.1 ms, scripts: 15.7 ms, ui: 11.7 ms, warmup: 26.4 ms, (textures on main thread: 489.6 ms) total: 795.8 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] evento desconhecido ignorado: Blammed Lights
+LOAD [phonophobia] init: 0.0 ms, chart: 66.9 ms, sounds: 51.0 ms, characters: 406.9 ms, stage: 55.8 ms, song audio: 2.1 ms, notes: 0.1 ms, scripts: 76.2 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 463.1 ms) total: 659.4 ms
+[WARN] Skin '@BewildermentNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [obfuscation] init: 0.0 ms, chart: 55.4 ms, sounds: 43.2 ms, characters: 454.3 ms, stage: 102.2 ms, song audio: 2.3 ms, notes: 3.8 ms, scripts: 28.7 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 489.3 ms) total: 690.2 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] evento desconhecido ignorado: Blammed Lights
+LOAD [phonophobia] init: 0.0 ms, chart: 21.1 ms, sounds: 1.5 ms, characters: 450.8 ms, stage: 14.3 ms, song audio: 2.4 ms, notes: 0.2 ms, scripts: 52.2 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 493.5 ms) total: 543.0 ms
