@@ -1,6 +1,6 @@
 <div align="center">
 
-  # 𖤓 FN/FC
+  # ✩₊˚.⋆☾⋆⁺₊✧ FN/FC
 
   > Performance, All assets belong to their respective owners.
 
