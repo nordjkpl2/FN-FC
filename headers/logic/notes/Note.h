@@ -36,8 +36,16 @@ int StrumNote_ConfirmAnimation(int id);
 void Note_Load(Note* note, DataNote* dataNote);
 void Note_SetCurrentSkin(const RayAnimationHandler* skin);
 const RayAnimationHandler* Note_GetCurrentSkin(void);
-/* true = skin de mod (tem cor propria: o ajuste HSB das colunas nao se aplica). */
-bool Note_IsCustomSkin(void);
+/* Como a cor das colunas entra na skin atual. */
+typedef enum {
+    NOTE_COLOR_NONE,   /* skin de mod colorida (ou mascara com disableNoteRGB): desenha crua */
+    NOTE_COLOR_HSB,    /* skin padrao colorida: offset HSB das colunas (laneHSB) */
+    NOTE_COLOR_RGB,    /* skin mascara da Psych 0.7+: paleta RGB das colunas (+ laneHSB por cima) */
+} NoteColorMode;
+NoteColorMode Note_ColorMode(void);
+/* Psych 'disableNoteRGB' do chart. Note_SetCurrentSkin volta a false. */
+void Note_SetRgbDisabled(bool disabled);
+bool Note_RgbDisabled(void);
 
 void Note_SetWindow(float w);
 

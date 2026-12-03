@@ -430,6 +430,7 @@ static void PlayState_Create([[maybe_unused]] RayScene* scene) {
     else if (song.arrowSkin[0] != 0)
         snprintf(skinName, sizeof(skinName), "@%s", song.arrowSkin);
     Note_SetCurrentSkin(skinName[0] != 0 ? Cache_GetNoteSkinPtr(skinName, songDir) : NULL);
+    Note_SetRgbDisabled(song.disableNoteRGB);   // Psych 0.7: skin mascara sem a paleta RGB
     PlayStateNoteSpawn_LoadTypes(songDir);   // custom_notetypes + textura de cada tipo (Hurt Note...)
     PlayStateStrums_Load();   // depois da skin: os receptores usam as animacoes dela
     LoadMark("chart");

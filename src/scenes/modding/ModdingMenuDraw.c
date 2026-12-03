@@ -69,7 +69,7 @@ static const char *Imp_FitTail(const char *text, float maxW, float size)
 }
 
 /* Quebras de linha de um texto ja medido. As linhas ficam em `packed`, separadas por '\0'. */
-enum { IMP_WRAP_INTRO, IMP_WRAP_DEST, IMP_WRAP_PROGRESS, IMP_WRAP_STATUS, IMP_WRAP_DESC, IMP_WRAP_SLOTS };
+enum { IMP_WRAP_INTRO, IMP_WRAP_DEST, IMP_WRAP_PROGRESS, IMP_WRAP_STATUS, IMP_WRAP_DESC, IMP_WRAP_MODS, IMP_WRAP_SLOTS = IMP_WRAP_MODS + 3 };
 
 typedef struct {
     char valid;
@@ -151,6 +151,11 @@ static float Imp_DrawWrapped(int slot, const char *text, float x, float y, float
     return y;
 }
 
+float Modding_Wrapped(int slot, const char *text, float x, float y, float maxW, float size, Color c)
+{
+    return Imp_DrawWrapped(IMP_WRAP_MODS + slot, text, x, y, maxW, size, c);
+}
+
 static void Imp_Panel(Rectangle r, const char *title)
 {
     DrawRectangleRec(r, (Color){10, 10, 16, 215});
@@ -159,7 +164,7 @@ static void Imp_Panel(Rectangle r, const char *title)
     DrawRectangle((int)r.x + 20, (int)r.y + 46, (int)r.width - 40, 1, (Color){255, 255, 255, 40});
 }
 
-#define IMP_CHIP_SLOTS 5
+#define IMP_CHIP_SLOTS 6
 
 /* Tecla + rotulo; devolve o x onde termina. `slot` (0..IMP_CHIP_SLOTS-1) identifica o chip: cada um
  * guarda a medida do proprio texto, que e fixo, entao nao mede de novo a cada frame. */
@@ -337,8 +342,9 @@ void Modding_DrawImport(void)
         DrawRectangleLinesEx(bar, 1, (Color){255, 255, 255, 60});
     }
     x = Imp_Chip(3, 50, 650, "ESC", importing ? "Cancel import" : "Back", selectedColor, 1);
-    (void)Imp_Chip(4, x, 650, "DELETE x2", impConfirmDel ? "Press again to remove all mods" : "Remove all mods",
+    x = Imp_Chip(4, x, 650, "DELETE x2", impConfirmDel ? "Press again to remove all mods" : "Remove all mods",
                    warning, impMods > 0 && impPath[0] == '\0' && !importing);
+    (void)Imp_Chip(5, x, 650, "TAB", "Mods menu", selectedColor, !importing);
 
     Render_StopCamera();
 }
@@ -483,6 +489,17 @@ static void Modding_DrawDialogueIcon(float x, float y, float size, Color c)
 }
 
 /* Icone de cada aba, na ordem de `tabs`. */
+/* Lista com caixinhas: 3 linhas de quadrado + barra. */
+void Modding_DrawModsIcon(float x, float y, float size, Color c)
+{
+    const float h = size * 0.2f, gap = size * 0.12f;
+    for (int i = 0; i < 3; i++) {
+        const float yy = y + size * 0.1f + (float)i * (h + gap);
+        DrawRectangleRec((Rectangle){x, yy, h, h}, c);
+        DrawRectangleRec((Rectangle){x + h + gap, yy + h * 0.25f, size - h - gap, h * 0.5f}, c);
+    }
+}
+
 static void Modding_DrawTabIcon(int tab, float x, float y, float size, Color c)
 {
     switch (tab) {
@@ -494,6 +511,7 @@ static void Modding_DrawTabIcon(int tab, float x, float y, float size, Color c)
         case 5: Modding_DrawSplashIcon(x, y, size, c);  break;
         case TAB_DIALOGUE: Modding_DrawDialogueIcon(x, y, size, c); break;
         case TAB_HUD: Modding_DrawHudIcon(x, y + size * 0.1f, size, c); break;
+        case TAB_MODS: Modding_DrawModsIcon(x, y, size, c); break;
         default: Modding_DrawDownload(x, y, size, c);   break;
     }
 }
@@ -507,7 +525,8 @@ static const char *const tabDesc[TAB_COUNT] = {
     "Customize the splash shown when hitting a Sick note.",
     "Write Psych dialogues (dialogue.json) with portraits, box style and typing preview.",
     "Move and style the health bar, score text and other HUD parts.",
-    "Copy mods from a folder into assets/mods."
+    "Copy mods from a folder into assets/mods.",
+    "Enable, disable and reorder mods. Global mods and per-mod settings, like Psych."
 };
 
 /* Cor de cada ferramenta (puxada das setas do FNF); a faixa, o icone e o fundo seguem ela. */
@@ -520,7 +539,8 @@ static const Color tabAccent[TAB_COUNT] = {
     {70, 120, 255, 255},  /* splash: azul */
     {255, 120, 200, 255}, /* dialogo: rosa */
     {249, 57, 63, 255},   /* hud: vermelho */
-    {170, 120, 255, 255}  /* import: lilas */
+    {170, 120, 255, 255}, /* import: lilas */
+    {102, 90, 255, 255}   /* mods: azul da Psych */
 };
 
 /* Layout da lista: texto em diagonal (estilo freeplay), item em foco no centro sobre a faixa. */
@@ -585,7 +605,7 @@ static Color Modding_Accent(void)
     return ColorLerp(tabAccent[a], tabAccent[b], offset - (float)a);
 }
 
-static void Modding_DrawTintedBackground(Color accent)
+void Modding_DrawTinted(Color accent)
 {
     if (!bgFxOk) {
         Modding_DrawBackground();
@@ -609,7 +629,7 @@ static void Modding_Quad(Vector2 a, Vector2 b, Vector2 c, Vector2 d, Color col)
 }
 
 /* Texto com sombra; outline != 0 contorna em preto (estilo letreiro do FNF). */
-static void Modding_Text(const char *s, float x, float y, float size, float spacing, Color c, char outline)
+void Modding_Text(const char *s, float x, float y, float size, float spacing, Color c, char outline)
 {
     const Color k = {0, 0, 0, (unsigned char)(c.a * 0.75f)};
     if (outline) {
@@ -721,7 +741,7 @@ void Modding_DrawList(void)
     const Color accent = Modding_Accent();
     float x;
 
-    Modding_DrawTintedBackground(accent);
+    Modding_DrawTinted(accent);
 
     Modding_DrawBand(accent);
     for (int i = 0; i < TAB_COUNT; ++i)

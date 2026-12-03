@@ -185,6 +185,14 @@ void Char_PsychBox(const char *pngPath, float scale, Vector2 *box, Vector2 *shif
         *shift = (Vector2){ -0.5f * width * (grow - 1.0f), -0.5f * height * (grow - 1.0f) };
 }
 
+bool Char_IsAnimateImage(const CharCtx *ctx, const char *imageBase)
+{
+    char path[CHAR_PATH_MAX];
+    return imageBase && imageBase[0] &&
+           (Char_Find(ctx, path, "images/characters/%s/Animation.json", imageBase) ||
+            Char_Find(ctx, path, "images/%s/Animation.json", imageBase));
+}
+
 /* Em pares {sprite, nome}: pula vazio e repetido. */
 bool Char_SkipName(const char *const names[2], int i)
 {

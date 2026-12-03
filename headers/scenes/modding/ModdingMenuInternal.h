@@ -15,13 +15,15 @@ typedef enum {
     MOD_LIST = 0,
     MOD_IMPORT,
     MOD_HUD,
+    MOD_MODS,
     MOD_STUB
 } ModdingMode;
 
-#define TAB_COUNT 9 /* numero de entradas em tabs[] (ModdingMenu.c) */
+#define TAB_COUNT 10 /* numero de entradas em tabs[] (ModdingMenu.c) */
 #define TAB_DIALOGUE 6
 #define TAB_HUD 7
 #define TAB_IMPORT 8
+#define TAB_MODS 9
 
 /* Importer: origem do mod -> assets/mods/<nome>. */
 #define MODDING_PATH_CAP 512
@@ -67,5 +69,10 @@ int Modding_OpenHit(Vector2 m); /* 1 se o ponto m esta sobre o botao OPEN do pai
 /* Formas usam o retangulo branco do atlas da fonte: texto e formas no mesmo draw call.
    Font com texture.id 0 volta a textura padrao de formas (chamar assim no fim do Draw). */
 void Modding_BatchWith(Font font);
+/* Usados pelo menu de Mods (ModsMenu.c) */
+void Modding_DrawTinted(Color accent); /* fundo duotone na cor (abre a camera) */
+void Modding_Text(const char *s, float x, float y, float size, float spacing, Color c, char outline);
+float Modding_Wrapped(int slot, const char *text, float x, float y, float maxW, float size, Color c); /* slot 0..2 */
+void Modding_DrawModsIcon(float x, float y, float size, Color c);
 
 #endif

@@ -94,6 +94,8 @@ Vector3 GameData_LaneShift(int lane);
 Color GameData_ShiftColor(Color c, Vector3 shift);
 /* 1 se a coluna tem algum offset (0 = skin original). */
 char GameData_LaneShifted(int lane);
+/* Paleta da Psych 0.7 (skin mascara) da coluna: cor dos canais R, G e B, com o offset HSB da coluna. */
+void GameData_LanePalette(int lane, Color out[3]);
 
 /* Hidden Notes: 1 se o lado (bfSide: 1 = BF) deve ser desenhado; singerBf = quem canta na secao. */
 char GameData_HiddenShowsSide(char bfSide, char singerBf);

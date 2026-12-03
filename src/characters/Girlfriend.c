@@ -67,7 +67,8 @@ void Girlfriend_Load(Girlfriend *restrict gf, const char *restrict name)
     if (Char_Find(ctx, jsonPath, "characters/%s.json", characterName))
         Char_ReadJson(jsonPath, &json);
 
-    const char *textureName = json.imageBase[0] ? json.imageBase : characterName;
+    const char *textureName = (json.imageBase[0] && !Char_IsAnimateImage(ctx, json.imageBase))
+                                  ? json.imageBase : characterName;
     bool found = Char_FindPair(ctx, setPath, pngPath, characterName, textureName) ||
                  (strcmp(textureName, characterName) != 0 &&
                   Char_FindPair(ctx, setPath, pngPath, characterName, characterName));

@@ -52,6 +52,7 @@ static const RayAnimationHandler* currentSkin = NULL;
 static const RayAnimationHandler* defaultSkinPtr = NULL;
 static const RayAnimationHandler* loadedSkin = NULL;
 static char animationsReady = 0;
+static bool rgbDisabled;
 
 static float noteWindow = NOTE_WINDOW_DEFAULT;
 
@@ -79,6 +80,7 @@ void Note_SetWindow(float windowSeconds) {
 }
 
 void Note_SetCurrentSkin(const RayAnimationHandler* skin) {
+    rgbDisabled = false;
     if (currentSkin == skin)
         return;
 
@@ -96,8 +98,23 @@ const RayAnimationHandler* Note_GetCurrentSkin(void) {
     return defaultSkinPtr;
 }
 
-bool Note_IsCustomSkin(void) {
+/* true = skin de mod (tem cor propria: o ajuste HSB das colunas nao se aplica). */
+static bool Note_IsCustomSkin(void) {
     return currentSkin != NULL && currentSkin != Cache_GetDefaultNoteSkinPtr();
+}
+
+void Note_SetRgbDisabled(bool disabled) {
+    rgbDisabled = disabled;
+}
+
+bool Note_RgbDisabled(void) {
+    return rgbDisabled;
+}
+
+NoteColorMode Note_ColorMode(void) {
+    if (Cache_NoteSkinIsRgb(Note_GetCurrentSkin()))
+        return rgbDisabled ? NOTE_COLOR_NONE : NOTE_COLOR_RGB;
+    return Note_IsCustomSkin() ? NOTE_COLOR_NONE : NOTE_COLOR_HSB;
 }
 
 static void NoteStuff_LoadAnimationsInternal(const RayAnimationHandler* animations) {

@@ -136,6 +136,7 @@ void Song_ReadHeader(yyjson_val *songObject, Song *song)
     Song_CopyString(song->gfVersion, Song_StringOr(songObject, "gfVersion", NULL), "gf");
     Song_CopyString(song->noteSkin, Song_StringOr(songObject, "noteSkin", NULL), "");
     Song_CopyString(song->arrowSkin, Song_StringOr(songObject, "arrowSkin", NULL), "");
+    song->disableNoteRGB = Song_BoolField(songObject, "disableNoteRGB");
 
     song->bpm = topBpm;
     song->speed = speed;

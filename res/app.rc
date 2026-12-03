@@ -1,0 +1,2 @@
+// GLFW_ICON: nome que o GLFW procura pra janela/barra de tarefas; o Explorer usa o mesmo.
+GLFW_ICON ICON "icon.ico"

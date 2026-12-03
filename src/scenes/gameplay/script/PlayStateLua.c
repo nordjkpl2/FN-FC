@@ -19,6 +19,7 @@
 #include "Game.h"
 #include "GameData.h"
 #include "core/Log.h"
+#include "core/ModList.h"
 #include "core/ModPath.h"
 #include "logic/notes/NoteTypes.h"
 #include "logic/stage/Stage.h"
@@ -119,8 +120,10 @@ uint32_t LuaCore_Hash(const char* s) {
     return h;
 }
 
+/* Ordem da Psych: mod da musica, mods com runsGlobally, assets. */
 char LuaCore_Find(const char* rel, char* out, size_t cap) {
-    return ModPath_Find(luaRootDir[0] ? luaRootDir : NULL, rel, out, cap);
+    return ModPath_FindIn(luaRootDir, rel, out, cap) || ModList_FindGlobal(luaRootDir, rel, out, cap)
+        || ModPath_FindIn("assets", rel, out, cap);
 }
 
 static Script* ScriptOf(lua_State* L) {
@@ -756,6 +759,12 @@ char PlayStateLua_Load(const Song* song, const char* songDir, const char* stageN
     char dir[300];
     if (luaRootDir[0] != 0) {
         snprintf(dir, sizeof(dir), "%s/scripts", luaRootDir);
+        AddFolder(dir, 0);
+    }
+    /* scripts/ dos mods com runsGlobally rodam em toda musica */
+    for (int i = 0; i < ModList_Count(); i++) {
+        if (!ModList_Enabled(i) || !ModList_Global(i) || strcmp(ModList_Root(i), luaRootDir) == 0) continue;
+        snprintf(dir, sizeof(dir), "%s/scripts", ModList_Root(i));
         AddFolder(dir, 0);
     }
     PlayStateEvents_ForEachName(AddEventScript, NULL);

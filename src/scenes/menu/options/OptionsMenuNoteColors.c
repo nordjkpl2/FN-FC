@@ -319,7 +319,8 @@ void NoteColors_DrawLanePreview(int laneIdx, float cx, float cy, float scale) {
     n->position = (Vector2) {cx - ns.x * 0.5f, cy - ns.y * 0.5f};
 
     Render_DrawAnimatedObject(&s->object);
-    PlayStateNoteSpawn_DrawShifted(n, GameData_LaneShift(laneIdx));
+    const NoteRecolor c = NoteRecolor_Lane(laneIdx);
+    PlayStateNoteSpawn_DrawRecolored(n, &c);
 }
 
 void NoteColors_DrawNoteIcon(int laneIdx, float cx, float cy, float scale) {
@@ -329,7 +330,8 @@ void NoteColors_DrawNoteIcon(int laneIdx, float cx, float cy, float scale) {
     AnimatedObject_UpdateFrame(n);
     const Vector2 ns = AnimatedObject_Sizes(n);
     n->position = (Vector2) {cx - ns.x * 0.5f, cy - ns.y * 0.5f};
-    PlayStateNoteSpawn_DrawShifted(n, GameData_LaneShift(laneIdx));
+    const NoteRecolor c = NoteRecolor_Lane(laneIdx);
+    PlayStateNoteSpawn_DrawRecolored(n, &c);
 }
 
 void NoteColors_ReleaseFx(void) {

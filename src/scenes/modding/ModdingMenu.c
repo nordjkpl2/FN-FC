@@ -16,6 +16,7 @@
 #include "scenes/modding/ModdingMenu.h"
 #include "scenes/modding/ModdingMenuInternal.h"
 #include "scenes/modding/hudeditor/HudEditor.h"
+#include "scenes/modding/ModsMenu.h"
 #include "data/modimport/ModImport.h"
 #include "scenes/api/FontLoader.h"
 
@@ -35,10 +36,12 @@ const char *const tabs[TAB_COUNT] = {
     "Notesplash Editor",
     "Dialogue Editor",
     "HUD Editor",
-    "Import Mod"
+    "Import Mod",
+    "Mods"
 };
 
 static ModdingMode mode;
+static ModdingMode modsBack; /* de onde o menu de Mods foi aberto (lista ou import) */
 int selected;
 float offset;
 const char *stubTitle;
@@ -74,6 +77,15 @@ static void ModdingMenu_Update([[maybe_unused]] RayScene *scene)
         return;
     }
 
+    if (mode == MOD_MODS) {
+        if (ModsMenu_Update()) {
+            ModsMenu_Leave();
+            mode = modsBack;
+            if (mode == MOD_IMPORT) Imp_RefreshUsage();
+        }
+        return;
+    }
+
     if (mode == MOD_IMPORT) {
         Imp_PollUsage();
 
@@ -93,6 +105,14 @@ static void ModdingMenu_Update([[maybe_unused]] RayScene *scene)
                 }
                 Imp_RefreshUsage();
             }
+            return;
+        }
+
+        if (IsKeyPressed(KEY_TAB)) {
+            impConfirmDel = 0;
+            modsBack = MOD_IMPORT;
+            mode = MOD_MODS;
+            ModsMenu_Enter();
             return;
         }
 
@@ -236,6 +256,12 @@ static void ModdingMenu_Update([[maybe_unused]] RayScene *scene)
                 Hud_Enter();
                 return;
 
+            case TAB_MODS:
+                modsBack = MOD_LIST;
+                mode = MOD_MODS;
+                ModsMenu_Enter();
+                return;
+
             case TAB_IMPORT:
                 mode = MOD_IMPORT;
                 impConfirmDel = 0;
@@ -276,6 +302,10 @@ static void ModdingMenu_Draw([[maybe_unused]] RayScene *scene)
 
         case MOD_HUD:
             Hud_Draw();
+            break;
+
+        case MOD_MODS:
+            ModsMenu_Draw();
             break;
 
         case MOD_STUB:
@@ -326,6 +356,7 @@ static void ModdingMenu_Create([[maybe_unused]] RayScene *scene)
 static void ModdingMenu_Destroy([[maybe_unused]] RayScene *scene)
 {
     if (mode == MOD_HUD) Hud_Leave();
+    if (mode == MOD_MODS) ModsMenu_Leave();
     Modding_UnloadFx();
     bg.image = (Texture2D){0}; // compartilhada: nao descarrega aqui
 }

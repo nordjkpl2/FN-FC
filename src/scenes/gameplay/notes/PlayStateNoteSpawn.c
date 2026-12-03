@@ -55,6 +55,14 @@ static RayAnimationHandler songSkin;           /* skin da musica (trail/end volt
 static signed char typeSkinOf[256];   /* tipo (uint8 da Note) -> typeSkins (-1 = skin da musica) */
 static unsigned char typeTint[256];   /* 1 = sem textura: cor de nota de dano */
 
+/* Como cada tipo pinta: cor da coluna, cru, shader de dano ou paleta propria (Psych 0.7 rgbShader). */
+enum { TM_LANE, TM_RAW, TM_HURT, TM_PAL };
+static unsigned char typeMode[256];
+#define TYPE_PAL_MAX 8
+static NoteRecolor typePal[TYPE_PAL_MAX][4];   /* [slot][lane] */
+static unsigned char typePalOf[256];           /* tipo TM_PAL -> slot */
+static int typePalUsed;
+
 // sustain colors
 static const Color normalColor = {255, 255, 255, 200};
 static const Color missedColor = {150, 150, 150, 200};
@@ -82,6 +90,7 @@ static int Note_CompareChronological(const void* a, const void* b) {
 void PlayStateNoteSpawn_Init(void) {
     memset(typeSkinOf, -1, sizeof(typeSkinOf));   /* sem LoadTypes: todos com a skin da musica */
     memset(typeTint, 0, sizeof(typeTint));
+    memset(typeMode, TM_LANE, sizeof(typeMode));
     Render_DefaultAnimated(&trail);
     trail.animationSet = Cache_GetNoteAnimations();
     trail.scaleX = 0.7f;
@@ -102,12 +111,8 @@ void PlayStateNoteSpawn_SetEvents(const PlayStateNoteEvents* newEvents) {
     events = *newEvents;
 }
 
-/* Offset HSB de cada lane fixo durante a musica: lido uma vez aqui, nao por nota/frame. */
-static Vector3 laneShift[4];
-
-static bool IsIdentityShift(Vector3 s) {
-    return s.x == 0.0f && s.y == 0.0f && s.z == 0.0f;
-}
+/* Cor de cada lane (HSB ou paleta) fixa durante a musica: lida uma vez no Load, nao por nota/frame. */
+static NoteRecolor laneColor[4];
 
 /* Janela de notas por secao (modo streaming). Ver a descricao em PlayStateNoteSpawn.h. */
 
@@ -213,6 +218,39 @@ void PlayStateNoteSpawn_LoadTypes(const char* songDir) {
     }
 }
 
+/* Paleta propria do tipo (canais do rgbShader do script + paleta da coluna) num slot livre. */
+static bool TypePalette(int type, const NoteTypeInfo* t) {
+    if (typePalUsed >= TYPE_PAL_MAX) return false;
+    for (int lane = 0; lane < 4; lane++)
+        typePal[typePalUsed][lane] = NoteRecolor_Palette(lane, t->rgb, t->rgbSet);
+    typePalOf[type] = (unsigned char)typePalUsed++;
+    return true;
+}
+
+/* Regras da Psych 0.7: rgbShader.enabled = false desenha cru; r/g/b trocam canais da paleta.
+   Textura de tipo so ganha paleta se for mascara; skin colorida segue HSB/dano como antes. */
+static void LoadTypeModes(void) {
+    const bool songRgb = Note_ColorMode() == NOTE_COLOR_RGB;
+    const bool rgbAllowed = !Note_RgbDisabled();
+    const int count = NoteTypes_Count();
+    memset(typeMode, TM_LANE, sizeof(typeMode));
+    typePalUsed = 0;
+    for (int i = 0; i < count && i < 256; i++) {
+        const NoteTypeInfo* t = NoteTypes_Get(i);
+        unsigned char mode = TM_LANE;
+        if (typeSkinOf[i] >= 0) {
+            const bool mask = rgbAllowed && !t->rgbOff && Cache_NoteSkinIsRgb(typeSkins[typeSkinOf[i]].set);
+            mode = mask && TypePalette(i, t) ? TM_PAL : TM_RAW;
+        } else if (songRgb) {
+            if (t->rgbOff) mode = TM_RAW;
+            else if (t->rgbSet != 0 && TypePalette(i, t)) mode = TM_PAL;
+        } else if (typeTint[i]) {
+            mode = TM_HURT;
+        }
+        typeMode[i] = mode;
+    }
+}
+
 void PlayStateNoteSpawn_Load(Song* song) {
     firstNote = 0;
     spawnNext = 0;
@@ -221,17 +259,17 @@ void PlayStateNoteSpawn_Load(Song* song) {
     for (size_t i = 0; i < (size_t)song->sectionCount; i++)
         noteCount += song->sections[i].noteCount;
 
-    /* Skin de mod tem cor propria: sem ajuste HSB. */
-    const bool customSkin = Note_IsCustomSkin();
+    /* Skin padrao: offset HSB; skin mascara (Psych 0.7+): paleta; skin de mod colorida: crua. */
     for (int lane = 0; lane < 4; lane++)
-        laneShift[lane] = customSkin ? (Vector3) {0.0f, 0.0f, 0.0f} : GameData_LaneShift(lane);
+        laneColor[lane] = NoteRecolor_Lane(lane);
+    LoadTypeModes();
     {
         /* Mesma skin dos receptores (os indices de Note_Animation sao dela). */
         const RayAnimationHandler skin = *Note_GetCurrentSkin();
         songSkin = skin;
         renderNote.animationSet = trail.animationSet = end.animationSet = skin;
         memset(laneAnimState, 0, sizeof(laneAnimState));
-        NoteAtlas_Build(&skin, laneShift);   /* false = sem ajuste de cor ou skin grande: cai no shader */
+        NoteAtlas_Build(&skin, laneColor);   /* false = sem cor ou skin grande: cai no shader */
     }
 
     /* Streaming: a gameplay fica com o stream; as notas entram pelo Update (StreamFeed). */
@@ -326,11 +364,13 @@ void PlayStateNoteSpawn_SeekTo(float time) {
 }
 
 static void UnloadRecolorShader(void);
+static void UnloadPaletteShader(void);
 static void UnloadHurtShader(void);
 
 void PlayStateNoteSpawn_Unload(void) {
     NoteAtlas_Free();
     UnloadRecolorShader();
+    UnloadPaletteShader();
     UnloadHurtShader();
     free(notes);
     notes = NULL;
@@ -389,13 +429,39 @@ static const char* const recolorFS =
     "    return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y);\n"
     "}\n"
     "void main() {\n"
-    "    vec4 texel = texture(texture0, fragTexCoord) * colDiffuse * fragColor;\n"
+    "    vec4 texel = texture(texture0, fragTexCoord);\n"   /* tint depois da cor, como no atlas */
     "    vec3 hsv = rgb2hsv(texel.rgb);\n"
     "    hsv.x = fract(hsv.x + shiftHSB.x);\n"
     "    hsv.y = clamp(hsv.y + shiftHSB.y, 0.0, 1.0);\n"
     "    hsv.z = clamp(hsv.z + shiftHSB.z, 0.0, 1.0);\n"
-    "    finalColor = vec4(hsv2rgb(hsv), texel.a);\n"
+    "    finalColor = vec4(hsv2rgb(hsv), texel.a) * colDiffuse * fragColor;\n"
     "}\n";
+
+/* Skin mascara da Psych 0.7+ (RGBPalette): R, G e B da textura escolhem as 3 cores da paleta.
+   Mesma conta de PlayStateNoteAtlas.c (PaletteRow). */
+static const char* const paletteFS =
+    "#version 330\n"
+    "in vec2 fragTexCoord;\n"
+    "in vec4 fragColor;\n"
+    "uniform sampler2D texture0;\n"
+    "uniform vec4 colDiffuse;\n"
+    "uniform vec3 palette[3];\n"
+    "out vec4 finalColor;\n"
+    "void main() {\n"
+    "    vec4 t = texture(texture0, fragTexCoord);\n"
+    "    vec3 c = min(t.r * palette[0] + t.g * palette[1] + t.b * palette[2], vec3(1.0));\n"
+    "    finalColor = vec4(c, t.a) * colDiffuse * fragColor;\n"
+    "}\n";
+
+static Shader paletteShader;
+static int paletteLoc = -1;
+static bool paletteReady;
+
+static void UnloadPaletteShader(void) {
+    if (!paletteReady) return;
+    UnloadShader(paletteShader);
+    paletteReady = false;
+}
 
 static Shader recolorShader;
 static int recolorLoc = -1;
@@ -449,10 +515,43 @@ static void DrawInSet(RayAnimatedObject* obj, const RayAnimationHandler* set) {
     obj->animationSet = saved;
 }
 
+static bool recolorActive;
+
+void PlayStateNoteSpawn_BeginRecolor(const NoteRecolor* c) {
+    recolorActive = c != NULL && !NoteRecolor_IsIdentity(c);
+    if (!recolorActive) return;
+    rlDrawRenderBatchActive();   /* o lote pendente usa o uniform antigo */
+    if (c->palette) {
+        if (!paletteReady) {
+            paletteShader = LoadShaderFromMemory(NULL, paletteFS);
+            paletteLoc = GetShaderLocation(paletteShader, "palette");
+            paletteReady = true;
+        }
+        SetShaderValueV(paletteShader, paletteLoc, c->rgb, SHADER_UNIFORM_VEC3, 3);
+        BeginShaderMode(paletteShader);
+        return;
+    }
+    EnsureRecolorShader();
+    SetShaderValue(recolorShader, recolorLoc, &c->shift, SHADER_UNIFORM_VEC3);
+    BeginShaderMode(recolorShader);
+}
+
+void PlayStateNoteSpawn_EndRecolor(void) {
+    if (recolorActive) EndShaderMode();
+    recolorActive = false;
+}
+
+/* a e b (b pode ser NULL) com a cor `c` num begin/end so (cabeca/sustain nao repetem a troca de shader). */
+static void DrawRecoloredObjs(const NoteRecolor* c, RayAnimatedObject* a, RayAnimatedObject* b) {
+    PlayStateNoteSpawn_BeginRecolor(c);
+    if (a != NULL) Render_DrawAnimatedObject(a);
+    if (b != NULL) Render_DrawAnimatedObject(b);
+    PlayStateNoteSpawn_EndRecolor();
+}
+
 /* Desenha a(s) parte(s) de uma nota da lane `lane` (b pode ser NULL; a e b juntos = sustain).
    Com atlas: cada objeto usa a variante da lane na mesma textura, entao o lote segue unico.
-   Sem atlas: lane branca desenha direto; lane colorida usa o shader de matiz, com um
-   begin/end so para as partes (dedup: cabeca/sustain nao repetem a troca de shader). */
+   Sem atlas: lane sem cor desenha direto; lane colorida usa o shader da cor dela. */
 static void DrawLaneObjs(int lane, RayAnimatedObject* a, RayAnimatedObject* b) {
     if (a == NULL && b == NULL) return;
     if (lane < 0 || lane > 3) return;
@@ -463,69 +562,52 @@ static void DrawLaneObjs(int lane, RayAnimatedObject* a, RayAnimatedObject* b) {
         if (b != NULL) DrawInSet(b, variant);
         return;
     }
+    DrawRecoloredObjs(&laneColor[lane], a, b);
+}
 
-    if (IsIdentityShift(laneShift[lane])) {
-        if (a != NULL) Render_DrawAnimatedObject(a);
-        if (b != NULL) Render_DrawAnimatedObject(b);
+void PlayStateNoteSpawn_DrawLane(int lane, RayAnimatedObject* obj) {
+    if (obj->animationSet.texture.id != songSkin.texture.id || obj->currentAnim.animationIndex == StrumNote_IdleAnimation(lane)) {
+        Render_DrawAnimatedObject(obj);
         return;
     }
-
-    EnsureRecolorShader();
-    rlDrawRenderBatchActive();   /* o lote pendente usa o uniform antigo */
-    SetShaderValue(recolorShader, recolorLoc, &laneShift[lane], SHADER_UNIFORM_VEC3);
-    BeginShaderMode(recolorShader);
-    if (a != NULL) Render_DrawAnimatedObject(a);
-    if (b != NULL) Render_DrawAnimatedObject(b);
-    EndShaderMode();
+    DrawLaneObjs(lane, obj, NULL);
 }
 
-static bool shiftActive;
-
-void PlayStateNoteSpawn_BeginShift(Vector3 shift) {
-    shiftActive = !IsIdentityShift(shift);
-    if (!shiftActive) return;
-    EnsureRecolorShader();
-    rlDrawRenderBatchActive();   /* o lote pendente usa o uniform antigo */
-    SetShaderValue(recolorShader, recolorLoc, &shift, SHADER_UNIFORM_VEC3);
-    BeginShaderMode(recolorShader);
-}
-
-void PlayStateNoteSpawn_EndShift(void) {
-    if (shiftActive) EndShaderMode();
-    shiftActive = false;
-}
-
-/* Menu de opcoes (preview): mesmo desenho de nota com um offset HSB qualquer (sempre shader, sem atlas). */
-void PlayStateNoteSpawn_DrawShifted(RayAnimatedObject* obj, Vector3 shift) {
-    PlayStateNoteSpawn_BeginShift(shift);
-    Render_DrawAnimatedObject(obj);
-    PlayStateNoteSpawn_EndShift();
+/* Menu de opcoes (preview): mesmo desenho de nota com uma cor qualquer (sempre shader, sem atlas). */
+void PlayStateNoteSpawn_DrawRecolored(RayAnimatedObject* obj, const NoteRecolor* c) {
+    DrawRecoloredObjs(c, obj, NULL);
 }
 
 void PlayStateNoteSpawn_ReleaseTint(void) {
     UnloadRecolorShader();
+    UnloadPaletteShader();
     UnloadHurtShader();
 }
 
-/* Partes de uma nota pelo tipo dela: cor de dano (shader), textura do tipo (direto) ou cor da lane. */
+/* Partes de uma nota pelo tipo dela (typeMode): cor da lane, crua, cor de dano ou paleta do tipo. */
 static void DrawNoteObjs(const Note* note, RayAnimatedObject* a, RayAnimatedObject* b) {
-    if (typeTint[note->type]) {
-        if (!hurtReady) {
-            hurtShader = LoadShaderFromMemory(NULL, hurtFS);
-            hurtReady = true;
-        }
-        BeginShaderMode(hurtShader);
-        if (a != NULL) Render_DrawAnimatedObject(a);
-        if (b != NULL) Render_DrawAnimatedObject(b);
-        EndShaderMode();
-        return;
+    switch (typeMode[note->type]) {
+        case TM_RAW:
+            if (a != NULL) Render_DrawAnimatedObject(a);
+            if (b != NULL) Render_DrawAnimatedObject(b);
+            return;
+        case TM_HURT:
+            if (!hurtReady) {
+                hurtShader = LoadShaderFromMemory(NULL, hurtFS);
+                hurtReady = true;
+            }
+            BeginShaderMode(hurtShader);
+            if (a != NULL) Render_DrawAnimatedObject(a);
+            if (b != NULL) Render_DrawAnimatedObject(b);
+            EndShaderMode();
+            return;
+        case TM_PAL:
+            DrawRecoloredObjs(&typePal[typePalOf[note->type]][note->id & 3], a, b);
+            return;
+        default:
+            DrawLaneObjs(note->id, a, b);
+            return;
     }
-    if (typeSkinOf[note->type] >= 0) {
-        if (a != NULL) Render_DrawAnimatedObject(a);
-        if (b != NULL) Render_DrawAnimatedObject(b);
-        return;
-    }
-    DrawLaneObjs(note->id, a, b);
 }
 
 static void DrawSustainFull(const Note* note, char fullyAbove) {

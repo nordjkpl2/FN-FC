@@ -32,6 +32,7 @@ typedef struct {
     char gfVersion[SONG_NAME_MAX];
     char noteSkin[SONG_NAME_MAX];
     char arrowSkin[SONG_NAME_MAX];   /* Psych: imagem da skin relativa a images/, sem extensao */
+    char disableNoteRGB;             /* Psych 0.7: skin mascara desenhada crua (sem a paleta RGB) */
     Section* sections;
     int sectionCount;
     float bpm;

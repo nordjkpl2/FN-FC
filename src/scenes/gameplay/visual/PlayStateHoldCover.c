@@ -54,8 +54,9 @@ static Color laneColor[PLAYSTATE_LANES];
 static HoldCover covers[2][PLAYSTATE_LANES]; /* [bfSide][lane] */
 
 void PlayStateHoldCover_Load(void) {
-    // Cor das colunas: mesma regra das notas (skin de mod tem cor propria, o ajuste HSB nao se aplica).
-    const bool shift = !Note_IsCustomSkin();
+    // Cor das colunas: mesma regra das notas (skin de mod colorida tem cor propria; padrao e mascara
+    // RGB usam o ajuste da coluna; kLaneColors = canal R da paleta da Psych 0.7).
+    const bool shift = Note_ColorMode() != NOTE_COLOR_NONE;
     for (int lane = 0; lane < PLAYSTATE_LANES; lane++)
         laneColor[lane] = shift && GameData_LaneShifted(lane)
             ? GameData_ShiftColor(kLaneColors[lane], GameData_LaneShift(lane)) : kLaneColors[lane];

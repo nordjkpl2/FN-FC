@@ -12,6 +12,7 @@
 
 #include "logic/notes/Note.h"
 #include "data/song/Song.h"
+#include "scenes/gameplay/notes/PlayStateNoteAtlas.h"
 
 typedef struct {
     void (*opponentHit)(Note* note);            /* oponente acertou a nota */
@@ -67,11 +68,15 @@ void PlayStateNoteSpawn_Update(const PlayStateNoteView* view);
 /* So desenho (le o estado). Chamar dentro da camera do HUD. */
 void PlayStateNoteSpawn_Draw(const PlayStateNoteView* view);
 
-/* Menu de opcoes: nota desenhada com a cor da coluna (tint branco = skin original). */
-void PlayStateNoteSpawn_DrawShifted(RayAnimatedObject* obj, Vector3 shift);
+/* Receptor da coluna: animacao fora do idle (press/confirm) ganha a cor da coluna, como na Psych.
+   Objeto com outra textura que a skin da musica desenha cru. */
+void PlayStateNoteSpawn_DrawLane(int lane, RayAnimatedObject* obj);
+
+/* Menu de opcoes: objeto desenhado com a cor `c` (identidade = skin original). */
+void PlayStateNoteSpawn_DrawRecolored(RayAnimatedObject* obj, const NoteRecolor* c);
 void PlayStateNoteSpawn_ReleaseTint(void);
-/* Fora da gameplay (chart editor): liga o shader de matiz da coluna ate EndShift. Shift (0,0,0) = nada. */
-void PlayStateNoteSpawn_BeginShift(Vector3 shift);
-void PlayStateNoteSpawn_EndShift(void);
+/* Fora da gameplay (chart editor): liga o shader da cor `c` ate EndRecolor. Identidade = nada. */
+void PlayStateNoteSpawn_BeginRecolor(const NoteRecolor* c);
+void PlayStateNoteSpawn_EndRecolor(void);
 
 #endif /* PLAYSTATE_NOTESPAWN_H */

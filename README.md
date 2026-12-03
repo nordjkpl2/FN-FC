@@ -1,16 +1,11 @@
 <div align="center">
 
-  # 👒 Funkin´Cengine
+  # 𖤓 FN/FC
 
   > Performance, All assets belong to their respective owners.
 
 </div>
 
-<div align="center">
-
-  <img src="https://github.com/nordjkpl2/public-arquiv/blob/e5529f5a10b1ac8480bbefa3bd597f2f147c9a6b/amores%20bf%20e%20gf.jpg" width="100" height="100"/>
-
-</div>
 
 <div align="center">
 

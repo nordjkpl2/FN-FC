@@ -28,10 +28,12 @@ typedef struct {
     char animationPath[SKIN_PATH_MAX];
     char texturePath[SKIN_PATH_MAX];
     char isLoaded;
+    signed char rgbMask;   /* -1 = nao analisada, 0/1 = Cache_NoteSkinIsRgb */
 } CachedNoteSkin;
 
 static RayAnimationHandler defaultSkin;
 static char defaultSkinLoaded;
+static signed char defaultRgbMask = -1;
 
 static CachedNoteSkin noteSkins[NOTE_SKIN_MAX];
 static int noteSkinCount;
@@ -69,6 +71,7 @@ static void EnsureDefaultLoaded(void) {
 
     defaultSkin = NoteSkin_Load(DEFAULT_SKIN_ANIMSET, DEFAULT_SKIN_TEXTURE);
     defaultSkinLoaded = 1;
+    defaultRgbMask = -1;
 }
 
 /* ------------------------------------------------------------------ */
@@ -178,6 +181,7 @@ static CachedNoteSkin* ResolveNoteSkin(const char* skinName, const char* songDir
         if (!skin->isLoaded) {
             skin->animations = NoteSkin_Load(skin->animationPath, skin->texturePath);
             skin->isLoaded = 1;
+            skin->rgbMask = -1;
         }
         WarnIfSkinMismatch(skinName, songDir, skin);
         return skin;
@@ -198,9 +202,73 @@ static CachedNoteSkin* ResolveNoteSkin(const char* skinName, const char* songDir
 
     slot->animations = NoteSkin_Load(slot->animationPath, slot->texturePath);
     slot->isLoaded = 1;
+    slot->rgbMask = -1;
     WarnMissingLaneAnims(skinName, &slot->animations);
     noteSkinCount++;
     return slot;
+}
+
+/* ------------------------------------------------------------------ */
+/* Skin mascara (Psych 0.7+)                                           */
+/* ------------------------------------------------------------------ */
+
+/* Na mascara as 4 cabecas tem o mesmo desenho em canais puros: preenchimento no R, brilho no G e
+   contorno no B (a cor final vem da paleta da coluna). Exige R e B dominantes nas 4 cabecas:
+   a vanilla (cabecas ciano/verde) e skins todas vermelhas (contorno escuro no R) nao passam. */
+static bool HeadIsMask(const Image* img, const Frame* f) {
+    const unsigned char* px = (const unsigned char*)img->data;
+    const int x0 = f->x < 0 ? 0 : f->x, y0 = f->y < 0 ? 0 : f->y;
+    const int x1 = f->x + f->w < img->width ? f->x + f->w : img->width;
+    const int y1 = f->y + f->h < img->height ? f->y + f->h : img->height;
+    long opaque = 0, red = 0, blue = 0;
+    for (int y = y0; y < y1; y++) {
+        const unsigned char* p = px + ((size_t)y * (size_t)img->width + (size_t)x0) * 4;
+        for (int x = x0; x < x1; x++, p += 4) {
+            if (p[3] < 128) continue;
+            opaque++;
+            if (p[0] > p[1] + 24 && p[0] > p[2] + 24) red++;
+            else if (p[2] > p[0] + 24 && p[2] > p[1] + 24) blue++;
+        }
+    }
+    return opaque > 0 && red * 5 >= opaque && blue * 50 >= opaque;   /* R >= 20%, B >= 2% */
+}
+
+static bool DetectRgbMask(const RayAnimationHandler* set) {
+    static const char* const heads[4] = {"purple", "blue", "green", "red"};
+    const Frame* frames[4];
+    if (set->texture.id == 0) return false;
+    for (int l = 0; l < 4; l++) {
+        const int a = AnimationSet_FindAnimation(set, heads[l]);
+        if (a < 0 || set->animations[a].frames == NULL || set->animations[a].frameCount <= 0) return false;
+        frames[l] = set->animations[a].frames;
+    }
+
+    Image img = LoadImageFromTexture(set->texture);
+    if (img.data == NULL) return false;
+    ImageFormat(&img, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    bool mask = true;
+    for (int l = 0; l < 4 && mask; l++) mask = HeadIsMask(&img, frames[l]);
+    UnloadImage(img);
+    return mask;
+}
+
+bool Cache_NoteSkinIsRgb(const RayAnimationHandler* skin) {
+    if (skin == NULL || skin->texture.id == 0) return false;
+    signed char* flag = NULL;
+    const RayAnimationHandler* set = NULL;
+    if (defaultSkinLoaded && defaultSkin.texture.id == skin->texture.id) {
+        flag = &defaultRgbMask;
+        set = &defaultSkin;
+    }
+    for (int i = 0; i < noteSkinCount && flag == NULL; i++) {
+        if (noteSkins[i].isLoaded && noteSkins[i].animations.texture.id == skin->texture.id) {
+            flag = &noteSkins[i].rgbMask;
+            set = &noteSkins[i].animations;
+        }
+    }
+    if (flag == NULL) return false;
+    if (*flag < 0) *flag = (signed char)DetectRgbMask(set);
+    return *flag != 0;
 }
 
 /* ------------------------------------------------------------------ */

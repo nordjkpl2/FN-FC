@@ -6,6 +6,7 @@
 #include "scenes/api/FontLoader.h"
 #include "logic/notes/Note.h"
 #include "scenes/gameplay/notes/PlayStateStrums.h"
+#include "scenes/gameplay/notes/PlayStateNoteSpawn.h"
 #include "scenes/gameplay/characters/PlayStateBeat.h"
 #include "GameData.h"
 #include "rendering/TextMeasure.h"
@@ -124,7 +125,7 @@ static void RenderStrumFixedCenter(StrumNote* strum, Vector2 idleSize) {
     strum->object.position.x += (idleSize.x - currentSize.x) * 0.5f;
     strum->object.position.y += (idleSize.y - currentSize.y) * 0.5f;
 
-    Render_DrawAnimatedObject(&strum->object);
+    PlayStateNoteSpawn_DrawLane(strum->id, &strum->object);   // press/confirm com a cor da coluna
 
     strum->object.position = originalPosition;
 }

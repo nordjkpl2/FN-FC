@@ -5,11 +5,14 @@
  * Layout: 4 colunas lado a lado, cada uma com a skin inteira (w x h) recolorida na cor
  * da lane. Os frames de cada variante sao copias dos frames base com x deslocado.
  *
- * A recolorizacao segue o shader de PlayStateNoteSpawn.c: soma o offset de matiz, saturacao e
- * brilho de cada coluna (GameData_LaneShift) a cada pixel; alpha e preservado.
+ * A recolorizacao segue os shaders de PlayStateNoteSpawn.c: skin colorida soma o offset de matiz,
+ * saturacao e brilho da coluna (GameData_LaneShift); skin mascara (Psych 0.7+) troca os canais
+ * R, G e B pela paleta da coluna. Alpha e preservado.
  */
 
 #include "scenes/gameplay/notes/PlayStateNoteAtlas.h"
+#include "logic/notes/Note.h"
+#include "GameData.h"
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,6 +32,44 @@ static bool atlasReady;
 
 static bool IsIdentity(Vector3 s) {
     return s.x == 0.0f && s.y == 0.0f && s.z == 0.0f;
+}
+
+static bool SameVec(Vector3 a, Vector3 b) {
+    return a.x == b.x && a.y == b.y && a.z == b.z;
+}
+
+bool NoteRecolor_IsIdentity(const NoteRecolor* c) {
+    return !c->palette && IsIdentity(c->shift);
+}
+
+bool NoteRecolor_Equal(const NoteRecolor* a, const NoteRecolor* b) {
+    if (a->palette != b->palette) return false;
+    if (!a->palette) return SameVec(a->shift, b->shift);
+    return SameVec(a->rgb[0], b->rgb[0]) && SameVec(a->rgb[1], b->rgb[1]) && SameVec(a->rgb[2], b->rgb[2]);
+}
+
+static Vector3 ColorVec(Color c) {
+    return (Vector3){c.r / 255.0f, c.g / 255.0f, c.b / 255.0f};
+}
+
+NoteRecolor NoteRecolor_Palette(int lane, const unsigned rgb[3], unsigned set) {
+    Color pal[3];
+    GameData_LanePalette(lane, pal);
+    NoteRecolor c = {.palette = true};
+    for (int i = 0; i < 3; i++) {
+        if (rgb != NULL && (set >> i & 1u))
+            pal[i] = (Color){(unsigned char)(rgb[i] >> 16), (unsigned char)(rgb[i] >> 8), (unsigned char)rgb[i], 255};
+        c.rgb[i] = ColorVec(pal[i]);
+    }
+    return c;
+}
+
+NoteRecolor NoteRecolor_Lane(int lane) {
+    switch (Note_ColorMode()) {
+        case NOTE_COLOR_RGB: return NoteRecolor_Palette(lane, NULL, 0);
+        case NOTE_COLOR_HSB: return (NoteRecolor){.shift = GameData_LaneShift(lane)};
+        default:             return (NoteRecolor){0};
+    }
 }
 
 /* HSV -> RGB (0..1), mesma formula do hsv2rgb do shader. h em 0..1. */
@@ -86,6 +127,23 @@ static void ShiftRow(unsigned char* dst, const unsigned char* src, int count, co
         dst[0] = ToByte(or_);
         dst[1] = ToByte(og);
         dst[2] = ToByte(ob);
+        dst[3] = src[3];
+    }
+}
+
+/* Paleta da coluna em `count` pixels RGBA8 (mesma conta do shader de paleta). Inteiro: 0..255. */
+static void PaletteRow(unsigned char* dst, const unsigned char* src, int count, const NoteRecolor* c) {
+    int m[3][3];   /* m[canal da textura][canal de saida] */
+    for (int i = 0; i < 3; i++) {
+        m[i][0] = (int)(c->rgb[i].x * 255.0f + 0.5f);
+        m[i][1] = (int)(c->rgb[i].y * 255.0f + 0.5f);
+        m[i][2] = (int)(c->rgb[i].z * 255.0f + 0.5f);
+    }
+    for (int x = 0; x < count; x++, src += 4, dst += 4) {
+        for (int o = 0; o < 3; o++) {
+            const int v = (src[0] * m[0][o] + src[1] * m[1][o] + src[2] * m[2][o] + 127) / 255;
+            dst[o] = (unsigned char)(v > 255 ? 255 : v);
+        }
         dst[3] = src[3];
     }
 }
@@ -151,14 +209,15 @@ static bool BuildLaneSet(const RayAnimationHandler* base, int lane, int shiftX) 
     return true;
 }
 
-bool NoteAtlas_Build(const RayAnimationHandler* base, const Vector3 shifts[4]) {
+bool NoteAtlas_Build(const RayAnimationHandler* base, const NoteRecolor lanes[4]) {
     NoteAtlas_Free();
 
     if (base == NULL || base->texture.id == 0 || base->animations == NULL || base->animationCount <= 0)
         return false;
 
-    /* Sem offset em nenhuma coluna: a skin original ja serve, nao ha atlas para gerar. */
-    if (IsIdentity(shifts[0]) && IsIdentity(shifts[1]) && IsIdentity(shifts[2]) && IsIdentity(shifts[3]))
+    /* Sem cor em nenhuma coluna: a skin original ja serve, nao ha atlas para gerar. */
+    if (NoteRecolor_IsIdentity(&lanes[0]) && NoteRecolor_IsIdentity(&lanes[1]) &&
+        NoteRecolor_IsIdentity(&lanes[2]) && NoteRecolor_IsIdentity(&lanes[3]))
         return false;
 
     const int w = base->texture.width;
@@ -187,10 +246,12 @@ bool NoteAtlas_Build(const RayAnimationHandler* base, const Vector3 shifts[4]) {
         for (int y = 0; y < h; y++) {
             unsigned char* out = dstPx + (size_t)y * dstRow + (size_t)lane * srcRow;
             const unsigned char* in = srcPx + (size_t)y * srcRow;
-            if (IsIdentity(shifts[lane]))
+            if (lanes[lane].palette)
+                PaletteRow(out, in, w, &lanes[lane]);
+            else if (IsIdentity(lanes[lane].shift))
                 memcpy(out, in, srcRow);
             else
-                ShiftRow(out, in, w, shifts[lane]);
+                ShiftRow(out, in, w, lanes[lane].shift);
         }
     }
 

@@ -61,6 +61,11 @@ static void SetBuiltin(int i) {
         t->hitCausesMiss = t->ignorePlayer = t->lowPriority = 1;
         t->hurtAnim = t->hurtColor = t->noSplash = 1;
         t->missHealth = 0.15f;
+        /* Psych 0.7: em skin mascara a Hurt Note e so a paleta (miolo preto, borda vermelha) */
+        t->rgb[0] = 0x101010;
+        t->rgb[1] = 0xFF0000;
+        t->rgb[2] = 0x990022;
+        t->rgbSet = 7;
         break;
     case NOTETYPE_GF:
         t->gfNote = 1;
@@ -293,6 +298,16 @@ static void ApplyProp(NoteTypeInfo* t, const char* prop, const LuaValue* v, int 
         t->lowPriority = b;
     } else if (strcmp(prop, "noteSplashDisabled") == 0 || strcmp(prop, "noteSplashData.disabled") == 0) {
         t->noSplash = b;
+    } else if (strcmp(prop, "rgbShader.enabled") == 0) {
+        t->rgbOff = !b;
+    } else if (strncmp(prop, "rgbShader.", 10) == 0 && v->isNum && v->num >= 0.0) {
+        /* rgbShader.r/g/b = 0xFFRRGGBB (FlxColor): o alpha cai fora */
+        const char k = prop[10];
+        const int c = k == 'r' ? 0 : k == 'g' ? 1 : k == 'b' ? 2 : -1;
+        if (c >= 0 && prop[11] == 0) {
+            t->rgb[c] = (unsigned)((unsigned long long)v->num & 0xFFFFFFu);
+            t->rgbSet |= 1u << c;
+        }
     }
 }
 

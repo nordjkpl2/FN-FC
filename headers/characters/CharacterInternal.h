@@ -36,6 +36,9 @@ void Char_CopyString(char *out, size_t capacity, const char *source);
 bool Char_IsSafeName(const char *name);
 bool Char_SkipName(const char *const names[2], int i);
 void Char_PsychBox(const char *pngPath, float scale, Vector2 *box, Vector2 *shift);
+/* "image" do JSON e um atlas do Adobe Animate (pasta com Animation.json): o import assou o
+   personagem em images/characters/<nome>.png/.animset (data/modimport/ModImportAnimate). */
+bool Char_IsAnimateImage(const CharCtx *ctx, const char *imageBase);
 void Char_LoadIcon(const CharCtx *ctx, Character *character,
                    const char *name, const char *healthIcon, CharRole role);
 

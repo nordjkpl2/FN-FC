@@ -165,6 +165,21 @@ Color GameData_ShiftColor(Color c, Vector3 shift) {
     return out;
 }
 
+void GameData_LanePalette(int lane, Color out[3]) {
+    /* Psych 0.7 ClientPrefs.arrowRGB: preenchimento, brilho e contorno de cada coluna. */
+    static const Color base[4][3] = {
+        {{0xC2, 0x4B, 0x99, 255}, {0xFF, 0xFF, 0xFF, 255}, {0x3C, 0x1F, 0x56, 255}},
+        {{0x00, 0xFF, 0xFF, 255}, {0xFF, 0xFF, 0xFF, 255}, {0x15, 0x42, 0xB7, 255}},
+        {{0x12, 0xFA, 0x05, 255}, {0xFF, 0xFF, 0xFF, 255}, {0x0A, 0x44, 0x47, 255}},
+        {{0xF9, 0x39, 0x3F, 255}, {0xFF, 0xFF, 0xFF, 255}, {0x65, 0x10, 0x38, 255}},
+    };
+    const int l = lane & 3;
+    const char shifted = GameData_LaneShifted(l);
+    const Vector3 shift = GameData_LaneShift(l);
+    for (int c = 0; c < 3; c++)
+        out[c] = shifted ? GameData_ShiftColor(base[l][c], shift) : base[l][c];
+}
+
 void GameData_ResetOptions(void) {
     /* Mods desativados e o esquema Custom nao sao config: ficam como estao. */
     char mods[MOD_DISABLED_MAX][MOD_NAME_MAX];

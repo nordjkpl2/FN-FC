@@ -19,6 +19,8 @@
 #include "Game.h"
 #include "GameData.h"
 #include "yyjson.h"
+#include "core/ModList.h"
+#include "data/mod/ModSettings.h"
 #include "scenes/gameplay/script/PlayStateLua.h"
 #include "scenes/gameplay/audio/PlayStateAudio.h"
 #include "scenes/gameplay/characters/PlayStateAnimations.h"
@@ -1226,32 +1228,52 @@ static int L_getShaderFloatArray(lua_State* L) { return ShaderGet(L, 'n', 1); }
 static int L_getShaderIntArray(lua_State* L) { return ShaderGet(L, 'i', 1); }
 static int L_getShaderBoolArray(lua_State* L) { return ShaderGet(L, 'b', 1); }
 
-/* getModSetting(save, mod): valor padrao em <mod>/data/settings.json (sem menu de opcoes de mod). */
+/* getModSetting(save, mod): valor salvo no menu de Mods; senao o padrao de <mod>/data/settings.json. */
+static void PushYy(lua_State* L, yyjson_val* v) {
+    if (yyjson_is_bool(v)) lua_pushboolean(L, yyjson_get_bool(v));
+    else if (yyjson_is_num(v)) PushNum(L, yyjson_get_num(v));
+    else if (yyjson_is_str(v)) lua_pushstring(L, yyjson_get_str(v));
+    else if (yyjson_is_obj(v)) {   /* keybind: {keyboard, gamepad} */
+        lua_newtable(L);
+        size_t i, max;
+        yyjson_val *k, *x;
+        yyjson_obj_foreach(v, i, max, k, x) {
+            PushYy(L, x);
+            lua_setfield(L, -2, yyjson_get_str(k));
+        }
+    } else lua_pushnil(L);
+}
+
 static int L_getModSetting(lua_State* L) {
-    char path[512];
-    if (lua_type(L, 2) == LUA_TSTRING) snprintf(path, sizeof(path), "mods/%s/data/settings.json", Str(L, 2));
-    if ((lua_type(L, 2) != LUA_TSTRING || !FileExists(path)) && !LuaCore_Find("data/settings.json", path, sizeof(path))) {
+    char root[300], path[512];
+    const char* mod;
+    if (lua_type(L, 2) == LUA_TSTRING) {
+        mod = Str(L, 2);
+        snprintf(root, sizeof(root), "assets/mods/%s", mod);
+    } else {
+        snprintf(root, sizeof(root), "%s", luaRootDir);
+        mod = ModList_NameOfRoot(luaRootDir);
+    }
+    yyjson_val* saved = ModSettings_Saved(mod, Str(L, 1));
+    if (saved != NULL) {
+        PushYy(L, saved);
+        return 1;
+    }
+    snprintf(path, sizeof(path), "%s/data/settings.json", root);
+    if ((root[0] == 0 || !FileExists(path)) && !LuaCore_Find("data/settings.json", path, sizeof(path))) {
         lua_pushnil(L);
         return 1;
     }
     yyjson_doc* doc = yyjson_read_file(path, YYJSON_READ_ALLOW_COMMENTS | YYJSON_READ_ALLOW_TRAILING_COMMAS, NULL, NULL);
     yyjson_val* arr = doc ? yyjson_doc_get_root(doc) : NULL;
-    lua_pushnil(L);
+    yyjson_val* found = NULL;
     size_t i, max;
     yyjson_val* it;
-    if (yyjson_is_arr(arr)) {
-        yyjson_arr_foreach(arr, i, max, it) {
-            const char* save = yyjson_get_str(yyjson_obj_get(it, "save"));
-            if (save == NULL || strcmp(save, Str(L, 1)) != 0) continue;
-            yyjson_val* v = yyjson_obj_get(it, "value");
-            lua_pop(L, 1);
-            if (yyjson_is_bool(v)) lua_pushboolean(L, yyjson_get_bool(v));
-            else if (yyjson_is_num(v)) PushNum(L, yyjson_get_num(v));
-            else if (yyjson_is_str(v)) lua_pushstring(L, yyjson_get_str(v));
-            else lua_pushnil(L);
-            break;
-        }
+    yyjson_arr_foreach(arr, i, max, it) {
+        const char* save = yyjson_get_str(yyjson_obj_get(it, "save"));
+        if (save != NULL && strcmp(save, Str(L, 1)) == 0) { found = yyjson_obj_get(it, "value"); break; }
     }
+    PushYy(L, found);
     yyjson_doc_free(doc);
     return 1;
 }

@@ -52,6 +52,13 @@ static int Char_ConfigureAnimation(RayAnimationHandler *set, const char *name,
     return index;
 }
 
+/* Nome da animacao do def no set: o "name" do JSON; o import grava pelo papel quando varias
+   animacoes dividem o mesmo "name" com indices diferentes (atlas do Animate). */
+static const char *Char_DefAnimName(const RayAnimationHandler *set, const CharAnimDef *def)
+{
+    return AnimationSet_FindAnimation(set, def->sprite) >= 0 ? def->sprite : def->role;
+}
+
 void Char_InitAnimationSlots(Character *character)
 {
     character->namedCount = 0;
@@ -103,7 +110,7 @@ int Char_BindRole(RayAnimationHandler *set, const CharJson *json, const char *ro
     for (int i = 0; i < json->defCount; ++i) {
         const CharAnimDef *def = &json->defs[i];
         if (!strcmp(def->role, role)) {
-            return Char_ConfigureAnimation(set, def->sprite, (float)def->fps,
+            return Char_ConfigureAnimation(set, Char_DefAnimName(set, def), (float)def->fps,
                                            def->looped, def->offsetX, def->offsetY);
         }
     }
@@ -118,7 +125,8 @@ int Char_BindNamedRoles(RayAnimationHandler *set, const CharJson *json, CharName
     int n = 0;
     for (int i = 0; i < json->defCount && n < max; ++i) {
         const CharAnimDef *def = &json->defs[i];
-        const int index = AnimationSet_FindAnimation(set, def->sprite);
+        const char *animName = Char_DefAnimName(set, def);
+        const int index = AnimationSet_FindAnimation(set, animName);
         if (index < 0)
             continue;
         char known = 0;
@@ -127,7 +135,7 @@ int Char_BindNamedRoles(RayAnimationHandler *set, const CharJson *json, CharName
         for (int k = 0; k < n && !known; ++k)
             known = (out[k].index == index);
         if (!known)
-            (void)Char_ConfigureAnimation(set, def->sprite, (float)def->fps, def->looped, def->offsetX, def->offsetY);
+            (void)Char_ConfigureAnimation(set, animName, (float)def->fps, def->looped, def->offsetX, def->offsetY);
         Char_CopyString(out[n].role, sizeof(out[n].role), def->role);
         out[n].index = index;
         ++n;
@@ -147,7 +155,8 @@ bool Char_LoadLegacyCustom(const CharCtx *ctx, Character *character,
     if (Char_Find(ctx, jsonPath, "characters/%s.json", name))
         Char_ReadJson(jsonPath, &json);
 
-    const char *textureName = json.imageBase[0] ? json.imageBase : name;
+    const bool animate = Char_IsAnimateImage(ctx, json.imageBase);
+    const char *textureName = (json.imageBase[0] && !animate) ? json.imageBase : name;
     if (!Char_FindPair(ctx, setPath, pngPath, name, textureName) &&
         (!strcmp(textureName, name) || !Char_FindPair(ctx, setPath, pngPath, name, name))) {
         return false;
@@ -181,7 +190,14 @@ bool Char_LoadLegacyCustom(const CharCtx *ctx, Character *character,
     character->object.scaleX = mirrored ? -json.scale : json.scale;
     character->object.scaleY = json.scale;
     character->object.color = WHITE;
-    Char_PsychBox(pngPath, json.scale, &character->psychBox, &character->psychShift);
+    if (animate) {
+        /* Psych: personagem Animate nao tem hitbox (width/height 0: ponto medio = x,y e a escala
+           parte de x,y). Caixa quase zero em vez de 0, que significa "desconhecida". */
+        character->psychBox = (Vector2){ 1e-4f, 1e-4f };
+        character->psychShift = (Vector2){ 0.0f, 0.0f };
+    } else {
+        Char_PsychBox(pngPath, json.scale, &character->psychBox, &character->psychShift);
+    }
     character->object.position = (Vector2){ json.position.x + character->psychShift.x,
                                             json.position.y + character->psychShift.y };
     character->singDuration = json.singDuration;

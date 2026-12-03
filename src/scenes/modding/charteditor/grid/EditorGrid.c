@@ -65,7 +65,8 @@ typedef struct {
 #define ARROW_PX 56.0f
 
 static EdArrowSprite edArrows[4];
-static Vector3 edShift[4];      // offset HSB da coluna (GameData_LaneShift)
+static NoteRecolor edColor[4];  // cor da coluna (HSB ou paleta RGB, como na gameplay)
+static Vector3 edShift[4];      // offset HSB da coluna para as faixas sem sprite (GameData_LaneShift)
 static char edUseShader = 0;    // 1 = sem atlas e alguma coluna colorida: desenha por coluna com shader
 static char edArrowsReady = 0;
 
@@ -93,15 +94,16 @@ void EdArrows_Init(void) {
     static const char* const ends[4] = {"purple hold end", "blue hold end", "green hold end", "red hold end"};
     const RayAnimationHandler* base = Note_GetCurrentSkin();
 
-    // skin de mod tem cor propria: sem ajuste HSB
-    const char customSkin = (char)Note_IsCustomSkin();
+    // skin de mod colorida tem cor propria; padrao = HSB; mascara da Psych 0.7+ = paleta
+    const char colored = Note_ColorMode() != NOTE_COLOR_NONE;
     char anyShift = 0;
     for(int i = 0; i < 4; i++) {
-        edShift[i] = customSkin ? (Vector3){0} : GameData_LaneShift(i);
-        anyShift |= !customSkin && GameData_LaneShifted(i);
+        edColor[i] = NoteRecolor_Lane(i);
+        edShift[i] = colored ? GameData_LaneShift(i) : (Vector3){0};
+        anyShift |= !NoteRecolor_IsIdentity(&edColor[i]);
     }
     NoteAtlas_Free();
-    const char atlas = (base != NULL && anyShift) ? (char)NoteAtlas_Build(base, edShift) : 0;
+    const char atlas = (base != NULL && anyShift) ? (char)NoteAtlas_Build(base, edColor) : 0;
     edUseShader = anyShift && !atlas;
 
     for(int i = 0; i < 4; i++) {
@@ -155,12 +157,12 @@ static void EdArrow_Draw(int lane, float cx, float cy, float k, Color tint) {
 // cor da coluna sem atlas (shader); com atlas ou sem cor nao faz nada
 static void EdLane_Begin(int lane) {
     if(edUseShader)
-        PlayStateNoteSpawn_BeginShift(edShift[lane & 3]);
+        PlayStateNoteSpawn_BeginRecolor(&edColor[lane & 3]);
 }
 
 static void EdLane_End(void) {
     if(edUseShader)
-        PlayStateNoteSpawn_EndShift();
+        PlayStateNoteSpawn_EndRecolor();
 }
 
 // icone de seta nos menus (~size pixels)

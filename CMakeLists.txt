@@ -34,8 +34,13 @@ endif()
 # PLATAFORMA
 # Windows: exe GUI (WIN32). Linux: exe de console comum, linkando pthread/dl/m/X11.
 if(WIN32)
+    enable_language(RC)
     set(FNF_PLATFORM windows)
     set(FNF_EXE_TYPE WIN32)
+    # Icone do exe/janela (res/icon.ico: 1 PNG 256px, 64 cores).
+    set(FNF_PLATFORM_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/res/app.rc")
+    set_source_files_properties(${FNF_PLATFORM_SOURCES}
+        PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/res/icon.ico")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set(FNF_PLATFORM linux)
     set(FNF_EXE_TYPE "")
@@ -215,6 +220,7 @@ add_executable(FunkinCengine ${FNF_EXE_TYPE}
     main.c
     ${ENGINE_SOURCES}
     ${LIB_SOURCES}
+    ${FNF_PLATFORM_SOURCES}
     $<TARGET_OBJECTS:raylib_objects>
 )
 

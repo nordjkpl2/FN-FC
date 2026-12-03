@@ -41,6 +41,9 @@ typedef struct {
     NoteTypeAnim missAnims[NOTETYPE_ANIMS];  /* noteMiss */
     float hitHealth;            /* escala do engine (0..1, metade da Psych); NAN = padrao */
     float missHealth;
+    unsigned rgb[3];            /* Psych 0.7 rgbShader.r/g/b (0xRRGGBB) em skin mascara; vale o bit em rgbSet */
+    unsigned rgbSet : 3;        /* bit c = rgb[c] definido (o resto segue a paleta da coluna) */
+    unsigned rgbOff : 1;        /* rgbShader.enabled = false: skin mascara desenhada crua */
     unsigned hitKills : 1;      /* goodNoteHit/noteMiss: setProperty('health', <= 0) */
     unsigned missKills : 1;
     unsigned hitCausesMiss : 1;

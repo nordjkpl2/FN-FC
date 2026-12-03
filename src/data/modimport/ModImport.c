@@ -150,6 +150,18 @@ static char MI_ImportSingle(const char *srcMod, const char *destModPath,
         }
     }
 
+    /* Psych: pack.json (nome, descricao, cor, runsGlobally), icone e opcoes do menu de Mods. */
+    {
+        static const char *const metaFiles[] = {"pack.json", "pack.png", "data/settings.json"};
+        for (size_t i = 0; i < sizeof(metaFiles) / sizeof(metaFiles[0]); ++i) {
+            char metaSource[MI_PATH_MAX];
+            char metaDestination[MI_PATH_MAX];
+            if (!MI_Join(metaSource, sizeof(metaSource), srcMod, metaFiles[i]) || !FileExists(metaSource) ||
+                !MI_Join(metaDestination, sizeof(metaDestination), destModPath, metaFiles[i])) continue;
+            if (!MI_CopyFile(metaSource, metaDestination, &localStats.bytes)) ok = 0;
+        }
+    }
+
     MI_TICK("audio+scripts");
     if (!MI_ImportCharacters(srcMod, destModPath, &context)) ok = 0;
     MI_TICK("characters");

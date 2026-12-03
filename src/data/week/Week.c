@@ -3,6 +3,7 @@
 #include "data/week/Week.h"
 #include "data/song/SongList.h"
 #include "yyjson.h"
+#include "core/ModList.h"
 
 static const char* DIFFS[3] = {"easy","normal","hard"};
 
@@ -143,11 +144,11 @@ int WeekList_Scan(WeekEntry** outEntries, char includeHidden){
     Scan_WeeksDir("assets/weeks","weekList.txt",0);
     if(DirectoryExists("assets/mods")){
         FilePathList mods=LoadDirectoryFilesEx("assets/mods","DIR",false);
-        for(unsigned i=0;i<mods.count;i++){ char wd[300]; snprintf(wd,sizeof(wd),"%s/weeks",mods.paths[i]); Scan_WeeksDir(wd,NULL,1); }
+        for(unsigned i=0;i<mods.count;i++){ if(!ModList_RootEnabled(mods.paths[i])) continue; char wd[300]; snprintf(wd,sizeof(wd),"%s/weeks",mods.paths[i]); Scan_WeeksDir(wd,NULL,1); }
         UnloadDirectoryFiles(mods);
     }
     /* Mod "direto" (assets/mods como raiz, igual ao ModList "(direto)"): weeks/ fica em assets/mods/weeks. */
-    Scan_WeeksDir("assets/mods/weeks",NULL,1);
+    if(ModList_RootEnabled("assets/mods")) Scan_WeeksDir("assets/mods/weeks",NULL,1);
     if(!includeHidden){
         int kept=0;
         for(int i=0;i<entryCount;i++) if(!entries[i].hidden) entries[kept++]=entries[i];

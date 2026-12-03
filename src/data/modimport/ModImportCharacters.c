@@ -14,6 +14,7 @@
 #include "data/modimport/ModImportPath.h"
 #include "data/modimport/ModImportFiles.h"
 #include "data/modimport/ModImportParse.h"
+#include "data/modimport/ModImportAnimate.h"
 #include "core/AudioPath.h"
 
 #include "threads/cpu/Jobs.h"
@@ -458,6 +459,18 @@ static void MI_CharTaskFn(void *data)
             MI_WriteAnimset(info, atlasXml, animsetPath) > 0) {
             t->animset = 1;
             t->animBytes = MI_FileSize(animsetPath);
+        }
+        /* Atlas do Adobe Animate (pasta com Animation.json): assa em <stem>.png + .animset. */
+        char atlasDir[MI_PATH_MAX], bakedPng[MI_PATH_MAX];
+        if (!xmlFound && !atomic_load(&mi_cancel) &&
+            MI_FindAnimateAtlas(t->sourceImageRoot, imagePath, atlasDir) &&
+            snprintf(animsetPath, sizeof(animsetPath), "%s/%s.animset",
+                     t->destImageChars, t->stem) < (int)sizeof(animsetPath) &&
+            snprintf(bakedPng, sizeof(bakedPng), "%s/%s.png",
+                     t->destImageChars, t->stem) < (int)sizeof(bakedPng) &&
+            MI_BakeAnimateAtlas(info, atlasDir, bakedPng, animsetPath)) {
+            t->animset = 1;
+            t->animBytes = MI_FileSize(animsetPath) + MI_FileSize(bakedPng);
         }
     }
     free(info);

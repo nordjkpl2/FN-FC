@@ -8,6 +8,7 @@
 #include "data/song/Song.h"
 #include "data/song/SongList.h"
 #include "core/AudioPath.h"
+#include "core/ModList.h"
 #include "yyjson.h"
 
 #include <stdint.h>
@@ -547,6 +548,8 @@ static void Scan_ModRoot(const char *modRoot)
 {
     char path[SONGLIST_PATH_MAX];
     const char *base = Dir_BaseName(modRoot);
+
+    if (!ModList_RootEnabled(modRoot)) return; /* desativado no menu de Mods */
 
     /* One week metadata pass per mod, before its songs are appended. */
     (void)snprintf(path, sizeof(path), "%s/weeks", modRoot);
