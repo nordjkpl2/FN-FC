@@ -119,30 +119,6 @@ It’s being developed by me, and I’m writing the code from scratch, so it mig
   <img src="https://img.shields.io/github/commit-activity/m/nordjkpl2/funkin-cengine">
 </div>
 
-  <img src="https://github.com/nordjkpl2/public-arquiv/blob/e5529f5a10b1ac8480bbefa3bd597f2f147c9a6b/emo%20music%20boyfriend.jpg" width="400" height="400">
-
-<details>
-  <summary><b>——Why Use Cengine?</b></summary>
-  > Cengine is a powerfull engine, haves effect shader coop note color and other things
-
-  > open source, all code modified is opensource too
-
-  > Trying to make things better
-
-  > W Render
-
-  > better menu options than oficial fnf (this is not a critic)
-
-  > shaders and other things support
-
-  > community fan made
-
-  > less memory ram and resources use (i think)
-
-  > you can render gigant charts not using 12 gb or more of ram
-
-  </details>
-
 <div align="left">
   <div align="center">
 <img src="https://github.com/nordjkpl2/public-arquiv/blob/f84f34c17b8c8870152f1bfb32fb0e570b74ffb4/cengine1.png" width="1400" height="1400">
