@@ -66,7 +66,7 @@ static const SaveField saveFields[] = {
     SAVE_FIELD(5,  fillScreen,         0,                    0,                  1),
     SAVE_FIELD(6,  botplay,            0,                    0,                  1),
     SAVE_FIELD(7,  ghost,              0,                    0,                  2),
-    SAVE_FIELD(8,  scroll,             SCROLL_UP,            SCROLL_UP,          SCROLL_MIDDLEDOWN),
+    SAVE_FIELD(8,  scroll,             SCROLL_UP,            SCROLL_UP,          SCROLL_ONCDOWN),
     SAVE_FIELD(9,  showFps,            1,                    0,                  1),
     SAVE_FIELD(10, hitSound,           0,                    0,                  1),
     SAVE_FIELD(11, scheme,             0,                    0,                  SCHEME_COUNT - 1),

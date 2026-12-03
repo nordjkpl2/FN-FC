@@ -13,12 +13,18 @@
 #include "scenes/gameplay/notes/PlayStatePlayerInput.h"
 
 #define PLAYSTATE_LANES 4
+/* Onc scroll: escala dos receptores/notas e fator da velocidade (= ONC_SCALE / escala normal 0.7). */
+#define PLAYSTATE_ONC_SCALE 0.35f
+#define PLAYSTATE_ONC_SPEED 0.5f
 
 /* Carrega os receptores e posiciona conforme o scroll. Chamar no Create, depois da skin da musica. */
 void PlayStateStrums_Load(void);
 
 /* Arrow flip: k 0..1 move os receptores do Y normal ao Y oposto; flip inverte a direcao das notas. */
 void PlayStateStrums_SetFlip(float k, char flip);
+/* Onc scroll: coloca cada lado em cima (ou embaixo) do seu personagem. No-op nos outros modos.
+   Chamar todo frame antes de desenhar o HUD (depois da camera). */
+void PlayStateStrums_FollowChars(void);
 /* Direcao efetiva das notas (downscroll XOR Arrow flip). */
 char PlayStateStrums_IsDown(void);
 /* Os 4 receptores do oponente e do BF (para NoteSpawn). */

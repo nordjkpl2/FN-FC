@@ -82,7 +82,11 @@ typedef struct GameOptions {
 #define SCROLL_DOWN       1
 #define SCROLL_MIDDLE     2
 #define SCROLL_MIDDLEDOWN 3
-#define SCROLL_IS_DOWN(s)   ((s) == SCROLL_DOWN || (s) == SCROLL_MIDDLEDOWN)
+/* Onc: receptores pequenos em cima de cada personagem; Onc Down: embaixo dele, notas descendo. */
+#define SCROLL_ONC        4
+#define SCROLL_ONCDOWN    5
+#define SCROLL_IS_DOWN(s)   ((s) == SCROLL_DOWN || (s) == SCROLL_MIDDLEDOWN || (s) == SCROLL_ONCDOWN)
+#define SCROLL_IS_ONC(s)    ((s) == SCROLL_ONC || (s) == SCROLL_ONCDOWN)
 #define SCROLL_IS_MIDDLE(s) ((s) == SCROLL_MIDDLE || (s) == SCROLL_MIDDLEDOWN)
 
 extern GameOptions gameOptions;

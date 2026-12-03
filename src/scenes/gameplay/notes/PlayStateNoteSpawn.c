@@ -395,6 +395,7 @@ size_t PlayStateNoteSpawn_First(void) { return firstNote; }
 
 /* Escala da cabeca da nota conforme o modo de scroll. */
 static float HeadScale(const Note* note) {
+    if (SCROLL_IS_ONC(gameOptions.scroll)) return PLAYSTATE_ONC_SCALE;
     if (SCROLL_IS_MIDDLE(gameOptions.scroll) && !note->mustHit) return 0.4f;
     return NOTE_SCALE;
 }
@@ -675,7 +676,8 @@ static void UpdateSustain(Note* note, const PlayStateNoteView* view) {
 static void DrawSustainBody(const Note* note, const StrumNote* strum, float endHeight,
                             float scrollSpeed, char fullyAbove, const TypeSkin* sk) {
     // Middlescroll: sustain do oponente acompanha a escala menor do receptor.
-    const float k = (SCROLL_IS_MIDDLE(gameOptions.scroll) && !note->mustHit) ? (0.4f / NOTE_SCALE) : 1.0f;
+    const float k = SCROLL_IS_ONC(gameOptions.scroll) ? PLAYSTATE_ONC_SCALE / NOTE_SCALE
+                  : (SCROLL_IS_MIDDLE(gameOptions.scroll) && !note->mustHit) ? (0.4f / NOTE_SCALE) : 1.0f;
 
     const float lengthPx = scrollSpeed * note->length;
     const float headY = renderNote.position.y + trailOffset.y * k;
@@ -801,10 +803,11 @@ void PlayStateNoteSpawn_Draw(const PlayStateNoteView* view) {
     BeginBlendMode(BLEND_CUSTOM_SEPARATE);
 
     const float time = view->time;
-    const float speedMult = view->scrollVelocity * view->songSpeed;
-    const float scrollSpeed = 450.0f * view->songSpeed;
+    const float onc = SCROLL_IS_ONC(gameOptions.scroll) ? PLAYSTATE_ONC_SPEED : 1.0f;   // Onc: pista menor, notas mais lentas
+    const float speedMult = view->scrollVelocity * view->songSpeed * onc;
+    const float scrollSpeed = 450.0f * view->songSpeed * onc;
     const float cutoffTime = time + (900.0f / scrollSpeed);
-    const float endHeight = fmaxf(END_SEGMENT_H, 18.0f * view->songSpeed);
+    const float endHeight = fmaxf(END_SEGMENT_H, 18.0f * view->songSpeed) * onc;
 
     int drawBudget = NOTE_DRAW_BUDGET;
 

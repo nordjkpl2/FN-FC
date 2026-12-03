@@ -306,3 +306,228 @@ LOAD [obfuscation] init: 0.0 ms, chart: 55.4 ms, sounds: 43.2 ms, characters: 45
 [WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
 [WARN] evento desconhecido ignorado: Blammed Lights
 LOAD [phonophobia] init: 0.0 ms, chart: 21.1 ms, sounds: 1.5 ms, characters: 450.8 ms, stage: 14.3 ms, song audio: 2.4 ms, notes: 0.2 ms, scripts: 52.2 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 493.5 ms) total: 543.0 ms
+[WARN] Skin '@NOTE_dave_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] evento desconhecido ignorado: Camera Flash
+[WARN] evento desconhecido ignorado: CameraFlashBlack
+[WARN] evento desconhecido ignorado: 
+[WARN] evento desconhecido ignorado: aberration
+LOAD [imprisonment] init: 15.5 ms, chart: 311.3 ms, sounds: 229.8 ms, characters: 349.6 ms, stage: 148.5 ms, song audio: 2.6 ms, notes: 9.0 ms, scripts: 80.8 ms, ui: 65.3 ms, warmup: 0.3 ms, (textures on main thread: 456.7 ms) total: 1212.7 ms
+[WARN] Stage 'void' nao encontrado: usando stage vazio
+LOAD [unknownbambi] init: 0.0 ms, chart: 17.1 ms, sounds: 47.1 ms, characters: 111.8 ms, stage: 35.2 ms, song audio: 2.5 ms, notes: 0.0 ms, scripts: 6.9 ms, ui: 0.0 ms, warmup: 0.9 ms, (textures on main thread: 70.7 ms) total: 221.5 ms
+FILEIO: [assets/images/title/logo.png] Failed to open file
+FILEIO: [assets/images/title/logo.png] Failed to open file
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Personagem 'white-hev cool bf' nao encontrado: usando bf padrao
+[WARN] Lua: imagem nao encontrada: credits/empty
+LOAD [oblivion] init: 11.1 ms, chart: 105.8 ms, sounds: 190.8 ms, characters: 56.8 ms, stage: 74.9 ms, song audio: 2.7 ms, notes: 0.3 ms, scripts: 25.9 ms, ui: 90.7 ms, warmup: 0.3 ms, (textures on main thread: 88.3 ms) total: 559.4 ms
+FILEIO: [assets/images/menubackgrounds/menu_clown_freeplay.png] Failed to open file
+FILEIO: [assets/images/menubackgrounds/menu_clown.png] Failed to open file
+FILEIO: [assets/images/menubackgrounds/menu_clown_freeplay.png] Failed to open file
+FILEIO: [assets/images/menubackgrounds/menu_clown.png] Failed to open file
+FILEIO: [assets/images/title/logo.png] Failed to open file
+[WARN] Skin '@NOTE_dave_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/trauma.png)
+LOAD [inevitable-v2] init: 22.8 ms, chart: 183.0 ms, sounds: 136.4 ms, characters: 404.7 ms, stage: 68.6 ms, song audio: 10.3 ms, notes: 13.8 ms, scripts: 1426.5 ms, ui: 10.6 ms, warmup: 0.4 ms, (textures on main thread: 1836.1 ms) total: 2277.1 ms
+LOAD [eons-koooled] init: 0.0 ms, chart: 66.9 ms, sounds: 227.3 ms, characters: 560.3 ms, stage: 71.3 ms, song audio: 2.5 ms, notes: 0.3 ms, scripts: 183.5 ms, ui: 0.0 ms, warmup: 0.4 ms, (textures on main thread: 576.4 ms) total: 1112.4 ms
+[WARN] ImagePrefetch: sem orcamento de memoria, carrega na hora (assets/mods/images/absolute-zeroBG.png)
+LOAD [absolute-zero] init: 0.0 ms, chart: 962.0 ms, sounds: 100.8 ms, characters: 470.2 ms, stage: 70.8 ms, song audio: 2.7 ms, notes: 0.2 ms, scripts: 1464.6 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 1911.3 ms) total: 3071.6 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento desconhecido ignorado: particles
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [moribund-3] init: 0.0 ms, chart: 182.0 ms, sounds: 112.5 ms, characters: 464.3 ms, stage: 47.8 ms, song audio: 2.0 ms, notes: 0.7 ms, scripts: 77.2 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 441.2 ms) total: 886.7 ms
+FILEIO: [assets/images/title/logo.png] Failed to open file
+FILEIO: [assets/images/menubackgrounds/menu_clown_freeplay.png] Failed to open file
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento desconhecido ignorado: particles
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [moribund-3] init: 1.6 ms, chart: 160.9 ms, sounds: 58.8 ms, characters: 420.8 ms, stage: 30.3 ms, song audio: 1.7 ms, notes: 1.0 ms, scripts: 20.2 ms, ui: 10.6 ms, warmup: 0.3 ms, (textures on main thread: 434.2 ms) total: 706.2 ms
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento desconhecido ignorado: particles
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [moribund-3] init: 0.0 ms, chart: 169.2 ms, sounds: 0.8 ms, characters: 464.3 ms, stage: 18.8 ms, song audio: 1.6 ms, notes: 0.8 ms, scripts: 18.9 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 474.5 ms) total: 674.7 ms
+[WARN] Skin '@NOTE_dave_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento desconhecido ignorado: particles
+[WARN] evento desconhecido ignorado: Fade In/Out (White)
+LOAD [moribund-3] init: 0.0 ms, chart: 182.4 ms, sounds: 8.2 ms, characters: 454.4 ms, stage: 18.2 ms, song audio: 1.6 ms, notes: 5.1 ms, scripts: 11.2 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 472.7 ms) total: 681.4 ms
+[WARN] Lua onTimerCompleted (Toggle Trail.lua): assets/mods/custom_events/Toggle Trail.lua:95: attempt to perform arithmetic on a nil value
+[WARN] evento desconhecido ignorado: Shadow_enabled
+LOAD [triklizo-koooled] init: 0.0 ms, chart: 25.2 ms, sounds: 104.8 ms, characters: 460.2 ms, stage: 60.4 ms, song audio: 2.2 ms, notes: 0.1 ms, scripts: 58.2 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 445.4 ms) total: 711.4 ms
+LOAD [unstable] init: 0.0 ms, chart: 22.1 ms, sounds: 134.8 ms, characters: 427.8 ms, stage: 34.8 ms, song audio: 2.1 ms, notes: 0.1 ms, scripts: 11.7 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 411.5 ms) total: 633.6 ms
+[WARN] Skin '@DemiseNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] evento desconhecido ignorado: voiceline_text
+[WARN] evento desconhecido ignorado: Subtitles
+LOAD [spatial-abyss] init: 0.0 ms, chart: 40.1 ms, sounds: 118.2 ms, characters: 493.7 ms, stage: 77.8 ms, song audio: 2.1 ms, notes: 2.8 ms, scripts: 20.3 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 487.2 ms) total: 755.3 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GuardNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GlitchNote_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@GoldenGuard_assets': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowLEFT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowDOWN' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowUP' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'arrowRIGHT' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right press' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'left confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'down confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'up confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'right confirm' nao existe no XML (a lane pode sumir)
+[WARN] Skin '@firenote': animacao 'purple hold end' nao existe no XML (a lane pode sumir)
+[WARN] Lua: imagem nao encontrada: credits/empty
+[WARN] evento de stage da Psych ignorado: stage test
+LOAD [guilt] init: 0.0 ms, chart: 19.5 ms, sounds: 39.6 ms, characters: 419.1 ms, stage: 59.5 ms, song audio: 2.3 ms, notes: 3.0 ms, scripts: 38.9 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 435.4 ms) total: 582.2 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Girlfriend 'gf-grunt-chibi' nao encontrada: usando gf padrao
+[WARN] Personagem 'tricky-hellclown' nao encontrado: usando dad padrao
+[WARN] Personagem 'bf-grunt-chibi' nao encontrado: usando bf padrao
+LOAD [hellclown] init: 0.0 ms, chart: 1.4 ms, sounds: 27.5 ms, characters: 161.0 ms, stage: 11.7 ms, song audio: 2.1 ms, notes: 0.0 ms, scripts: 4.2 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 144.4 ms) total: 208.3 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua onCreate (ampersand\lol.lua): assets/mods/songs/ampersand\lol.lua:3: attempt to concatenate a nil value (global 'char')
+LOAD [ampersand] init: 0.0 ms, chart: 16.1 ms, sounds: 125.1 ms, characters: 505.9 ms, stage: 37.5 ms, song audio: 10.4 ms, notes: 0.1 ms, scripts: 28.4 ms, ui: 0.0 ms, warmup: 0.2 ms, (textures on main thread: 469.5 ms) total: 723.7 ms
+[WARN] Skin de notas '@NOTE_phone' nao encontrada (esperado @NOTE_phone.png/.xml em images/)
+[WARN] Lua onCreate (ampersand\lol.lua): assets/mods/songs/ampersand\lol.lua:3: attempt to concatenate a nil value (global 'char')
+LOAD [ampersand] init: 0.0 ms, chart: 14.1 ms, sounds: 1.9 ms, characters: 495.0 ms, stage: 10.9 ms, song audio: 3.1 ms, notes: 0.1 ms, scripts: 5.8 ms, ui: 0.0 ms, warmup: 0.3 ms, (textures on main thread: 492.1 ms) total: 531.2 ms

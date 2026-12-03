@@ -824,6 +824,7 @@ static void DrawHud(float dt) {
         PlayStateText_Draw(gameOptions.showScore, gameOptions.scorePosition);
         return;
     }
+    PlayStateStrums_FollowChars();   // Onc scroll: receptores em cima/embaixo dos personagens
     PlayStateStrums_DrawBackdrop();
     PlayStateStrums_Draw();
     if (gameOptions.coopOn) {

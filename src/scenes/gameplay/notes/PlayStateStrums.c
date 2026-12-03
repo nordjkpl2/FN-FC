@@ -8,12 +8,18 @@
 #include "scenes/gameplay/notes/PlayStateStrums.h"
 #include "scenes/gameplay/notes/PlayStateNoteSpawn.h"
 #include "scenes/gameplay/characters/PlayStateBeat.h"
+#include "scenes/gameplay/characters/PlayStateAnimations.h"
+#include "scenes/gameplay/visual/PlayStateCamera.h"
+#include "Game.h"
 #include "GameData.h"
 #include "rendering/TextMeasure.h"
 #include <math.h>
 
 #define SCREEN_W 1280.0f
 #define LANE_SPACING 110.0f
+#define ONC_SPACING (LANE_SPACING * PLAYSTATE_ONC_SPEED)
+#define ONC_GAP 10.0f           // distancia entre o personagem e os receptores (px do HUD)
+#define ONC_MARGIN 10.0f        // receptores nunca saem da tela
 #define STRUM_BG_HEIGHT 150   // faixa preta atras dos receptores (Strumline Background)
 // Monitor de teclas (Keys Monitor): quadradinhos no canto superior direito.
 #define MONITOR_KEY 40.0f         // lado de cada quadradinho
@@ -31,7 +37,7 @@ static const Color laneColors[PLAYSTATE_LANES] = {
 };
 static const char* const laneLetters[PLAYSTATE_LANES] = {"L", "D", "U", "R"};
 
-/* gameOptions.scroll: SCROLL_UP, SCROLL_DOWN, SCROLL_MIDDLE, SCROLL_MIDDLEDOWN (ver GameData.h) */
+/* gameOptions.scroll: SCROLL_UP, SCROLL_DOWN, SCROLL_MIDDLE, SCROLL_MIDDLEDOWN, SCROLL_ONC, SCROLL_ONCDOWN (ver GameData.h) */
 static StrumNote dadStrumline[PLAYSTATE_LANES];
 static StrumNote bfStrumline[PLAYSTATE_LANES];
 static Vector2 dadStrumIdleSizes[PLAYSTATE_LANES];
@@ -56,6 +62,10 @@ char PlayStateStrums_IsDown(void) {
 }
 
 void PlayStateStrums_SetFlip(float k, char flip) {
+    if (SCROLL_IS_ONC(gameOptions.scroll)) {   /* Onc: FollowChars troca o lado (cima/baixo) */
+        flipped = flip;
+        return;
+    }
     const char down = SCROLL_IS_DOWN(gameOptions.scroll);
     const float y = StrumYFor(down) + (StrumYFor(!down) - StrumYFor(down)) * k;
     flipped = flip;
@@ -63,6 +73,8 @@ void PlayStateStrums_SetFlip(float k, char flip) {
 }
 
 static float StrumX(char mustHit, int lane) {
+    if (SCROLL_IS_ONC(gameOptions.scroll))   // so ate o 1o FollowChars (ou sem personagens: F6 do chart)
+        return (mustHit ? 740.0f : 90.0f) + ONC_SPACING * lane;
     if (!SCROLL_IS_MIDDLE(gameOptions.scroll))
         return (mustHit ? 740.0f : 90.0f) + LANE_SPACING * lane;   // simetrico ao centro (~Psych: 92/732)
 
@@ -74,6 +86,7 @@ StrumNote* PlayStateStrums_Bf(void) { return bfStrumline; }
 
 void PlayStateStrums_Load(void) {
     const char middle = SCROLL_IS_MIDDLE(gameOptions.scroll);
+    const char onc = SCROLL_IS_ONC(gameOptions.scroll);
     flipped = 0;
 
     for (int i = 0; i < PLAYSTATE_LANES; i++) {
@@ -86,6 +99,10 @@ void PlayStateStrums_Load(void) {
         // Middlescroll: oponente menor; BF na escala normal das notas.
         if (middle)
             dadStrumline[i].object.scaleX = dadStrumline[i].object.scaleY = 0.5f;
+        if (onc) {
+            dadStrumline[i].object.scaleX = dadStrumline[i].object.scaleY = PLAYSTATE_ONC_SCALE;
+            bfStrumline[i].object.scaleX = bfStrumline[i].object.scaleY = PLAYSTATE_ONC_SCALE;
+        }
     }
 
     if (middle) {
@@ -112,6 +129,35 @@ void PlayStateStrums_Load(void) {
     }
 }
 
+static float ClampF(float v, float lo, float hi) { return fmaxf(lo, fminf(v, hi)); }
+
+/* Ponto do personagem na tela do HUD: centro em X, topo (down = 0) ou base (down = 1) em Y. */
+static Vector2 CharAnchorHud(const Character* c, char down) {
+    const Vector2 box = c->psychBox.x > 1.0f ? c->psychBox : AnimatedObject_Sizes(&c->object);
+    const Vector2 world = {c->object.position.x + box.x * 0.5f, c->object.position.y + (down ? box.y : 0.0f)};
+    const Vector2 center = {(float)RayGame_CanvasWidth() * 0.5f, (float)RayGame_CanvasHeight() * 0.5f};
+    Camera2D game = *PlayStateCamera_Get(0);
+    Camera2D hud = *PlayStateCamera_Get(1);
+    game.offset = hud.offset = center;   // mesmo offset que Render_SetCamera usa no desenho
+    return GetScreenToWorld2D(GetWorldToScreen2D(world, game), hud);
+}
+
+static void PlaceOnc(StrumNote* line, const Vector2* idle, const Character* c, char down) {
+    const Vector2 a = CharAnchorHud(c, down);
+    const float w = ONC_SPACING * (PLAYSTATE_LANES - 1) + idle[0].x;
+    const float x = ClampF(a.x - w * 0.5f, ONC_MARGIN, SCREEN_W - ONC_MARGIN - w);
+    const float y = ClampF(down ? a.y + ONC_GAP : a.y - ONC_GAP - idle[0].y, ONC_MARGIN, 720.0f - ONC_MARGIN - idle[0].y);
+    for (int i = 0; i < PLAYSTATE_LANES; i++)
+        line[i].object.position = (Vector2) {x + ONC_SPACING * (float)i, y};
+}
+
+void PlayStateStrums_FollowChars(void) {
+    if (!SCROLL_IS_ONC(gameOptions.scroll)) return;
+    const char down = PlayStateStrums_IsDown();
+    PlaceOnc(dadStrumline, dadStrumIdleSizes, PlayStateAnimations_Dad(), down);
+    PlaceOnc(bfStrumline, bfStrumIdleSizes, PlayStateAnimations_Bf(), down);
+}
+
 /*
  * Desenha o receptor mantendo o centro visual da animacao idle como ancora.
  * Animacoes maiores (confirm, por causa do brilho) fariam a seta "saltar";
@@ -132,7 +178,7 @@ static void RenderStrumFixedCenter(StrumNote* strum, Vector2 idleSize) {
 
 /* Fundo atras de tudo do HUD: faixa preta dos receptores. */
 void PlayStateStrums_DrawBackdrop(void) {
-    if (gameOptions.strumBgPercent > 0) {
+    if (gameOptions.strumBgPercent > 0 && !SCROLL_IS_ONC(gameOptions.scroll)) {
         const unsigned char alpha = (unsigned char)(gameOptions.strumBgPercent * 255 / 100);
         DrawRectangle(0, (int)StrumY() - 10, (int)SCREEN_W, STRUM_BG_HEIGHT, (Color) {0, 0, 0, alpha});
     }
@@ -221,9 +267,9 @@ void PlayStateStrums_Draw(void) {
 /* Co-Op: nome de cada jogador acima dos receptores do seu lado. */
 void PlayStateStrums_DrawSideNames(const char* bfName, const char* dadName) {
     const float fontSize = 30.0f;
-    const float y = fmaxf(4.0f, StrumY() - 40.0f);
     for (int side = 0; side < 2; side++) {
         const RayAnimatedObject* first = side ? &bfStrumline[0].object : &dadStrumline[0].object;
+        const float y = fmaxf(4.0f, (SCROLL_IS_ONC(gameOptions.scroll) ? first->position.y : StrumY()) - 40.0f);
         const RayAnimatedObject* last = side ? &bfStrumline[PLAYSTATE_LANES - 1].object : &dadStrumline[PLAYSTATE_LANES - 1].object;
         const char* text = side ? bfName : dadName;
         static TextMeasure sideMeasure[2];   // um cache por lado: o nome so muda ao trocar a musica

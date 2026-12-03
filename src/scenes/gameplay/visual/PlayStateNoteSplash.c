@@ -90,8 +90,9 @@ void PlayStateNoteSplash_Spawn(int lane, char bfSide) {
 
     // Centro do receptor do lado que acertou (BF ou oponente); o splash fica centralizado nele.
     const EffectsSplash* cfg = &EffectsConfig_Get()->splash;
-    const float scale = (float)cfg->scalePct / 100.0f;
     const RayAnimatedObject* strum = &(bfSide ? PlayStateStrums_Bf() : PlayStateStrums_Dad())[lane].object;
+    const float scale = (float)cfg->scalePct / 100.0f
+                      * (SCROLL_IS_ONC(gameOptions.scroll) ? PLAYSTATE_ONC_SPEED : 1.0f);   // Onc: splash do tamanho da nota
     const Vector2 strumSize = AnimatedObject_Sizes(strum);
     const float halfW = splashSize.x * scale * 0.5f;
     const float halfH = splashSize.y * scale * 0.5f;

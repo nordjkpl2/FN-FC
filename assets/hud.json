@@ -32,7 +32,7 @@
     },
     "mark": {
         "offsetX": 0,
-        "offsetY": 45,
+        "offsetY": 0,
         "scalePct": 100,
         "visible": true
     }

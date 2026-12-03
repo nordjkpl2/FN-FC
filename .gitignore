@@ -41,9 +41,12 @@ MAPA.md
 mapa.md
 MapOfFiles.md
 #GAME
-logs.txt
 assets/logs.txt
+logs.txt
 assets/notesplashes.json
+notesplashes.json
 assets/hud.json
+hud.json
 assets/effects.json
+effects.json
 save.data
