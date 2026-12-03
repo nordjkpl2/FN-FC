@@ -1,6 +1,7 @@
 /* // * Friday Night Funkin´ c engine (c) 2026 nordjkpl */
 /* // * Código do Chart Editor */
 #include "scenes/api/FontLoader.h"
+#include "scenes/menu/MenuBackground.h"
 #include "scenes/modding/charteditor/ChartEditor.h"
 #include "scenes/gameplay/PlayState.h"
 #include"data/song/Song.h"
@@ -389,7 +390,7 @@ static void Edit_Draw(void) {
 static void ChartEditor_Create([[maybe_unused]] RayScene* scene) {
     Render_DefaultRGT(&bgEd);
     bgEd.objType = RGT_IMAGE;
-    bgEd.image = Render_LoadTexture("assets/images/freeplay/menuBGBlue.png");
+    bgEd.image = MenuBackground_Get(); // compartilhada: nao descarrega
 
     camEd.target = (Vector2) {1280 / 2, 720 / 2};
     camEd.zoom = 1;
@@ -447,7 +448,7 @@ static void ChartEditor_Draw([[maybe_unused]] RayScene* scene) {
 
 static void ChartEditor_Destroy([[maybe_unused]] RayScene* scene) {
     ShaderFx_Reset(); // o preview nao pode vazar para os outros menus
-    UnloadTexture(bgEd.image);
+    bgEd.image = (Texture2D) {0}; // fundo compartilhado: quem libera e MenuBackground_Free
     SecTimes_Drop();
     Picker_Free();
     SongList_Free(pickerSongs);

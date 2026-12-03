@@ -7,7 +7,6 @@
  * So olha o mod dono da week e os assets base, sem listar pastas.
  */
 #include "Render.h"
-#include "scenes/menu/MenuBackground.h"
 #include "scenes/menu/storymode/StoryCover.h"
 #include "yyjson.h"
 
@@ -20,7 +19,6 @@
 #define PATH_MAX_LEN 512
 #define KEY_MAX_LEN 64
 #define MAX_WEEK_JSON_SIZE (256 * 1024)
-#define DEFAULT_COVER "assets/images/freeplay/menuBGBlue.png"
 
 static int PathFits(int n) { return n > 0 && (size_t)n < PATH_MAX_LEN; }
 
@@ -32,7 +30,6 @@ typedef struct {
 static CoverPathCache* pathCache; // um por week: guarda sucesso e falha
 static Texture2D cover;
 static char coverLoaded;
-static char coverShared; // cover e a textura compartilhada do fundo (nao descarregar)
 static int coverIndex = -1;
 
 /* ------------------------------------------------------------------ */
@@ -290,12 +287,6 @@ static int FindCoverPath(const WeekEntry* week, char out[PATH_MAX_LEN]) {
     char fileKey[KEY_MAX_LEN] = {0};
     if (MakeFileKey(week->file, fileKey) && TryCoverPath(week->dir, fileKey, out)) return 1;
 
-    // 5) imagem padrao.
-    if (FileExists(DEFAULT_COVER)) {
-        snprintf(out, PATH_MAX_LEN, "%s", DEFAULT_COVER);
-        return 1;
-    }
-
     return 0;
 }
 
@@ -304,12 +295,11 @@ static int FindCoverPath(const WeekEntry* week, char out[PATH_MAX_LEN]) {
 /* ------------------------------------------------------------------ */
 
 static void StoryCover_Unload(void) {
-    if (coverLoaded && cover.id != 0 && !coverShared)
+    if (coverLoaded && cover.id != 0)
         UnloadTexture(cover);
 
     cover = (Texture2D){0};
     coverLoaded = 0;
-    coverShared = 0;
     coverIndex = -1;
 }
 
@@ -346,13 +336,7 @@ void StoryCover_Load(int index, const WeekEntry* week) {
         return; // sem memoria para o cache: uma tentativa por selecao
     }
 
-    // Sem capa propria: usa o fundo compartilhado em vez de decodificar a mesma PNG de novo.
-    if (strcmp(path, DEFAULT_COVER) == 0) {
-        cover = MenuBackground_Get();
-        coverShared = 1;
-    } else {
-        cover = Render_LoadTexture(path);
-    }
+    cover = Render_LoadTexture(path);
     coverLoaded = cover.id != 0;
 }
 

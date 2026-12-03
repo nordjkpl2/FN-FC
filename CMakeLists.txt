@@ -256,5 +256,6 @@ target_compile_options(FunkinCengine PRIVATE
 )
 
 set_target_properties(FunkinCengine PROPERTIES
+    OUTPUT_NAME "FNFC"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
 )

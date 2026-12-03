@@ -1,6 +1,5 @@
 /*
- * Friday Night Funkin' C Engine (c) 2026 nordjkpl
- * StoryMode.c - selecao de weeks do Story Mode.
+ * StoryMode.c - selecao de capitulos (weeks/*.json) do Story Mode. Cores em MenuTheme.h.
  *
  * A capa da week ocupa a tela inteira (recorte centralizado, sem esticar), com
  * gradientes em cima e embaixo para o texto ler bem. A busca da capa fica em
@@ -14,6 +13,7 @@
 #include "scenes/gameplay/PlayState.h"
 #include "scenes/menu/MenuBackground.h"
 #include "scenes/menu/MenuState.h"
+#include "scenes/menu/MenuTheme.h"
 #include "scenes/menu/storymode/StoryMode.h"
 #include "data/song/SongList.h"
 #include "scenes/menu/storymode/StoryCover.h"
@@ -69,14 +69,14 @@
 #define DISC_SPEED 0.65f
 #define TWO_PI 6.28318530718f
 
-static const Color COLOR_PANEL = {12, 15, 27, 218};
-static const Color COLOR_BORDER = {90, 105, 145, 150};
-static const Color COLOR_TEXT = {238, 241, 255, 255};
-static const Color COLOR_MUTED = {155, 165, 190, 255};
-static const Color COLOR_ACCENT = {255, 205, 92, 255};
-static const Color COLOR_GREEN = {100, 225, 155, 255};
-static const Color COLOR_DANGER = {255, 105, 115, 255};
-static const Color COLOR_SHADE = {5, 7, 15, 255};
+#define COLOR_PANEL THEME_PANEL
+#define COLOR_BORDER THEME_EDGE
+#define COLOR_TEXT THEME_TEXT
+#define COLOR_MUTED THEME_MUTED
+#define COLOR_ACCENT THEME_ACCENT
+#define COLOR_GREEN THEME_GOOD
+#define COLOR_DANGER THEME_DANGER
+#define COLOR_SHADE THEME_VOID
 
 /* Textos prontos de cada week na lista. */
 typedef struct {
@@ -105,12 +105,10 @@ static Texture2D backgroundTexture;
 static Camera2D storyCamera;
 static float discAngle;
 static int diffIndex = 1;   // 0 easy, 1 normal, 2 hard (padrao normal, como Psych/original)
-static const char* const DIFF_IMAGES[3] = {"assets/images/menudifficulties/easy.png",
-                                           "assets/images/menudifficulties/normal.png",
-                                           "assets/images/menudifficulties/hard.png"};
-static Texture2D diffTex[3];
-#define DIFF_IMG_H 24.0f   // altura da imagem da dificuldade na pilula
-static const Color DIFF_COLORS[3] = {{100, 225, 155, 255}, {255, 205, 92, 255}, {255, 105, 115, 255}};
+static const char* const DIFF_NAMES[3] = {"EASY", "NORMAL", "HARD"};
+#define DIFF_FONT 20.0f
+#define DIFF_TEXT_W 86.0f  // largura fixa do nome na pilula (a pilula nao muda ao trocar)
+static const Color DIFF_COLORS[3] = {THEME_DIFF_EASY, THEME_DIFF_NORMAL, THEME_DIFF_HARD};
 
 /* Animacoes curtas (0 -> 1): entrada do titulo ao trocar de week e troca de dificuldade. */
 #define HERO_ANIM_SPEED 4.0f
@@ -118,7 +116,7 @@ static const Color DIFF_COLORS[3] = {{100, 225, 155, 255}, {255, 205, 92, 255}, 
 static float heroAnim = 1.0f;
 static float diffAnim = 1.0f;
 
-static char listCounter[32]; // "WEEK 2 / 7"
+static char listCounter[32]; // "CHAPTER 2 / 7"
 
 /* Linha de atalhos: posicoes medidas uma vez no Create. */
 #define HELP_COUNT 6
@@ -154,7 +152,7 @@ static bool detailsHidden; // week com mais faixas do que o painel mostra
 /* ------------------------------------------------------------------ */
 
 static const char* WeekTitle(const WeekEntry* week) {
-    return week->title[0] ? week->title : "Untitled Week";
+    return week->title[0] ? week->title : "Untitled Chapter";
 }
 
 static void SetStatus(const char* message) {
@@ -276,7 +274,7 @@ static void SelectWeek(int index) {
     StoryCover_Load(selected, weeks + selected);
     Backdrop_Update();
     Details_Build();
-    snprintf(listCounter, sizeof(listCounter), "WEEK %d / %d", selected + 1, weekCount);
+    snprintf(listCounter, sizeof(listCounter), "CHAPTER %d / %d", selected + 1, weekCount);
     heroAnim = 0.0f;
 }
 
@@ -402,7 +400,6 @@ static void StoryMode_Create([[maybe_unused]] RayScene* scene) {
     anchorFile[0] = '\0';
     anchorDir[0] = '\0';
     diffAnim = 1.0f;
-    for (int i = 0; i < 3; i++) diffTex[i] = Render_LoadTexture(DIFF_IMAGES[i]);
 
     HelpLayout_Build();
     RefreshWeekList();
@@ -531,14 +528,14 @@ static void DrawCover(void) {
                        VECTOR_ZERO, 0.0f, WHITE);
 
     if (coverFitDst.width > 0.0f) {
-        DrawRectangle(0, 0, SCREEN_W, SCREEN_H, (Color) {5, 7, 15, 150}); // escurece o fundo
+        DrawRectangle(0, 0, SCREEN_W, SCREEN_H, (Color) {6, 5, 14, 150}); // escurece o fundo
         DrawTexturePro(backdrop, (Rectangle) {0.0f, 0.0f, (float)backdrop.width, (float)backdrop.height},
                        coverFitDst, VECTOR_ZERO, 0.0f, WHITE);
     }
 
-    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, (Color) {5, 7, 15, 40});
-    DrawRectangleGradientV(0, 0, SCREEN_W, 250, (Color) {5, 7, 15, 215}, (Color) {5, 7, 15, 0});
-    DrawRectangleGradientV(0, 290, SCREEN_W, SCREEN_H - 290, (Color) {5, 7, 15, 0}, (Color) {5, 7, 15, 240});
+    DrawRectangle(0, 0, SCREEN_W, SCREEN_H, (Color) {6, 5, 14, 40});
+    DrawRectangleGradientV(0, 0, SCREEN_W, 250, (Color) {6, 5, 14, 215}, (Color) {6, 5, 14, 0});
+    DrawRectangleGradientV(0, 290, SCREEN_W, SCREEN_H - 290, (Color) {6, 5, 14, 0}, (Color) {6, 5, 14, 240});
 }
 
 /* Vinil pequeno no canto superior direito. */
@@ -548,13 +545,13 @@ static void DrawDisc(void) {
     const Vector2 marker = {center.x + 16.0f * cosf(discAngle), center.y + 16.0f * sinf(discAngle)};
 
     DrawCircleV(center, radius + 4.0f, (Color) {4, 6, 13, 150});
-    DrawCircleV(center, radius, (Color) {19, 22, 35, 255});
-    DrawCircleLines((int)center.x, (int)center.y, radius - 2.0f, (Color) {105, 117, 150, 210});
-    DrawCircleLines((int)center.x, (int)center.y, 14.0f, (Color) {62, 72, 103, 190});
-    DrawCircleV(center, 6.0f, (Color) {104, 79, 153, 255});
+    DrawCircleV(center, radius, (Color) {12, 10, 24, 255});
+    DrawCircleLines((int)center.x, (int)center.y, radius - 2.0f, Fade(THEME_VIOLET, 0.8f));
+    DrawCircleLines((int)center.x, (int)center.y, 14.0f, Fade(THEME_EDGE, 0.8f));
+    DrawCircleV(center, 6.0f, COLOR_ACCENT);
     DrawCircleV(center, 2.0f, (Color) {231, 232, 242, 255});
-    DrawLineEx(center, marker, 1.5f, (Color) {255, 218, 139, 210});
-    DrawCircleV(marker, 2.0f, COLOR_ACCENT);
+    DrawLineEx(center, marker, 1.5f, Fade(THEME_ACCENT2, 0.85f));
+    DrawCircleV(marker, 2.0f, THEME_ACCENT2);
 }
 
 /*
@@ -564,14 +561,14 @@ static void DrawDisc(void) {
 static void DrawHero(void) {
     static TextMeasure countMeasure;   // texto muda so ao trocar de week
     const Color diffColor = DIFF_COLORS[diffIndex];
-    const Texture2D img = diffTex[diffIndex];
-    const float imgW = img.height > 0 ? DIFF_IMG_H * (float)img.width / (float)img.height : 0.0f;
+    static TextMeasure diffMeasure[3];
+    const float nameW = TextMeasure_Get(&diffMeasure[diffIndex], mainFont, DIFF_NAMES[diffIndex], DIFF_FONT, 3.0f).x;
     const float countW = TextMeasure_Get(&countMeasure, mainFont, heroCount, 16.0f, 1.5f).x;
     const float diffX = HERO_TITLE_X + 2.0f + countW + 26.0f;
-    const Rectangle pill = {diffX - 10.0f, HERO_COUNT_Y - 9.0f, imgW + 62.0f, DIFF_IMG_H + 10.0f};
+    const Rectangle pill = {diffX - 10.0f, HERO_COUNT_Y - 9.0f, DIFF_TEXT_W + 62.0f, 34.0f};
     const float enter = EaseOut(heroAnim);
     const float titleX = HERO_TITLE_X - (1.0f - enter) * 28.0f;
-    const float diffY = pill.y + 5.0f - (1.0f - EaseOut(diffAnim)) * 6.0f;
+    const float diffY = pill.y + 7.0f - (1.0f - EaseOut(diffAnim)) * 6.0f;
 
     DrawRectangleRounded(pill, 0.5f, 8, Fade(diffColor, 0.14f));
     DrawRectangleRoundedLinesEx(pill, 0.5f, 8, 1.0f, Fade(diffColor, 0.6f));
@@ -588,9 +585,8 @@ static void DrawHero(void) {
     DrawTextEx(mainFont, heroCount, (Vector2) {HERO_TITLE_X + 2.0f, HERO_COUNT_Y},
                16.0f, 1.5f, COLOR_ACCENT);
     DrawTextEx(mainFont, "<", (Vector2) {diffX, HERO_COUNT_Y}, 16.0f, 1.5f, diffColor);
-    DrawTexturePro(img, (Rectangle) {0.0f, 0.0f, (float)img.width, (float)img.height},
-                   (Rectangle) {diffX + 21.0f, diffY, imgW, DIFF_IMG_H}, (Vector2) {0}, 0.0f,
-                   Fade(WHITE, 0.4f + 0.6f * EaseOut(diffAnim)));
+    DrawTextEx(mainFont, DIFF_NAMES[diffIndex], (Vector2) {diffX + 21.0f + (DIFF_TEXT_W - nameW) * 0.5f, diffY},
+               DIFF_FONT, 3.0f, Fade(diffColor, 0.4f + 0.6f * EaseOut(diffAnim)));
     DrawTextEx(mainFont, ">", (Vector2) {pill.x + pill.width - 18.0f, HERO_COUNT_Y}, 16.0f, 1.5f, diffColor);
 }
 
@@ -620,19 +616,19 @@ static void DrawWeekRowShapes(int i) {
         // Brilho dourado pulsando por fora, fundo com faixa clara no topo (simula gradiente) e borda.
         DrawRectangleRounded((Rectangle) {row.x - 4.0f, row.y - 4.0f, row.width + 8.0f, row.height + 8.0f},
                              0.22f, 8, Fade(COLOR_ACCENT, 0.08f + 0.1f * Pulse()));
-        DrawRectangleRounded(row, 0.16f, 8, (Color) {44, 38, 62, 248});
+        DrawRectangleRounded(row, 0.16f, 8, THEME_PANEL_HI);
         DrawRectangleRounded((Rectangle) {row.x + 1.0f, row.y + 1.0f, row.width - 2.0f, row.height * 0.5f},
                              0.3f, 8, (Color) {255, 255, 255, 16});
-        DrawRectangleRoundedLinesEx(row, 0.16f, 8, 1.5f, (Color) {255, 205, 92, 220});
+        DrawRectangleRoundedLinesEx(row, 0.16f, 8, 1.5f, Fade(COLOR_ACCENT, 0.85f));
     } else {
-        DrawRectangleRounded(row, 0.16f, 8, (Color) {14, 18, 33, 200});
-        DrawRectangleRoundedLinesEx(row, 0.16f, 8, 1.0f, (Color) {70, 84, 120, 110});
+        DrawRectangleRounded(row, 0.16f, 8, COLOR_PANEL);
+        DrawRectangleRoundedLinesEx(row, 0.16f, 8, 1.0f, Fade(COLOR_BORDER, 0.7f));
     }
 
     // Contagem dentro de uma pilula.
     const float countX = row.x + LIST_W - 112.0f;
     const Rectangle pill = {countX - 10.0f, row.y + (ROW_BOX_H - 24.0f) * 0.5f, text->countWidth + 20.0f, 24.0f};
-    DrawRectangleRounded(pill, 0.5f, 8, isSelected ? (Color) {255, 205, 92, 44} : (Color) {255, 255, 255, 12});
+    DrawRectangleRounded(pill, 0.5f, 8, isSelected ? Fade(COLOR_ACCENT, 0.18f) : (Color) {255, 255, 255, 12});
 }
 
 /* Passada de textos: seta, titulo (com sombra quando selecionado) e contagem. */
@@ -749,7 +745,7 @@ static void DrawTrackScrollbar(void) {
         const float thumbH = TrackThumbH();
         const float thumbY = listY + (DETAIL_LIST_H - thumbH) * (float)detailsScroll / (float)TrackScrollMax();
 
-        DrawRectangleRounded((Rectangle) {barX, listY, 6.0f, DETAIL_LIST_H}, 0.5f, 4, (Color) {40, 48, 70, 200});
+        DrawRectangleRounded((Rectangle) {barX, listY, 6.0f, DETAIL_LIST_H}, 0.5f, 4, (Color) {40, 34, 70, 200});
         DrawRectangleRounded((Rectangle) {barX, thumbY, 6.0f, thumbH}, 0.5f, 4, COLOR_ACCENT);
     }
 }
@@ -795,7 +791,7 @@ static void DrawWeekDetails(void) {
 
 static void DrawDeleteModal(void) {
     DrawRectangle(0, 0, SCREEN_W, SCREEN_H, (Color) {0, 0, 0, 165});
-    DrawPanel((Rectangle) {300.0f, 260.0f, 680.0f, 175.0f}, (Color) {27, 20, 34, 250}, COLOR_DANGER);
+    DrawPanel((Rectangle) {300.0f, 260.0f, 680.0f, 175.0f}, (Color) {22, 14, 30, 250}, COLOR_DANGER);
     DrawRectangle(340, 345, 600, 1, Fade(COLOR_DANGER, 0.35f));
     DrawTextEx(mainFont, deletePrompt, (Vector2) {deletePromptX, 294.0f}, 30.0f, 1.5f, COLOR_TEXT);
     DrawTextEx(mainFont, "Y  CONFIRM", (Vector2) {420.0f, 370.0f}, 19.0f, 1.0f, COLOR_DANGER);
@@ -804,7 +800,7 @@ static void DrawDeleteModal(void) {
 
 static void DrawEmptyState(void) {
     DrawPanel((Rectangle) {250.0f, 245.0f, 780.0f, 190.0f}, COLOR_PANEL, COLOR_BORDER);
-    DrawTextEx(mainFont, "NO WEEKS FOUND", (Vector2) {470.0f, 285.0f}, 34.0f, 2.0f, COLOR_TEXT);
+    DrawTextEx(mainFont, "NO CHAPTERS FOUND", (Vector2) {440.0f, 285.0f}, 34.0f, 2.0f, COLOR_TEXT);
     DrawTextEx(mainFont, "Add week JSON files to assets/weeks or assets/mods/<mod>/weeks.",
                (Vector2) {315.0f, 350.0f}, 18.0f, 1.0f, COLOR_MUTED);
 }
@@ -812,7 +808,7 @@ static void DrawEmptyState(void) {
 static void DrawStatus(void) {
     if (statusTimer <= 0.0f || !statusText[0]) return;
 
-    DrawPanel((Rectangle) {58.0f, 646.0f, statusWidth, 36.0f}, (Color) {23, 30, 43, 235}, COLOR_BORDER);
+    DrawPanel((Rectangle) {58.0f, 646.0f, statusWidth, 36.0f}, THEME_PANEL_HI, COLOR_BORDER);
     DrawTextEx(mainFont, statusText, (Vector2) {75.0f, 654.0f}, 18.0f, 1.0f, COLOR_ACCENT);
 }
 
@@ -821,7 +817,7 @@ static void DrawHelpLine(void) {
     for (int i = 0; i < HELP_COUNT; i++) {
         const Rectangle cap = {helpKeyX[i] - 6.0f, HELP_Y - 3.0f, helpKeyW[i] + 12.0f, HELP_FONT + 6.0f};
         DrawRectangleRounded(cap, 0.35f, 6, (Color) {255, 255, 255, 18});
-        DrawRectangleRoundedLinesEx(cap, 0.35f, 6, 1.0f, (Color) {155, 165, 190, 90});
+        DrawRectangleRoundedLinesEx(cap, 0.35f, 6, 1.0f, COLOR_BORDER);
     }
     for (int i = 0; i < HELP_COUNT; i++) {
         DrawTextEx(mainFont, HELP_KEYS[i], (Vector2) {helpKeyX[i], HELP_Y}, HELP_FONT, 1.0f, COLOR_TEXT);
@@ -857,10 +853,6 @@ static void StoryMode_Destroy([[maybe_unused]] RayScene* scene) {
 
     backgroundTexture = (Texture2D) {0}; // compartilhada: nao descarrega aqui
     backdrop = (Texture2D) {0};
-    for (int i = 0; i < 3; i++) {
-        UnloadTexture(diffTex[i]);
-        diffTex[i] = (Texture2D) {0};
-    }
     coverFitDst = (Rectangle) {0};
 
     WeekList_Free(weeks);

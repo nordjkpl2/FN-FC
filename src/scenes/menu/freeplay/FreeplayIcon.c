@@ -387,10 +387,7 @@ static void ResolvePath(const SongEntry* song, char opponent[NAME_MAX_LEN], char
         if (!healthIcon[0]) CopyString(healthIcon, sizeof(healthIcon), opponent);
         (void)FindIconPath(song->dir, modRoot, healthIcon, opponent, out);
     }
-
-    // Ultimo recurso: icone do BF.
-    if (out[0] == '\0' && FileExists("assets/images/icons/bf.png"))
-        CopyString(out, PATH_MAX_LEN, "assets/images/icons/bf.png");
+    // Sem imagem: o Freeplay desenha um disco no lugar.
 }
 
 /* Thread de fundo: so le disco (ResolvePath usa buffers locais e constantes). Publica DONE por ultimo. */

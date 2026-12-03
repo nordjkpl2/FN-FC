@@ -36,23 +36,23 @@ int AutoThreads(void) {
 }
 
 Option options[OPTION_COUNT] = {
-    [OPTION_HEADER_WINDOW] = {.text = "[Window]", .type = OPTION_VALUE_HEADER},
+    [OPTION_HEADER_WINDOW] = {.text = "Window", .type = OPTION_VALUE_HEADER},
     [OPTION_FPS] = {.text = "Framerate", .type = OPTION_VALUE_INT, .min = 60, .max = 2000, .step = 10, .altStep = 100},
     [OPTION_UNCAPPED_FPS] = {.text = "Uncapped FPS", .type = OPTION_VALUE_BOOL},
     [OPTION_SHOW_FPS] = {.text = "Show FPS", .type = OPTION_VALUE_BOOL},
     [OPTION_SHOW_MEMORY] = {.text = "Show Memory Monitor", .type = OPTION_VALUE_BOOL},
     [OPTION_VSYNC] = {.text = "V-SYNC", .type = OPTION_VALUE_BOOL},
     [OPTION_THREADS] = {.text = "Threads", .type = OPTION_VALUE_LIST, .options = thread_names, .step = 1, .max = 1, .min = 0},
-    [OPTION_HEADER_RENDER] = {.text = "[Render]", .type = OPTION_VALUE_HEADER},
+    [OPTION_HEADER_RENDER] = {.text = "Render", .type = OPTION_VALUE_HEADER},
     [OPTION_SHADERS] = {.text = "Shaders", .type = OPTION_VALUE_BOOL},
     [OPTION_STREAM_JSON] = {.text = "Streaming JSON (notes)", .type = OPTION_VALUE_BOOL},
-    [OPTION_HEADER_GAMEPLAY] = {.text = "[Gameplay]", .type = OPTION_VALUE_HEADER},
+    [OPTION_HEADER_GAMEPLAY] = {.text = "Gameplay", .type = OPTION_VALUE_HEADER},
     [OPTION_KEYBOARD_SCHEME] = {.text = "Scheme", .type = OPTION_VALUE_LIST, .options = game_available_schemes, .step = 1, .max = SCHEME_COUNT - 1, .min = 0},
     [OPTION_SCROLL_STYLE] = {.text = "Scroll Style", .type = OPTION_VALUE_LIST, .options = scroll_names, .step = 1, .max = 3, .min = 0},
     [OPTION_GHOST] = {.text = "Ghost Tapping", .type = OPTION_VALUE_LIST, .options = ghost_names, .step = 1, .max = 2, .min = 0},
     [OPTION_HITSOUND] = {.text = "Hit Sound", .type = OPTION_VALUE_BOOL},
     [OPTION_HEALTH_DRAIN_PLAY] = {.text = "Health Drain (Play)", .type = OPTION_VALUE_BOOL},
-    [OPTION_HEADER_VISUAL] = {.text = "[Visual]", .type = OPTION_VALUE_HEADER},
+    [OPTION_HEADER_VISUAL] = {.text = "Visual", .type = OPTION_VALUE_HEADER},
     [OPTION_ENGINE_MARK] = {.text = "Engine Mark", .type = OPTION_VALUE_BOOL},
     [OPTION_ENGINE_MARK_POSITION] = {.text = "Engine Mark Position", .type = OPTION_VALUE_LIST, .options = engine_mark_pos_names, .step = 1, .max = 1, .min = 0},
     [OPTION_SCORE_LABEL] = {.text = "Score", .type = OPTION_VALUE_LABEL},
@@ -75,16 +75,15 @@ Option options[OPTION_COUNT] = {
     [OPTION_STRUM_MOBILE] = {.text = "Keys Monitor", .type = OPTION_VALUE_BOOL},
     [OPTION_HIDDEN_NOTES] = {.text = "Hidden Notes", .type = OPTION_VALUE_LIST, .options = hidden_notes_names, .step = 1, .min = 0, .max = 3},
     [OPTION_NOTE_COLORS] = {.text = "Note Colors", .type = OPTION_VALUE_LIST, .options = note_colors_names, .step = 1, .min = 0, .max = 0},
-    [OPTION_HEADER_OTHER] = {.text = "[Other]", .type = OPTION_VALUE_HEADER},
+    [OPTION_HEADER_OTHER] = {.text = "Other", .type = OPTION_VALUE_HEADER},
     [OPTION_FILL_SCREEN] = {.text = "Stretch", .type = OPTION_VALUE_BOOL},
     [OPTION_BOTPLAY] = {.text = "Botplay", .type = OPTION_VALUE_BOOL},
     [OPTION_HITSOUND_BOTPLAY] = {.text = "Hit Sound (Botplay)", .type = OPTION_VALUE_BOOL},
     [OPTION_HEALTH_DRAIN_BOTPLAY] = {.text = "Health Drain (Botplay)", .type = OPTION_VALUE_BOOL},
     [OPTION_GAMEPLAY_EXTRA] = {.text = "Gameplay Extra", .type = OPTION_VALUE_ACTION},
-    [OPTION_HORIZONTAL_MENU] = {.text = "Horizontal Menu", .type = OPTION_VALUE_BOOL},
     [OPTION_CHART_INFO] = {.text = "Chart Debug Info", .type = OPTION_VALUE_BOOL},
     [OPTION_WARNS] = {.text = "Warns", .type = OPTION_VALUE_ACTION},
-    [OPTION_HEADER_MUSIC] = {.text = "[Musica]", .type = OPTION_VALUE_HEADER},
+    [OPTION_HEADER_MUSIC] = {.text = "Music", .type = OPTION_VALUE_HEADER},
     [OPTION_MENU_MUSIC] = {.text = "Track", .type = OPTION_VALUE_LIST, .step = 1, .min = 0}, // options/max: Create
     [OPTION_RESET_CONFIG] = {.text = "Reset Config to Default", .type = OPTION_VALUE_ACTION},
 };
@@ -100,22 +99,19 @@ void Option_RebuildText(Option* o) {
     char* out = o->cachedText;
     const size_t size = sizeof(o->cachedText);
 
-    if (!o->active)
-        (void)snprintf(out, size, "%s", o->text);
-    else switch (o->type) {
-        case OPTION_VALUE_LABEL:
-        case OPTION_VALUE_ACTION: (void)snprintf(out, size, "%s", o->text); break;
-        case OPTION_VALUE_INT:   (void)snprintf(out, size, "%s: < %d >", o->text, (int)o->value); break;
-        case OPTION_VALUE_FLOAT: (void)snprintf(out, size, "%s: < %.2f >", o->text, (double)o->value); break;
-        case OPTION_VALUE_BOOL:  (void)snprintf(out, size, "%s: [%s]", o->text, o->value ? "ON" : "OFF"); break;
+    /* So o valor: o nome (o->text) e desenhado a parte, a esquerda da linha. */
+    switch (o->type) {
+        case OPTION_VALUE_INT:   (void)snprintf(out, size, "%d", (int)o->value); break;
+        case OPTION_VALUE_FLOAT: (void)snprintf(out, size, "%.2f", (double)o->value); break;
+        case OPTION_VALUE_BOOL:  (void)snprintf(out, size, "%s", o->value ? "ON" : "OFF"); break;
         case OPTION_VALUE_LIST:
             if (o == options + OPTION_THREADS)   // mostra quantas threads estao valendo
-                (void)snprintf(out, size, "%s: << %s (%d) >>", o->text, o->options[(int)o->value],
+                (void)snprintf(out, size, "%s (%d)", o->options[(int)o->value],
                                gameOptions.threadLimit > 0 ? gameOptions.threadLimit : AutoThreads());
             else
-                (void)snprintf(out, size, "%s: << %s >>", o->text, o->options[(int)o->value]);
+                (void)snprintf(out, size, "%s", o->options[(int)o->value]);
             break;
-        default: break;
+        default: out[0] = 0; break;
     }
 
     o->dirty = false;
@@ -239,10 +235,6 @@ void ApplyBoolValue(void) {
         case OPTION_HEALTH_DRAIN_PLAY:    gameOptions.healthDrainPlay = on; break;
         case OPTION_HEALTH_DRAIN_BOTPLAY: gameOptions.healthDrainBotplay = on; break;
         case OPTION_CHART_INFO:    gameOptions.chartInfo = on; break;
-        case OPTION_HORIZONTAL_MENU:
-            gameOptions.horizontalMenu = on;
-            layoutDirty = true;   // lista vertical <-> uma secao por vez
-            break;
     }
 
     Option_RebuildText(o);
@@ -267,42 +259,28 @@ static bool Header_TitleMatches(int header) {
     return SearchBox_Match(&search, options[header].text);
 }
 
-/* Com filtro, aparecem as secoes cujo titulo ou alguma opcao bate (mesmo recolhidas),
-   e dentro delas: todas as opcoes se o titulo bateu, senao so as que batem.
-   Sem filtro: cabecalhos sempre; opcoes somem quando a secao esta recolhida. */
-/* Menu horizontal ligado e sem filtro da lupa (com filtro, a lista volta a ser vertical). */
-bool Option_HorizontalMode(void) {
-    return gameOptions.horizontalMenu && !SearchBox_HasFilter(&search);
+/* Lupa com texto: a lista mostra o resultado de todas as abas, com o nome da aba como divisor. */
+bool Option_Filtering(void) {
+    return SearchBox_HasFilter(&search);
 }
 
-/* Secao da opcao selecionada = aba aberta (o titulo selecionado tambem abre a sua). */
+/* Linha da lista. Sem filtro: tudo (cabecalhos e rotulos viram divisores).
+   Com filtro: cabecalho das secoes com resultado + opcoes que batem (todas, se o nome da secao bateu). */
 static bool Option_ComputeVisible(int i) {
-    const bool filtering = SearchBox_HasFilter(&search);
-    if (Option_HorizontalMode()) {
-        if (options[i].type == OPTION_VALUE_HEADER) return false;   // titulos ficam na barra
-        return options[i].header == options[currentOption].header;
-    }
-    if (options[i].type == OPTION_VALUE_HEADER)
-        return !filtering || Header_TitleMatches(i) || Section_HasMatch(i);
-    if (options[i].type == OPTION_VALUE_LABEL)  // texto estatico: some com a lupa aberta
-        return !filtering && !options[options[i].header].collapsed;
-    if (filtering)
-        return Header_TitleMatches(options[i].header) || SearchBox_Match(&search, options[i].text);
-    return !options[options[i].header].collapsed;
+    const Option* o = options + i;
+    if (!Option_Filtering()) return true;
+    if (o->type == OPTION_VALUE_HEADER) return Header_TitleMatches(i) || Section_HasMatch(i);
+    if (o->type == OPTION_VALUE_LABEL) return false;
+    return Header_TitleMatches(o->header) || SearchBox_Match(&search, o->text);
 }
 
-/* Cache do layout: so recalcula quando o filtro muda ou uma secao abre/fecha (layoutDirty). */
+/* Cache do layout: so recalcula quando o filtro muda (layoutDirty). */
 bool layoutDirty = true;
 static bool visibleCache[OPTION_COUNT];
 static int visualRowCache[OPTION_COUNT]; // linhas visiveis antes de cada opcao
 
 static void Layout_Refresh(void) {
-    // Modo horizontal: o layout depende da aba aberta, entao refaz quando ela muda.
-    static int layoutTab = -1;
-    const int tab = Option_HorizontalMode() ? options[currentOption].header : -1;
-    if (!layoutDirty && tab == layoutTab) return;
-    layoutTab = tab;
-
+    if (!layoutDirty) return;
     int row = 0;
     for (int i = 0; i < OPTION_COUNT; i++) {
         visibleCache[i] = Option_ComputeVisible(i);
@@ -318,61 +296,44 @@ bool Option_IsVisible(int i) {
     return visibleCache[i];
 }
 
-/* Cabecalhos sao selecionaveis (para abrir/recolher); textos estaticos nunca; opcoes, so se visiveis e ativas. */
+/* Cabecalhos e rotulos nunca. Opcoes: visiveis e ativas. */
 bool Option_IsSelectable(int i) {
-    if (options[i].type == OPTION_VALUE_LABEL) return false;
-    if (options[i].type == OPTION_VALUE_HEADER) return true;
+    if (options[i].type == OPTION_VALUE_LABEL || options[i].type == OPTION_VALUE_HEADER) return false;
     return Option_IsVisible(i) && options[i].active;
 }
 
-/* Posicao da opcao na tela, em linhas (ignora as recolhidas). */
+/* Posicao da opcao na lista, em linhas. */
 int Option_VisualIndex(int index) {
     Layout_Refresh();
     return visualRowCache[index];
 }
 
-/* Menu horizontal: Left/Right no titulo troca de aba (so a aba aberta aparece). */
-void Tab_Step(int dir) {
-    for (int i = options[currentOption].header + dir; i >= 0 && i < OPTION_COUNT; i += dir) {
-        if (options[i].type == OPTION_VALUE_HEADER) {
-            currentOption = i;
-            return;
-        }
+/* Foco na 1a opcao selecionavel da secao header. */
+void Section_Enter(int header) {
+    for (int i = header + 1; i < OPTION_COUNT && options[i].type != OPTION_VALUE_HEADER; i++)
+        if (Option_IsSelectable(i)) { currentOption = i; return; }
+}
+
+/* Secao anterior/proxima (com volta), ja na 1a opcao dela. */
+void Section_Step(int dir) {
+    int head = options[currentOption].header;
+    for (int n = 1; n < OPTION_COUNT; n++) {
+        const int i = ((head + dir * n) % OPTION_COUNT + OPTION_COUNT) % OPTION_COUNT;
+        if (options[i].type != OPTION_VALUE_HEADER) continue;
+        const int before = currentOption;
+        Section_Enter(i);
+        if (currentOption != before) return;
     }
 }
 
-/* Menu horizontal: Down do titulo entra na aba; Up/Down dentro dela; Up no 1o item volta ao titulo. */
-static void MoveSelectionTabbed(int dir) {
-    const int cur = currentOption;
-
-    if (options[cur].type == OPTION_VALUE_HEADER) {
-        if (dir > 0)
-            for (int i = cur + 1; i < OPTION_COUNT && options[i].type != OPTION_VALUE_HEADER; i++)
-                if (Option_IsSelectable(i)) { currentOption = i; return; }
-        return;
-    }
-
-    const int head = options[cur].header;
-    if (dir > 0) {
-        for (int i = cur + 1; i < OPTION_COUNT && options[i].type != OPTION_VALUE_HEADER; i++)
-            if (Option_IsSelectable(i)) { currentOption = i; return; }
-    } else {
-        for (int i = cur - 1; i > head; i--)
-            if (Option_IsSelectable(i)) { currentOption = i; return; }
-        currentOption = head;
-    }
-}
-
-/* Anda para a proxima linha selecionavel. */
+/* Anda para a proxima linha selecionavel da lista inteira (com volta). */
 void MoveSelection(int dir) {
-    if (Option_HorizontalMode()) {
-        MoveSelectionTabbed(dir);
-        return;
-    }
-    for (int i = 0; i < OPTION_COUNT; i++) {
+    const int start = currentOption;
+    for (int n = 0; n < OPTION_COUNT; n++) {
         currentOption = (currentOption + dir + OPTION_COUNT) % OPTION_COUNT;
-        if (Option_IsSelectable(currentOption)) break;
+        if (Option_IsSelectable(currentOption)) return;
     }
+    currentOption = start;
 }
 
 /* Reseta tudo para o padrao (ENTER duas vezes no reset): aplica no jogo e recarrega a lista. */
@@ -403,7 +364,6 @@ void Options_LoadValues(void) {
     for (int i = 0; i < OPTION_COUNT; i++) {
         if (options[i].type == OPTION_VALUE_HEADER) header = i;
         options[i].header = header;
-        options[i].collapsed = false;
         options[i].active = 1;
         options[i].dirty = true;
     }
@@ -454,7 +414,6 @@ void Options_LoadValues(void) {
     options[OPTION_STREAM_JSON].value = gameOptions.streamingJsonParse;
     options[OPTION_SHADERS].value = gameOptions.shaders;
     options[OPTION_BOTPLAY].value = gameOptions.botplay;
-    options[OPTION_HORIZONTAL_MENU].value = gameOptions.horizontalMenu;
     options[OPTION_CHART_INFO].value = gameOptions.chartInfo;
 
     // Faixas de assets/music/menu, com Auto no fim. A aba comeca na faixa salva.

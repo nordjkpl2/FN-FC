@@ -1,11 +1,12 @@
 /* // * Friday Night Funkin´ c engine (c) 2026 nordjkpl */
 /*
- * OptionsMenu.c - menu de opcoes (cena): ciclo de vida, entrada e desenho da lista.
- * Os valores ficam em GameData; a logica esta em OptionsMenuValues.c, OptionsMenuScreens.c e OptionsMenuIcons.c.
+ * OptionsMenu.c - menu de opcoes (cena): ciclo de vida, entrada e desenho.
+ * Layout (1 tela): card largo com a lista inteira (os cabecalhos viram divisores), coluna de icones
+ * das secoes a direita abaixo da lupa, dica no rodape. Os valores ficam em GameData; a logica esta em OptionsMenuValues.c,
+ * OptionsMenuScreens.c e OptionsMenuIcons.c.
  *
- * Desenho com cache: a lista, a barra de abas e a dica sao desenhadas em RenderTexture e so
- * refeitas quando algo muda (bakeDirty, opcao selecionada ou aba). Durante o scroll e a
- * animacao sobra um DrawTextureRec por bloco; a barra de selecao e o sublinhado pulsam ao vivo.
+ * Desenho com cache: as linhas do card vao para uma RenderTexture, refeita so quando algo muda
+ * (bakeDirty ou opcao selecionada). O scroll so muda o recorte; selecao e chips sao ao vivo.
  */
 #include "scenes/api/FontLoader.h"
 #include "scenes/menu/MenuBackground.h"
@@ -23,47 +24,34 @@
 #include <stdio.h>
 #include <string.h>
 
-static float scrollOffset; // posicao suavizada da lista (em linhas)
-float windowLogoX;  // calculado uma vez no Create
-float otherLogoX;
-float gameplayLogoX;
-float visualLogoX;
-float musicLogoX;
-float renderLogoX;
+static float scrollOffset; // primeira linha visivel do card (suavizada, em linhas)
 bool bakeDirty = true;
 static Camera2D cam;
 static RayGraphicObject bg;
 
-/* Texturas de cache: largura fixa da tela; a altura da lista acompanha o conteudo. */
-#define LIST_TEX_W 1280
-#define HINT_TEX_H 100
-#define HINT_TOP (SCREEN_H - HINT_TEX_H)
-
 static RenderTexture2D listTex;
-static RenderTexture2D tabTex;
-static RenderTexture2D hintTex;
+static int listRows;              // linhas na textura
 static int bakedOption = -1;      // opcao selecionada na ultima montagem
-static int bakedTab = -2;         // aba aberta na ultima montagem (-1 fora do modo horizontal)
-static const char* bakedHint = NULL;
 
-/* X do logo ao lado de um cabecalho: logo depois do fim do texto (medido uma vez no Create). */
-static float LogoXAfterHeader(int header) {
-    const Vector2 size = MeasureTextEx(mainFont, options[header].text, HEADER_FONT_SIZE, TEXT_SPACING);
-    return HEADER_X - TEXT_SHADOW + size.x + LOGO_MARGIN;
-}
+// Secoes: coluna de icones a direita, abaixo da lupa (so icones; o nome aparece no hover).
+#define MAX_SECTIONS 16
+static int chipHeader[MAX_SECTIONS];
+static int chipCount;
+static float chipGlowY;   // quadrado do icone ativo (desliza entre icones)
+
+/* Reset pede confirmacao: o primeiro ENTER arma, o segundo executa. Mover a selecao desarma. */
+static bool resetArmed;
+
+#define VIEW_TOP (OPT_CARD.y + OPT_LIST_PAD)
+#define VIEW_H (OPT_CARD.height - 2.0f * OPT_LIST_PAD)
+#define VIEW_ROWS (VIEW_H / OPT_ROW_H)
+#define ARROW_HIT 44.0f   // largura clicavel de cada seta do seletor
 
 static void OptionsMenu_Create([[maybe_unused]] RayScene* scene) {
     Render_DefaultRGT(&bg);
     bg.objType = RGT_IMAGE;
     bg.image = MenuBackground_Get();
     Render_DefaultCamera(&cam);
-
-    windowLogoX = LogoXAfterHeader(OPTION_HEADER_WINDOW);
-    otherLogoX = LogoXAfterHeader(OPTION_HEADER_OTHER);
-    gameplayLogoX = LogoXAfterHeader(OPTION_HEADER_GAMEPLAY);
-    visualLogoX = LogoXAfterHeader(OPTION_HEADER_VISUAL);
-    musicLogoX = LogoXAfterHeader(OPTION_HEADER_MUSIC);
-    renderLogoX = LogoXAfterHeader(OPTION_HEADER_RENDER);
 
     SearchBox_Init(&search, (Rectangle) {SEARCH_X, SEARCH_Y, SEARCH_W, SEARCH_H});
     SearchBox_SetCompact(&search, true);
@@ -72,25 +60,24 @@ static void OptionsMenu_Create([[maybe_unused]] RayScene* scene) {
 
     bakeDirty = true;
     bakedOption = -1;
-    bakedTab = -2;
-    bakedHint = NULL;
+    scrollOffset = 0.0f;
+    resetArmed = false;
+
+    chipCount = 0;
+    for (int i = 0; i < OPTION_COUNT && chipCount < MAX_SECTIONS; i++)
+        if (options[i].type == OPTION_VALUE_HEADER) chipHeader[chipCount++] = i;
 
     if (!Option_IsSelectable(currentOption))
         MoveSelection(1);
+    chipGlowY = -1.0f;   // primeiro frame: quadrado ja no lugar
 }
 
-#define ROW_CLICK_W 1280.0f // largura clicavel da linha (a tela inteira)
+/* Uma opcao de lista com um so valor (ex.: Note Colors "Edit") funciona como botao. */
+static bool IsButton(const Option* o) {
+    return o->type == OPTION_VALUE_ACTION || (o->type == OPTION_VALUE_LIST && o->max <= o->min);
+}
 
-// Faixa da linha selecionada (ver DrawSelectionBar).
-#define SEL_X 110.0f
-#define SEL_W 1080.0f
-#define SEL_PAD 6.0f
-#define SEL_ACCENT_W 5.0f
-
-/* Reset pede confirmacao: o primeiro ENTER arma, o segundo executa. Mover a selecao desarma. */
-static bool resetArmed;
-
-/* Acao de ENTER/clique na opcao atual: liga/desliga, recolhe secao ou abre a tela da opcao. */
+/* Acao de ENTER/clique na opcao atual: liga/desliga ou abre a tela da opcao. */
 static void ActivateCurrent(void) {
     Option* cur = options + currentOption;
 
@@ -98,19 +85,13 @@ static void ActivateCurrent(void) {
     if (currentOption == OPTION_WARNS) { WarnsScreen_Begin(); return; }
 
     if (cur->type == OPTION_VALUE_ACTION) {
-        if (!resetArmed) { resetArmed = true; return; }
+        if (!resetArmed) { resetArmed = true; bakeDirty = true; return; }
         resetArmed = false;
         Options_ResetToDefault();
     }
     else if (cur->type == OPTION_VALUE_BOOL) {
         cur->value = !cur->value;
         ApplyBoolValue();
-    }
-    else if (cur->type == OPTION_VALUE_HEADER) {
-        if (!Option_HorizontalMode()) {   // no menu horizontal o titulo so abre a aba (ja aberta ao selecionar)
-            cur->collapsed = !cur->collapsed;
-            layoutDirty = true;
-        }
     }
     else if (currentOption == OPTION_KEYBOARD_SCHEME && (int)cur->value == SCHEME_CUSTOM)
         Capture_Begin();
@@ -120,149 +101,71 @@ static void ActivateCurrent(void) {
         NoteColorScreen_Begin();
 }
 
-/* X esquerdo do icone de cada titulo (medido no Create; na barra de abas todos recebem o mesmo x). */
-static float HeaderLogoX(int header) {
-    switch (header) {
-        case OPTION_HEADER_WINDOW:   return windowLogoX;
-        case OPTION_HEADER_GAMEPLAY: return gameplayLogoX;
-        case OPTION_HEADER_VISUAL:   return visualLogoX;
-        case OPTION_HEADER_OTHER:    return otherLogoX;
-        case OPTION_HEADER_MUSIC:    return musicLogoX;
-        case OPTION_HEADER_RENDER:   return renderLogoX;
-        default:                     return 0.0f;
+/* Muda o valor da opcao atual (setas ou clique nas setas do seletor). Booleana: liga/desliga. */
+static void StepCurrent(int dir) {
+    Option* cur = options + currentOption;
+    if (cur->type == OPTION_VALUE_BOOL) {
+        cur->value = !cur->value;
+        ApplyBoolValue();
+        return;
     }
+    if (cur->type == OPTION_VALUE_HEADER || IsButton(cur)) return;
+    const float step = IsKeyDown(KEY_LEFT_ALT) ? cur->altStep : cur->step;
+    cur->value += (float)dir * step;
+    ApplyNumValue();
 }
 
-/* Icone de um titulo de secao (usado na lista e na barra de abas). Escalado em HEADER_LOGO_SCALE
- * a partir do canto superior esquerdo, para ficar na altura do texto. */
-static void DrawHeaderLogo(int header, float rowY, Color fill, Color shadow) {
-    const float ax = HeaderLogoX(header);
-    const float ay = rowY + LOGO_TOP;
+/* ------------------------------------------------------------------ */
+/* Geometria                                                           */
+/* ------------------------------------------------------------------ */
 
-    rlPushMatrix();
-    rlTranslatef(ax, ay, 0.0f);
-    rlScalef(HEADER_LOGO_SCALE, HEADER_LOGO_SCALE, 1.0f);
-    rlTranslatef(-ax, -ay, 0.0f);
-
-    switch (header) {
-        case OPTION_HEADER_WINDOW:   DrawWindowLogo(rowY, fill, shadow); break;
-        case OPTION_HEADER_GAMEPLAY: DrawGameplayLogo(rowY, fill, shadow); break;
-        case OPTION_HEADER_VISUAL:   DrawVisualLogo(rowY, fill, shadow); break;
-        case OPTION_HEADER_OTHER:    DrawOtherLogo(rowY, fill, shadow); break;
-        case OPTION_HEADER_MUSIC:    DrawMusicLogo(rowY, fill, shadow); break;
-        case OPTION_HEADER_RENDER:   DrawRenderLogo(rowY, fill, shadow); break;
-        default: break;
-    }
-
-    rlPopMatrix();
+static float ChipY(int n) {
+    return OPT_RAIL_Y + (float)n * (OPT_RAIL_SIZE + OPT_RAIL_GAP);
 }
 
-/* Icone do titulo (o mesmo da lista) em cima do nome, alinhado a esquerda do titulo da barra. */
-static void DrawTabLogo(int header, float x, float rowY, Color fill, Color shadow) {
-    const float saved[6] = {windowLogoX, otherLogoX, gameplayLogoX, visualLogoX, musicLogoX, renderLogoX};
-    windowLogoX = otherLogoX = gameplayLogoX = visualLogoX = musicLogoX = renderLogoX = x;
-
-    DrawHeaderLogo(header, rowY, fill, shadow);
-
-    windowLogoX = saved[0]; otherLogoX = saved[1]; gameplayLogoX = saved[2]; visualLogoX = saved[3]; musicLogoX = saved[4]; renderLogoX = saved[5];
+static Rectangle ChipRect(int n) {
+    return (Rectangle) {OPT_RAIL_CX - OPT_RAIL_SIZE * 0.5f, ChipY(n), OPT_RAIL_SIZE, OPT_RAIL_SIZE};
 }
 
-/* Largura do icone de cada aba (mesmas medidas de OptionsMenuIcons.c, ja escaladas), para a hitbox cobrir o icone todo. */
-static float TabIconWidth(int header) {
-    float raw = 0.0f;
-    switch (header) {
-        case OPTION_HEADER_WINDOW:   raw = 2.0f * LOGO_SQUARE + LOGO_GAP; break;
-        case OPTION_HEADER_GAMEPLAY: raw = 3.0f * (2.0f * SYMBOL_HALF + SYMBOL_GAP) + 2.0f * SYMBOL_HALF; break;
-        case OPTION_HEADER_VISUAL:   raw = FRAME_WIDTH; break;
-        case OPTION_HEADER_OTHER:    raw = 2.0f * LOGO_CIRCLE_RADIUS; break;
-        case OPTION_HEADER_RENDER:   raw = 2.0f * GEAR_OUTER_R; break;
-        case OPTION_HEADER_MUSIC:    raw = 2.0f * NOTE_HEAD_RADIUS + NOTE_FLAG_W; break;
-        default: break;
-    }
-    return raw * HEADER_LOGO_SCALE;
+/* Y da primeira linha da lista na tela (arredondado: selecao e lista usam o mesmo pixel). */
+static float ListTop(void) {
+    return roundf(VIEW_TOP - scrollOffset * OPT_ROW_H);
 }
 
-enum { TAB_HIT, TAB_TEXT, TAB_UNDERLINE };   // modos de TabBarRun
-
-/* Barra de titulos do menu horizontal. TAB_HIT devolve a aba sob o ponto m (ou -1);
- * TAB_TEXT desenha textos e icones (vai para a textura); TAB_UNDERLINE desenha so o sublinhado pulsante. */
-static int TabBarRun(int mode, Vector2 m) {
-    static TextMeasure tabMeasure[OPTION_COUNT]; // a barra e desenhada todo frame; o titulo de cada aba e fixo
-    int hit = -1;
-    float x = TAB_X;
-    bool first = true;
-
-    for (int i = 0; i < OPTION_COUNT; i++) {
-        if (options[i].type != OPTION_VALUE_HEADER) continue;
-
-        if (!first) {   // separador "|" entre os titulos
-            if (mode == TAB_TEXT) DrawTextEx(mainFont, "|", (Vector2) {x + TAB_GAP * 0.5f - 6.0f, TAB_BAR_Y}, TAB_FONT_SIZE, TEXT_SPACING, GRAY);
-            x += TAB_GAP;
-        }
-        first = false;
-
-        // "[Gameplay]" -> "Gameplay"
-        const char* src = options[i].text;
-        size_t len = strlen(src);
-        if (src[0] == '[') { src++; len--; }
-        if (len > 0 && src[len - 1] == ']') len--;
-        char label[64];
-        (void)snprintf(label, sizeof(label), "%.*s", (int)len, src);
-
-        const Vector2 size = TextMeasure_Get(&tabMeasure[i], mainFont, label, TAB_FONT_SIZE, TEXT_SPACING);
-        if (mode == TAB_HIT) {
-            // Uma hitbox so: o retangulo que o icone + titulo ocupam (largura do maior dos dois).
-            const float boxW = size.x > TabIconWidth(i) ? size.x : TabIconWidth(i);
-            const float boxX = x - TEXT_SHADOW;
-            const float boxY = TAB_BAR_Y - TAB_LOGO_LIFT;
-            const float boxH = TAB_LOGO_LIFT + TAB_FONT_SIZE;
-            if (m.x >= boxX && m.x < boxX + boxW && m.y >= boxY && m.y < boxY + boxH)
-                hit = i;
-        } else {
-            const bool open = options[currentOption].header == i;   // aba aberta
-            Color fill = YELLOW, shadow = BLACK;
-            fill.a = open ? 255 : HEADER_DIM_ALPHA;
-            shadow.a = open ? 255 : 100;
-            if (mode == TAB_TEXT) {
-                DrawOptionText(label, x, TAB_BAR_Y, TAB_FONT_SIZE, fill, shadow);
-                DrawTabLogo(i, x, TAB_BAR_Y - TAB_LOGO_LIFT, fill, shadow);
-            }
-            if (open && mode == TAB_UNDERLINE) {   // sublinhado da aba aberta, com brilho que pulsa
-                const float pulse = 0.5f + 0.5f * sinf((float)GetTime() * 4.0f);
-                const Rectangle line = {x - TEXT_SHADOW, TAB_BAR_Y + TAB_FONT_SIZE + 10.0f, size.x + TEXT_SHADOW * 2.0f, 4.0f};
-                const Rectangle glow = {line.x - 4.0f, line.y - 4.0f, line.width + 8.0f, line.height + 8.0f};
-                DrawRectangleRounded(glow, 0.5f, 6, (Color) {255, 230, 60, (unsigned char)(40.0f + 70.0f * pulse)});
-                DrawRectangleRounded(line, 0.5f, 4, YELLOW);
-            }
-        }
-        x += size.x;
-    }
-    return hit;
+/* Primeira linha visivel desejada: a selecao fica perto do meio e a lista nao passa do fim. */
+static float ScrollTarget(void) {
+    const float maxTop = fmaxf(0.0f, (float)listRows - VIEW_ROWS);
+    return Clamp((float)Option_VisualIndex(currentOption) - VIEW_ROWS * 0.5f + 0.5f, 0.0f, maxTop);
 }
 
-/* Indice da linha sob o ponto m (mesma conta de y que o Draw), ou -1. So roda no clique. */
-static int RowAtPoint(Vector2 m) {
-    float y = SCREEN_H / 2.0f - scrollOffset * ROW_HEIGHT;
-    if (m.x < 0.0f || m.x >= ROW_CLICK_W) return -1;
-
-    for (int i = 0; i < OPTION_COUNT; i++) {
-        if (!Option_IsVisible(i)) continue;
-        const float height = options[i].type == OPTION_VALUE_HEADER ? HEADER_HEIGHT : ROW_HEIGHT;
-        if (m.y >= y && m.y < y + height) return i;
-        y += height;
-    }
+/* Secao (cabecalho) do chip sob o ponto m, ou -1. */
+static int ChipAtPoint(Vector2 m) {
+    for (int n = 0; n < chipCount; n++)
+        if (CheckCollisionPointRec(m, ChipRect(n))) return chipHeader[n];
     return -1;
 }
+
+/* Opcao do card sob o ponto m, ou -1. */
+static int RowAtPoint(Vector2 m) {
+    if (m.x < OPT_CARD.x || m.x >= OPT_CARD.x + OPT_CARD.width) return -1;
+    if (m.y < VIEW_TOP || m.y >= VIEW_TOP + VIEW_H) return -1;
+    const int row = (int)floorf((m.y - ListTop()) / OPT_ROW_H);
+    for (int i = 0; i < OPTION_COUNT; i++)
+        if (Option_IsVisible(i) && Option_VisualIndex(i) == row) return i;
+    return -1;
+}
+
+/* ------------------------------------------------------------------ */
+/* Entrada                                                             */
+/* ------------------------------------------------------------------ */
 
 /* Algo que pode mudar o desenho: tecla ou clique. Mudancas de valor passam por Option_RebuildText/Layout_Refresh. */
 static bool InputThisFrame(void) {
     return IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_RIGHT)
         || IsKeyPressed(KEY_W) || IsKeyPressed(KEY_A) || IsKeyPressed(KEY_S) || IsKeyPressed(KEY_D)
         || IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_ESCAPE)
-        || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || GetMouseWheelMove() != 0.0f;
+        || IsKeyPressed(KEY_TAB) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || GetMouseWheelMove() != 0.0f;
 }
-
-static void Caches_Refresh(void);
 
 /* Codigo secreto: baixo, direita, baixo, direita, cima, esquerda mostra/esconde o nome e a versao
  * da engine no canto. Fica ligado ate fechar o jogo (static do arquivo, sobrevive a troca de cena). */
@@ -288,48 +191,39 @@ static void SecretCode_Update(void) {
     }
 }
 
-/* Marca da engine (canto inferior direito): desliza e aparece com fade. */
-static void DrawEngineMark(void) {
-    const float target = engineMarkOn ? 1.0f : 0.0f;
-    engineMarkT = Lerp(engineMarkT, target, fminf(1.0f, RayGame_DeltaTime() * 10.0f));
-    if (engineMarkT < 0.01f) return;
+static void LeaveMenu(void) {
+    if (MusicAutoOn()) MenuMusic_RestoreSaved();   // Auto nao fica tocando fora da aba
+    GameData_Flush();
+    MenuState_SetScene();
+}
 
-    static TextMeasure markMeasure;
-    const int size = 22;
-    const Vector2 ts = TextMeasure_Get(&markMeasure, mainFont, ENGINE_VERSION_TEXT, (float)size, TEXT_SPACING);
-    const float x = 1280.0f - 24.0f - ts.x + (1.0f - engineMarkT) * 40.0f;
-    const float y = SCREEN_H - 40.0f;
-    const unsigned char a = (unsigned char)(255.0f * engineMarkT);
-    const Rectangle box = {x - 12.0f, y - 6.0f, ts.x + 24.0f, ts.y + 12.0f};
+/* Clique: chip pula para a secao; no card seleciona a linha, e as setas do seletor mudam o valor. */
+static void HandleClick(Vector2 m) {
+    if (!Option_Filtering()) {
+        const int header = ChipAtPoint(m);
+        if (header >= 0) { Section_Enter(header); return; }
+    }
 
-    DrawRectangleRounded(box, 0.5f, 8, (Color) {0, 0, 0, (unsigned char)(170.0f * engineMarkT)});
-    DrawRectangleRoundedLinesEx(box, 0.5f, 8, 2.0f, (Color) {OPT_ACCENT.r, OPT_ACCENT.g, OPT_ACCENT.b, (unsigned char)(150.0f * engineMarkT)});
-    DrawOptionText(ENGINE_VERSION_TEXT, x, y, size, (Color) {OPT_ACCENT.r, OPT_ACCENT.g, OPT_ACCENT.b, a}, (Color) {0, 0, 0, a});
+    const int row = RowAtPoint(m);
+    if (row < 0 || !Option_IsSelectable(row)) return;
+    currentOption = row;
+
+    const Option* o = options + row;
+    const float localX = m.x - OPT_CARD.x;
+    const bool selector = o->type == OPTION_VALUE_INT || o->type == OPTION_VALUE_FLOAT || (o->type == OPTION_VALUE_LIST && !IsButton(o));
+    if (selector && localX >= OPT_VALUE_R - OPT_SELECTOR_W && localX < OPT_VALUE_R - OPT_SELECTOR_W + ARROW_HIT) StepCurrent(-1);
+    else if (selector && localX >= OPT_VALUE_R - ARROW_HIT && localX < OPT_VALUE_R) StepCurrent(1);
+    else ActivateCurrent();
 }
 
 static void OptionsMenu_UpdateInput(void) {
     if (InputThisFrame()) bakeDirty = true;
 
-    if (capturing) {
-        Capture_Update();
-        return;
-    }
-    if (threadsScreen) {
-        ThreadsScreen_Update();
-        return;
-    }
-    if (noteColorScreen) {
-        NoteColorScreen_Update();
-        return;
-    }
-    if (gameplayExtraScreen) {
-        GameplayExtra_Update();
-        return;
-    }
-    if (warnsScreen) {
-        WarnsScreen_Update();
-        return;
-    }
+    if (capturing) { Capture_Update(); return; }
+    if (threadsScreen) { ThreadsScreen_Update(); return; }
+    if (noteColorScreen) { NoteColorScreen_Update(); return; }
+    if (gameplayExtraScreen) { GameplayExtra_Update(); return; }
+    if (warnsScreen) { WarnsScreen_Update(); return; }
 
     // Lupa: le o clique nela e, com o campo aberto, o teclado (Esc/Backspace nao saem da cena).
     const bool typing = SearchBox_Focused(&search);
@@ -343,13 +237,6 @@ static void OptionsMenu_UpdateInput(void) {
 
     SecretCode_Update();
 
-    if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_ESCAPE)) {
-        if (MusicAutoOn()) MenuMusic_RestoreSaved();   // Auto nao fica tocando fora da aba
-        GameData_Flush();
-        MenuState_SetScene();
-        return;
-    }
-
     // Auto: so avanca quando a faixa atual acaba (stream sem loop).
     if (MusicAutoOn() && MenuMusic_Count() > 0 && RayGame_MusicFinished()) {
         autoTrack = (autoTrack + 1) % MenuMusic_Count();
@@ -357,8 +244,19 @@ static void OptionsMenu_UpdateInput(void) {
         RefreshAutoLabel();
     }
 
-    scrollOffset = Lerp(scrollOffset, (float)Option_VisualIndex(currentOption), RayGame_DeltaTime() * SCROLL_LERP_SPEED);
-    if (currentOption != OPTION_RESET_CONFIG) resetArmed = false;
+    scrollOffset = Lerp(scrollOffset, ScrollTarget(), fminf(1.0f, RayGame_DeltaTime() * SCROLL_LERP_SPEED));
+    if (currentOption != OPTION_RESET_CONFIG && resetArmed) { resetArmed = false; bakeDirty = true; }
+
+    if (IsKeyPressed(KEY_BACKSPACE) || IsKeyPressed(KEY_ESCAPE)) {
+        LeaveMenu();
+        return;
+    }
+
+    // TAB / Shift+TAB: proxima/anterior secao.
+    if (IsKeyPressed(KEY_TAB) && !Option_Filtering()) {
+        Section_Step(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) ? -1 : 1);
+        return;
+    }
 
     if (IsKeyPressed(KEY_DOWN) || IsKeyPressed(KEY_S)) MoveSelection(1);
     else if (IsKeyPressed(KEY_UP) || IsKeyPressed(KEY_W)) MoveSelection(-1);
@@ -377,60 +275,150 @@ static void OptionsMenu_UpdateInput(void) {
         }
     }
 
-    // Clique esquerdo: seleciona a linha e faz o mesmo que ENTER nela.
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-        const Vector2 mouse = RayGame_MouseWorld();
-        if (Option_HorizontalMode()) {
-            const int tab = TabBarRun(TAB_HIT, mouse);
-            if (tab >= 0) { currentOption = tab; return; }
-        }
-        const int row = RowAtPoint(mouse);
-        if (row >= 0 && Option_IsSelectable(row)) {
-            currentOption = row;
-            ActivateCurrent();
-            return;
-        }
+        HandleClick(RayGame_MouseWorld());
+        return;
     }
 
-    Option* cur = options + currentOption;
+    if (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ENTER)) ActivateCurrent();
+    else if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A)) StepCurrent(-1);
+    else if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D)) StepCurrent(1);
+}
 
-    if (IsKeyPressed(KEY_SPACE) || IsKeyPressed(KEY_ENTER)) {
-        ActivateCurrent();
-    }
-    else if (cur->type == OPTION_VALUE_HEADER) {
-        if (Option_HorizontalMode()) {   // titulo selecionado: Left/Right troca de aba
-            if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A)) Tab_Step(-1);
-            else if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D)) Tab_Step(1);
-        }
-    }
-    else if (cur->type != OPTION_VALUE_BOOL) {
-        const float step = IsKeyDown(KEY_LEFT_ALT) ? cur->altStep : cur->step;
+/* ------------------------------------------------------------------ */
+/* Linhas do card (vao para a textura; coordenadas locais ao card)     */
+/* ------------------------------------------------------------------ */
 
-        if (IsKeyPressed(KEY_LEFT) || IsKeyPressed(KEY_A)) {
-            cur->value -= step;
-            ApplyNumValue();
-        }
-        else if (IsKeyPressed(KEY_RIGHT) || IsKeyPressed(KEY_D)) {
-            cur->value += step;
-            ApplyNumValue();
-        }
+static Color WithAlpha(Color c, float a) {
+    c.a = (unsigned char)((float)c.a * a);
+    return c;
+}
+
+/* Interruptor ON/OFF alinhado pela direita em right. */
+static void DrawSwitch(float right, float cy, bool on, float a) {
+    const Rectangle track = {right - 62.0f, cy - 15.0f, 62.0f, 30.0f};
+    DrawRectangleRounded(track, 1.0f, 12, WithAlpha(on ? OPT_ACCENT : (Color) {58, 54, 74, 255}, a));
+    DrawCircleV((Vector2) {on ? track.x + track.width - 15.0f : track.x + 15.0f, cy}, 11.0f,
+                WithAlpha(on ? WHITE : (Color) {180, 180, 192, 255}, a));
+    const char* text = on ? "ON" : "OFF";
+    const Vector2 ts = MeasureTextEx(mainFont, text, 22, 1.0f);
+    DrawTextEx(mainFont, text, (Vector2) {track.x - 14.0f - ts.x, cy - ts.y * 0.5f}, 22, 1.0f,
+               WithAlpha(on ? WHITE : (Color) {150, 150, 165, 255}, a));
+}
+
+/* Seletor "< valor >": caixa, setas (somem no limite), valor centrado e, embaixo, barra (numeros)
+ * ou pontinhos (listas curtas) mostrando onde o valor esta. */
+static void DrawSelector(const Option* o, float right, float cy, bool selected, float a) {
+    const Rectangle box = {right - OPT_SELECTOR_W, cy - 20.0f, OPT_SELECTOR_W, 40.0f};
+    DrawRectangleRounded(box, 0.5f, 8, WithAlpha((Color) {255, 255, 255, selected ? 20 : 10}, a));
+    if (selected) DrawRectangleRoundedLinesEx(box, 0.5f, 8, 1.5f, WithAlpha(OPT_ACCENT_DIM, a));
+
+    const Color arrow = WithAlpha(selected ? OPT_ACCENT : (Color) {255, 255, 255, 80}, a);
+    if (o->value > o->min) OptUi_Arrow(box.x + 20.0f, cy - 2.0f, -1, arrow);
+    if (o->value < o->max) OptUi_Arrow(right - 20.0f, cy - 2.0f, 1, arrow);
+
+    // Texto longo (nome de faixa) encolhe para caber entre as setas.
+    const float avail = OPT_SELECTOR_W - 76.0f;
+    float size = 24.0f;
+    Vector2 ts = MeasureTextEx(mainFont, o->cachedText, size, 1.0f);
+    if (ts.x > avail) {
+        size = fmaxf(14.0f, size * avail / ts.x);
+        ts = MeasureTextEx(mainFont, o->cachedText, size, 1.0f);
+    }
+    DrawTextEx(mainFont, o->cachedText, (Vector2) {box.x + (box.width - ts.x) * 0.5f, cy - 3.0f - ts.y * 0.5f}, size, 1.0f,
+               WithAlpha(selected ? WHITE : (Color) {215, 215, 228, 255}, a));
+
+    const float span = o->max - o->min;
+    if (span <= 0.0f) return;
+    const float by = cy + 13.0f;
+    if (o->type == OPTION_VALUE_LIST && span <= 11.0f) {
+        const int count = (int)span + 1;
+        const float x0 = box.x + box.width * 0.5f - (float)(count - 1) * 5.0f;
+        for (int k = 0; k < count; k++)
+            DrawCircleV((Vector2) {x0 + (float)k * 10.0f, by}, 2.5f,
+                        WithAlpha(k == (int)(o->value - o->min) ? OPT_ACCENT2 : (Color) {255, 255, 255, 50}, a));
+    } else {
+        const float x0 = box.x + 40.0f, w = box.width - 80.0f;
+        DrawRectangleRec((Rectangle) {x0, by - 1.0f, w, 3.0f}, WithAlpha((Color) {255, 255, 255, 40}, a));
+        DrawRectangleRec((Rectangle) {x0, by - 1.0f, w * Clamp((o->value - o->min) / span, 0.0f, 1.0f), 3.0f}, WithAlpha(OPT_ACCENT2, a));
     }
 }
 
-/* Faixa da linha selecionada: retangulo arredondado translucido com barra de acento amarela. */
-static void DrawSelectionBar(float rowY, float height) {
-    const float pulse = 0.5f + 0.5f * sinf((float)GetTime() * 3.0f);
-    const Rectangle r = {SEL_X, rowY - SEL_PAD, SEL_W, height - 2.0f};
-    // Halo amarelo que respira atras do painel.
-    const Rectangle halo = {r.x - 3.0f, r.y - 3.0f, r.width + 6.0f, r.height + 6.0f};
-    DrawRectangleRounded(halo, 0.4f, 8, (Color) {OPT_ACCENT.r, OPT_ACCENT.g, OPT_ACCENT.b, (unsigned char)(18.0f + 26.0f * pulse)});
-    DrawRectangleRounded(r, 0.35f, 8, OPT_PANEL_SEL);
-    DrawRectangleRounded((Rectangle) {SEL_X, rowY - SEL_PAD + 8.0f, SEL_ACCENT_W, height - 18.0f}, 1.0f, 4, OPT_ACCENT);
+/* Botao: texto opcional + seta ">" a direita. O Reset armado vira um aviso vermelho. */
+static void DrawButtonValue(int i, float right, float cy, bool selected, float a) {
+    const Option* o = options + i;
+    const char* text = o->type == OPTION_VALUE_LIST ? o->cachedText : "";
+    Color color = WithAlpha(selected ? WHITE : (Color) {200, 200, 215, 255}, a);
+    if (i == OPTION_RESET_CONFIG && resetArmed) {
+        text = "PRESS AGAIN";
+        color = (Color) {255, 110, 100, 255};
+    }
+    OptUi_Arrow(right - 8.0f, cy, 1, WithAlpha(selected ? OPT_ACCENT : (Color) {255, 255, 255, 90}, a));
+    if (text[0] == 0) return;
+    const Vector2 ts = MeasureTextEx(mainFont, text, 22, 1.0f);
+    DrawTextEx(mainFont, text, (Vector2) {right - 30.0f - ts.x, cy - ts.y * 0.5f}, 22, 1.0f, color);
 }
 
-/* Altura de uma linha da lista (cabecalho ou opcao). */
-static float RowHeight(int i) {
-    return options[i].type == OPTION_VALUE_HEADER ? HEADER_HEIGHT : ROW_HEIGHT;
+/* Divisor. Cabecalho de secao: icone num quadrado com o acento, nome grande e linha que some.
+ * Rotulo (Score, Zoom...): texto menor e espacado, recuado ate a coluna do texto das linhas. */
+static void DrawDivider(int i, float y) {
+    const Option* o = options + i;
+    const float cy = y + OPT_ROW_H * 0.5f + 3.0f;
+
+    if (o->type == OPTION_VALUE_HEADER) {
+        const Rectangle badge = {24.0f, cy - 18.0f, 36.0f, 36.0f};
+        DrawRectangleRounded(badge, 0.4f, 8, OPT_ACCENT);
+        DrawCategoryIcon(i, badge.x + 18.0f, cy, 11.0f, OPT_INK);
+        const float x = badge.x + badge.width + 16.0f;
+        const Vector2 ts = MeasureTextEx(mainFont, o->text, 30, 3.0f);
+        DrawTextEx(mainFont, o->text, (Vector2) {x + 2.0f, cy - ts.y * 0.5f + 2.0f}, 30, 3.0f, (Color) {0, 0, 0, 140});
+        DrawTextEx(mainFont, o->text, (Vector2) {x, cy - ts.y * 0.5f}, 30, 3.0f, WHITE);
+        const float lx = x + ts.x + 18.0f;
+        DrawRectangleGradientH((int)lx, (int)cy, (int)(OPT_VALUE_R - lx), 2, Fade(OPT_ACCENT, 0.7f), Fade(OPT_ACCENT, 0.0f));
+        return;
+    }
+
+    float x = OPT_LABEL_X - 40.0f;
+    DrawRectangleRounded((Rectangle) {x, cy - 1.5f, 22.0f, 3.0f}, 1.0f, 4, OPT_ACCENT_DIM);
+    x += 34.0f;
+    const Vector2 ts = MeasureTextEx(mainFont, o->text, 20, 3.0f);
+    DrawTextEx(mainFont, o->text, (Vector2) {x, cy - ts.y * 0.5f}, 20, 3.0f, OPT_ACCENT_TEXT);
+    x += ts.x + 14.0f;
+    if (i == OPTION_NOTES_LABEL) {
+        DrawNotesLabelIcon(x + 6.0f, cy);
+        x += 70.0f;
+    }
+    DrawRectangleGradientH((int)x, (int)cy, (int)(OPT_VALUE_R - x), 1, (Color) {255, 255, 255, 40}, (Color) {255, 255, 255, 0});
+}
+
+/* Uma linha da lista (sem a faixa de selecao) em y. */
+static void DrawRow(int i, float y, bool selected) {
+    const Option* o = options + i;
+
+    if (o->type == OPTION_VALUE_HEADER || o->type == OPTION_VALUE_LABEL) {
+        DrawDivider(i, y);
+        return;
+    }
+
+    const float a = o->active ? 1.0f : 0.35f;
+    const float cy = y + OPT_ROW_H * 0.5f;
+    Color fill = selected ? WHITE : (Color) {205, 205, 218, 255};
+    if (i == OPTION_RESET_CONFIG) fill = selected ? (Color) {255, 140, 130, 255} : (Color) {220, 120, 115, 255};
+    fill = WithAlpha(fill, a);
+    const Color shadow = WithAlpha((Color) {0, 0, 0, 140}, a);
+
+    // Icones das linhas: centrados na altura da linha (eles contam com ROW_FONT_SIZE).
+    const float iconY = cy - (ROW_FONT_SIZE * 0.5f + ROW_ICON_DY);
+    if (i == OPTION_FPS) DrawTvIcon(iconY, fill, shadow);
+    if (i == OPTION_HEALTH_DRAIN_PLAY || i == OPTION_HEALTH_DRAIN_BOTPLAY) DrawHealthIcons(iconY, fill, shadow);
+    if (i == OPTION_GHOST) DrawKeyArrow(iconY, fill, shadow);
+    DrawExtraIcon(i, iconY, fill, shadow);
+
+    DrawOptionText(o->text, OPT_LABEL_X, cy - 15.0f, 30, fill, shadow);
+
+    if (o->type == OPTION_VALUE_BOOL) DrawSwitch(OPT_VALUE_R, cy, o->value != 0.0f, a);
+    else if (IsButton(o)) DrawButtonValue(i, OPT_VALUE_R, cy, selected, a);
+    else DrawSelector(o, OPT_VALUE_R, cy, selected, a);
 }
 
 /* Ao gravar nas texturas o canal alfa vira "cobertura" e a cor fica premultiplicada; o blit usa
@@ -440,102 +428,148 @@ static void BakeBlendBegin(void) {
     BeginBlendMode(BLEND_CUSTOM_SEPARATE);
 }
 
-/* Desenha uma linha (sem a faixa de selecao) em drawY. Usada para montar a textura da lista. */
-static void DrawRow(int i, float drawY, bool selected) {
-    Option* o = options + i;
-
-    if (o->type == OPTION_VALUE_HEADER) {
-        Color fill = OPT_ACCENT, shadow = BLACK;
-        fill.a = selected ? 255 : HEADER_DIM_ALPHA;
-        shadow.a = selected ? 255 : 100;
-
-        if (!Option_HorizontalMode()) {
-            // Painel do titulo: faixa escura que some para a direita + divisor com brilho.
-            DrawRectangleGradientH((int)HEADER_X - 20, (int)drawY - 4, 1200, (int)HEADER_HEIGHT,
-                                   (Color) {0, 0, 0, selected ? 150 : 90}, (Color) {0, 0, 0, 0});
-            DrawRectangleGradientH((int)HEADER_X, (int)(drawY + HEADER_HEIGHT - 4.0f), 1180, 2,
-                                   (Color) {OPT_ACCENT.r, OPT_ACCENT.g, OPT_ACCENT.b, 150}, (Color) {OPT_ACCENT.r, OPT_ACCENT.g, OPT_ACCENT.b, 0});
-        }
-        DrawOptionText(o->text, HEADER_X, drawY, HEADER_FONT_SIZE, fill, shadow);
-        DrawChevron(drawY, o->collapsed, fill, shadow);
-
-        DrawHeaderLogo(i, drawY, fill, shadow);
-        return;
-    }
-
-    if (o->type == OPTION_VALUE_LABEL) {
-        // Texto estatico: cinza, sem icones, nunca selecionado.
-        // Fonte menor, centralizada na altura da linha (o layout continua o mesmo).
-        const float labelY = drawY + (ROW_FONT_SIZE - LABEL_FONT_SIZE) * 0.5f;
-        DrawOptionText(o->text, HEADER_X, labelY, LABEL_FONT_SIZE, (Color) {190, 190, 190, 255}, (Color) {0, 0, 0, 100});
-        // Divisor curto, da largura do proprio titulo (nao da linha inteira, como o [Header]).
-        static TextMeasure labelMeasure[OPTION_COUNT];   // um cache por linha: o rotulo e fixo
-        const float labelW = TextMeasure_Get(&labelMeasure[i], mainFont, o->text, LABEL_FONT_SIZE, TEXT_SPACING).x;
-        if (i == OPTION_NOTES_LABEL) DrawNotesLabelIcon(HEADER_X + labelW + 24.0f, labelY + LABEL_FONT_SIZE * 0.5f);
-        DrawRectangleGradientH((int)HEADER_X, (int)(labelY + LABEL_FONT_SIZE + 3.0f), (int)labelW, 2,
-                               (Color) {OPT_ACCENT.r, OPT_ACCENT.g, OPT_ACCENT.b, 170}, (Color) {OPT_ACCENT.r, OPT_ACCENT.g, OPT_ACCENT.b, 0});
-        return;
-    }
-
-    Color fill = o->active ? WHITE : RED;
-    Color shadow = BLACK;
-    fill.a = selected ? 255 : 150;
-    shadow.a = selected ? 255 : 100;
-
-    // Framerate ate V-SYNC (secao Window): icone de TV e texto recuado.
-    const bool inWindow = i >= OPTION_FPS && i <= OPTION_VSYNC;
-    const float textX = inWindow ? ROW_X - WINDOW_ROW_SHIFT : ROW_X;
-    DrawOptionText(o->cachedText, textX, drawY, ROW_FONT_SIZE, fill, shadow);
-    // Icone de TV so em Framerate; V-SYNC tem o seu (monitor); Uncapped FPS e Show FPS ficam sem icone.
-    if (i == OPTION_FPS) DrawTvIcon(drawY, fill, shadow);
-
-    const bool isHealthDrain = i == OPTION_HEALTH_DRAIN_PLAY || i == OPTION_HEALTH_DRAIN_BOTPLAY;
-    if (isHealthDrain) DrawHealthIcons(drawY, fill, shadow);
-
-    const bool hasKeyArrows = i == OPTION_GHOST;
-    if (hasKeyArrows) DrawKeyArrow(drawY, fill, shadow);
-
-    DrawExtraIcon(i, drawY, fill, shadow);
-}
-
 /* Monta a textura da lista: so as linhas visiveis, empilhadas a partir do y = 0. */
 static void BakeList(void) {
-    float total = 0.0f;
+    listRows = 0;
     for (int i = 0; i < OPTION_COUNT; i++)
-        if (Option_IsVisible(i)) total += RowHeight(i);
+        if (Option_IsVisible(i)) listRows++;
 
-    const int h = total >= 1.0f ? (int)ceilf(total) : 1;
+    const int h = listRows > 0 ? (int)(listRows * OPT_ROW_H) : 1;
     if (listTex.id == 0 || listTex.texture.height != h) {
         if (listTex.id != 0) UnloadRenderTexture(listTex);
-        listTex = LoadRenderTexture(LIST_TEX_W, h);
+        listTex = LoadRenderTexture((int)OPT_CARD.width, h);
     }
 
     BeginTextureMode(listTex);
     ClearBackground(BLANK);
     BakeBlendBegin();
-    float y = 0.0f;
     for (int i = 0; i < OPTION_COUNT; i++) {
         if (!Option_IsVisible(i)) continue;
-        DrawRow(i, y, currentOption == i);
-        y += RowHeight(i);
+        DrawRow(i, (float)Option_VisualIndex(i) * OPT_ROW_H, currentOption == i);
     }
     EndBlendMode();
     EndTextureMode();
 }
 
-/* Monta a barra de abas (textos e icones) na textura; o sublinhado e desenhado ao vivo. */
-static void BakeTab(void) {
-    if (tabTex.id == 0) tabTex = LoadRenderTexture(LIST_TEX_W, (int)TAB_BAND_H);
+/* Antes de desenhar: refaz textos sujos e, se algo mudou, refaz a textura da lista. */
+static void Caches_Refresh(void) {
+    for (int i = 0; i < OPTION_COUNT; i++) {
+        if (options[i].type == OPTION_VALUE_HEADER || options[i].type == OPTION_VALUE_LABEL) continue;
+        if (options[i].dirty) Option_RebuildText(options + i);
+    }
 
-    BeginTextureMode(tabTex);
-    ClearBackground(BLANK);
-    BakeBlendBegin();
-    TabBarRun(TAB_TEXT, (Vector2) {0.0f, 0.0f});
-    EndBlendMode();
-    EndTextureMode();
+    if (bakeDirty || currentOption != bakedOption) {
+        BakeList();
+        bakeDirty = false;
+        bakedOption = currentOption;
+    }
 }
 
-/* Dica do rodape: texto atual, ou NULL quando a opcao nao tem dica. Muda so com a selecao/valor. */
+/* ------------------------------------------------------------------ */
+/* Desenho ao vivo                                                     */
+/* ------------------------------------------------------------------ */
+
+/* Coluna de icones das secoes. O quadrado com o acento desliza ate a secao da opcao atual e pulsa;
+ * com a lupa todos ficam apagados. Mouse em cima: o nome da secao aparece a esquerda. */
+static void DrawChips(void) {
+    const bool filtering = Option_Filtering();
+    const int open = options[currentOption].header;
+
+    int active = -1;
+    for (int n = 0; n < chipCount; n++)
+        if (!filtering && chipHeader[n] == open) active = n;
+
+    for (int n = 0; n < chipCount; n++) {
+        const Rectangle r = ChipRect(n);
+        DrawRectangleRounded(r, 0.35f, 8, OPT_PANEL);
+        DrawRectangleRoundedLinesEx(r, 0.35f, 8, 1.5f, (Color) {255, 255, 255, 24});
+    }
+
+    // Quadrado ativo: segue o icone com lerp (anima a troca de secao).
+    if (active >= 0) {
+        const float t = fminf(1.0f, RayGame_DeltaTime() * 14.0f);
+        if (chipGlowY < 0.0f) chipGlowY = ChipY(active);
+        chipGlowY = Lerp(chipGlowY, ChipY(active), t);
+        const Rectangle r = {OPT_RAIL_CX - OPT_RAIL_SIZE * 0.5f, chipGlowY, OPT_RAIL_SIZE, OPT_RAIL_SIZE};
+        DrawRectangleRounded((Rectangle) {r.x - 3.0f, r.y - 3.0f, r.width + 6.0f, r.height + 6.0f}, 0.4f, 8,
+                             Fade(OPT_ACCENT, (30.0f + 40.0f * OptUi_Pulse()) / 255.0f));
+        DrawRectangleRounded(r, 0.35f, 8, OPT_ACCENT);
+    }
+
+    const Vector2 mouse = RayGame_MouseWorld();
+    int hover = -1;
+    for (int n = 0; n < chipCount; n++) {
+        const Rectangle r = ChipRect(n);
+        const bool on = n == active && fabsf(chipGlowY - ChipY(n)) < OPT_RAIL_SIZE * 0.5f;
+        const Color icon = on ? OPT_INK : filtering ? (Color) {150, 150, 165, 120} : OPT_ACCENT;
+        DrawCategoryIcon(chipHeader[n], OPT_RAIL_CX, r.y + r.height * 0.5f, 11.0f, icon);
+        if (!filtering && CheckCollisionPointRec(mouse, r)) hover = n;
+    }
+
+    if (hover >= 0) {
+        const char* name = options[chipHeader[hover]].text;
+        const Vector2 ts = MeasureTextEx(mainFont, name, 22, 1.0f);
+        const Rectangle r = ChipRect(hover);
+        const Rectangle tip = {r.x - 12.0f - ts.x - 24.0f, r.y + 4.0f, ts.x + 24.0f, r.height - 8.0f};
+        DrawRectangleRounded(tip, 0.5f, 8, (Color) {10, 8, 20, 235});
+        DrawRectangleRoundedLinesEx(tip, 0.5f, 8, 1.5f, OPT_ACCENT_DIM);
+        DrawTextEx(mainFont, name, (Vector2) {tip.x + 12.0f, tip.y + (tip.height - ts.y) * 0.5f}, 22, 1.0f, WHITE);
+    }
+}
+
+/* Recorte [y, y + h) (local) da textura da lista, desenhado em (x, screenY). A RenderTexture e
+ * de cabeca para baixo: a origem do recorte conta a partir de baixo. */
+static void BlitListSlice(float y, float h, float screenY) {
+    const float texH = (float)listTex.texture.height;
+    const Rectangle src = {0.0f, texH - y - h, OPT_CARD.width, -h};
+    DrawTextureRec(listTex.texture, src, (Vector2) {OPT_CARD.x, screenY}, WHITE);
+}
+
+static void DrawCardList(void) {
+    OptUi_Card(OPT_CARD);
+
+    const float top = ListTop();
+    const float viewBottom = VIEW_TOP + VIEW_H;
+
+    // Faixa da selecao (viva: pulsa), so se estiver dentro do card.
+    if (Option_IsSelectable(currentOption)) {
+        const float y = top + (float)Option_VisualIndex(currentOption) * OPT_ROW_H;
+        if (y >= VIEW_TOP - 1.0f && y + OPT_ROW_H <= viewBottom + 1.0f) {
+            const Rectangle r = {OPT_CARD.x + 12.0f, y + 3.0f, OPT_CARD.width - 24.0f, OPT_ROW_H - 6.0f};
+            DrawRectangleRounded((Rectangle) {r.x - 3.0f, r.y - 3.0f, r.width + 6.0f, r.height + 6.0f}, 0.45f, 8,
+                                 Fade(OPT_ACCENT, (18.0f + 26.0f * OptUi_Pulse()) / 255.0f));
+            DrawRectangleRounded(r, 0.4f, 8, OPT_PANEL_SEL);
+            DrawRectangleRounded((Rectangle) {r.x, r.y + 9.0f, 5.0f, r.height - 18.0f}, 1.0f, 4, OPT_ACCENT);
+        }
+    }
+
+    // So o pedaco da lista que cabe no card.
+    const float texH = (float)listTex.texture.height;
+    const float y0 = fmaxf(0.0f, VIEW_TOP - top);
+    const float y1 = fminf(texH, viewBottom - top);
+    if (listRows > 0 && y1 > y0) {
+        BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
+        BlitListSlice(y0, y1 - y0, top + y0);
+        EndBlendMode();
+    }
+
+    // Barra de rolagem quando a lista nao cabe.
+    if ((float)listRows > VIEW_ROWS) {
+        const float trackX = OPT_CARD.x + OPT_CARD.width - 8.0f;
+        const float thumbH = VIEW_H * VIEW_ROWS / (float)listRows;
+        const float thumbY = VIEW_TOP + (VIEW_H - thumbH) * scrollOffset / ((float)listRows - VIEW_ROWS);
+        DrawRectangleRounded((Rectangle) {trackX, VIEW_TOP, 3.0f, VIEW_H}, 1.0f, 4, (Color) {255, 255, 255, 20});
+        DrawRectangleRounded((Rectangle) {trackX, thumbY, 3.0f, thumbH}, 1.0f, 4, Fade(OPT_ACCENT, 0.8f));
+    }
+
+    if (listRows == 0) {
+        const char* text = "No settings found";
+        const Vector2 ts = MeasureTextEx(mainFont, text, 26, 1.0f);
+        DrawTextEx(mainFont, text, (Vector2) {OPT_CARD.x + (OPT_CARD.width - ts.x) * 0.5f, OPT_CARD.y + 60.0f}, 26, 1.0f, GRAY);
+    }
+}
+
+/* Dica da opcao atual, ou NULL quando nao tem. */
 static const char* CurrentHint(void) {
     if (currentOption == OPTION_KEYBOARD_SCHEME && (int)options[OPTION_KEYBOARD_SCHEME].value == SCHEME_CUSTOM)
         return "ENTER: edit custom keys";
@@ -550,7 +584,7 @@ static const char* CurrentHint(void) {
     if (currentOption == OPTION_SHOW_ACCURACY) return "hit on time raises the %, early or late lowers it";
     if (currentOption == OPTION_SCORE_POSITION) return "Left: like Cengine on the left  |  Top: like Psych on top";
     if (currentOption == OPTION_STRUM_BG) return "background in notereceptor";
-    if (currentOption == OPTION_NOTE_STYLE) return "Vanilla: FNF glow on the receptor while holding a sustain";
+    if (currentOption == OPTION_NOTE_STYLE) return "Vanilla: glow on the receptor while holding a sustain";
     if (currentOption == OPTION_GAMEPLAY_EXTRA) return "ENTER: co-op and play as";
     if (currentOption == OPTION_WARNS) return "ENTER: loading warnings (dev info)";
     if (currentOption == OPTION_CHART_INFO) return "top-right corner: notes and notes per second, now (max)";
@@ -559,95 +593,50 @@ static const char* CurrentHint(void) {
     return NULL;
 }
 
-/* Monta a dica na textura (painel escuro com borda amarela, legivel em qualquer fundo).
- * Dica que comeca com "ENTER" mostra a tecla em keycap, como no rodape das sub-telas. */
-static void BakeHint(const char* text) {
-    static TextMeasure hintMeasure;   // so muda quando a selecao muda o texto
-    const bool enterKey = strncmp(text, "ENTER", 5) == 0;
-    const char* rest = text;
-    if (enterKey) {
-        rest += 5;
-        while (*rest == ':' || *rest == ' ') rest++;
-    }
-    const float capW = enterKey ? OptUi_KeycapWidth("ENTER", 20.0f) + 12.0f : 0.0f;
-    const Vector2 ts = TextMeasure_Get(&hintMeasure, mainFont, rest, 24, 2);
-    const Vector2 pos = {ROW_X, SCREEN_H - 50.0f - HINT_TOP};   // posicao local na textura
-    const Rectangle box = {pos.x - 18.0f, pos.y - 8.0f, capW + ts.x + 36.0f, ts.y + 16.0f};
+/* Painel de dica (com a tecla ENTER em keycap quando a dica comeca com ela). */
+static void DrawFooter(void) {
+    const Rectangle panel = {OPT_MARGIN_X, OPT_HINT_Y, OPT_CARD.width, OPT_HINT_H};
+    DrawRectangleRounded(panel, 0.4f, 8, OPT_PANEL);
+    DrawRectangleRoundedLinesEx(panel, 0.4f, 8, 1.5f, (Color) {255, 255, 255, 22});
+    DrawRectangleRounded((Rectangle) {panel.x + 10.0f, panel.y + 9.0f, 4.0f, panel.height - 18.0f}, 1.0f, 4, OPT_ACCENT);
 
-    if (hintTex.id == 0) hintTex = LoadRenderTexture(LIST_TEX_W, HINT_TEX_H);
-
-    BeginTextureMode(hintTex);
-    ClearBackground(BLANK);
-    BakeBlendBegin();
-    DrawRectangleRounded(box, 0.5f, 8, OPT_PANEL);
-    DrawRectangleRoundedLinesEx(box, 0.5f, 8, 2.0f, OPT_ACCENT_DIM);
-    if (enterKey) OptUi_Keycap(pos.x, pos.y + ts.y * 0.5f - 1.0f, "ENTER", 20.0f, OPT_ACCENT_DIM, WHITE);
-    DrawTextEx(mainFont, rest, (Vector2) {pos.x + capW + 2.0f, pos.y + 2.0f}, 24, 2, (Color) {0, 0, 0, 200});   // sombra
-    DrawTextEx(mainFont, rest, (Vector2) {pos.x + capW, pos.y}, 24, 2, OPT_ACCENT_TEXT);
-    EndBlendMode();
-    EndTextureMode();
-}
-
-/* Antes de desenhar: refaz textos sujos e, se algo mudou, refaz as texturas da lista, abas e dica. */
-static void Caches_Refresh(void) {
-    for (int i = 0; i < OPTION_COUNT; i++) {
-        if (!Option_IsVisible(i)) continue;
-        if (options[i].type == OPTION_VALUE_HEADER || options[i].type == OPTION_VALUE_LABEL) continue;
-        if (options[i].dirty) Option_RebuildText(options + i);
-    }
-
-    const int tab = Option_HorizontalMode() ? options[currentOption].header : -1;
-    if (bakeDirty || currentOption != bakedOption || tab != bakedTab) {
-        BakeList();
-        if (tab >= 0) BakeTab();
-        bakeDirty = false;
-        bakedOption = currentOption;
-        bakedTab = tab;
-    }
-
+    const float cy = panel.y + panel.height * 0.5f;
+    float x = panel.x + 28.0f;
     const char* hint = CurrentHint();
-    if (hint && hint != bakedHint) BakeHint(hint);
-    bakedHint = hint;
+    if (hint == NULL) {
+        // Sem dica: "Secao > Opcao", apagado.
+        char path[160];
+        snprintf(path, sizeof(path), "%s  >  %s", options[options[currentOption].header].text, options[currentOption].text);
+        DrawTextEx(mainFont, path, (Vector2) {x, cy - 12.0f}, 24, 2, (Color) {255, 255, 255, 90});
+    } else {
+        if (strncmp(hint, "ENTER", 5) == 0) {
+            x += OptUi_Keycap(x, cy, "ENTER", 18.0f, OPT_ACCENT_DIM, WHITE) + 12.0f;
+            hint += 5;
+            while (*hint == ':' || *hint == ' ') hint++;
+        }
+        DrawTextEx(mainFont, hint, (Vector2) {x, cy - 12.0f}, 24, 2, OPT_ACCENT_TEXT);
+    }
 }
 
-/* Lista, abas, dica, marca da engine e lupa: o menu em si (fica escondido com uma sub-tela aberta). */
+/* Marca da engine (canto direito do painel de dica): desliza e aparece com fade. */
+static void DrawEngineMark(void) {
+    const float target = engineMarkOn ? 1.0f : 0.0f;
+    engineMarkT = Lerp(engineMarkT, target, fminf(1.0f, RayGame_DeltaTime() * 10.0f));
+    if (engineMarkT < 0.01f) return;
+
+    static TextMeasure markMeasure;
+    const int size = 20;
+    const Vector2 ts = TextMeasure_Get(&markMeasure, mainFont, ENGINE_VERSION_TEXT, (float)size, TEXT_SPACING);
+    const float x = OPT_MARGIN_X + OPT_CARD.width - 16.0f - ts.x + (1.0f - engineMarkT) * 40.0f;
+    const float y = OPT_HINT_Y + (OPT_HINT_H - ts.y) * 0.5f;
+    const unsigned char a = (unsigned char)(255.0f * engineMarkT);
+    DrawTextEx(mainFont, ENGINE_VERSION_TEXT, (Vector2) {x, y}, (float)size, TEXT_SPACING, (Color) {OPT_ACCENT_TEXT.r, OPT_ACCENT_TEXT.g, OPT_ACCENT_TEXT.b, a});
+}
+
 static void DrawMenu(void) {
-    // Arredondado: barra e lista usam o mesmo pixel, sem tremer durante o scroll.
-    const float top = roundf(SCREEN_H / 2.0f - scrollOffset * ROW_HEIGHT);
-
-    // Faixa da selecao (viva: pulsa), antes da lista como antes.
-    {
-        float y = top;
-        for (int i = 0; i < OPTION_COUNT; i++) {
-            if (!Option_IsVisible(i)) continue;
-            if (i == currentOption) { DrawSelectionBar(y, RowHeight(i)); break; }
-            y += RowHeight(i);
-        }
-    }
-
-    // Lista inteira em uma textura: o scroll so muda o offset.
-    BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
-    DrawTextureRec(listTex.texture, (Rectangle) {0.0f, 0.0f, LIST_TEX_W, -(float)listTex.texture.height},
-                   (Vector2) {0.0f, top}, WHITE);
-    EndBlendMode();
-
-    if (Option_HorizontalMode()) {
-        DrawRectangleGradientV(0, 0, 1280, (int)TAB_BAND_H, (Color) {0, 0, 0, 215}, (Color) {0, 0, 0, 90});   // faixa da barra (a lista passa por baixo)
-        BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
-        DrawTextureRec(tabTex.texture, (Rectangle) {0.0f, 0.0f, LIST_TEX_W, -(float)tabTex.texture.height},
-                       (Vector2) {0.0f, 0.0f}, WHITE);
-        EndBlendMode();
-        TabBarRun(TAB_UNDERLINE, (Vector2) {0.0f, 0.0f});
-    }
-
-    // Dica da opcao atual, no rodape.
-    if (CurrentHint()) {
-        BeginBlendMode(BLEND_ALPHA_PREMULTIPLY);
-        DrawTextureRec(hintTex.texture, (Rectangle) {0.0f, 0.0f, LIST_TEX_W, -(float)HINT_TEX_H},
-                       (Vector2) {0.0f, HINT_TOP}, WHITE);
-        EndBlendMode();
-    }
-
+    DrawChips();
+    DrawCardList();
+    DrawFooter();
     DrawEngineMark();
     SearchBox_Draw(&search, mainFont);
 }
@@ -655,8 +644,8 @@ static void DrawMenu(void) {
 static void OptionsMenu_Draw([[maybe_unused]] RayScene* scene) {
     Render_SetCamera(&cam);
     Render_DrawGraphicObject(&bg);
-    // Escurece o fundo de cima para baixo: o texto fica legivel sobre qualquer imagem de menu.
-    DrawRectangleGradientV(0, 0, 1280, 720, (Color) {0, 0, 0, 70}, (Color) {0, 0, 0, 190});
+    // Escurece o fundo: o texto fica legivel sobre qualquer imagem.
+    DrawRectangleGradientV(0, 0, 1280, 720, (Color) {8, 4, 18, 175}, (Color) {8, 4, 18, 225});
 
     // Sub-tela aberta cobre o menu: so ela e desenhada sobre o fundo.
     if (capturing)
@@ -678,9 +667,7 @@ static void OptionsMenu_Draw([[maybe_unused]] RayScene* scene) {
 static void OptionsMenu_Destroy([[maybe_unused]] RayScene* scene) {
     NoteColorScreen_Destroy();
     if (listTex.id != 0) UnloadRenderTexture(listTex);
-    if (tabTex.id != 0) UnloadRenderTexture(tabTex);
-    if (hintTex.id != 0) UnloadRenderTexture(hintTex);
-    listTex = tabTex = hintTex = (RenderTexture2D) {0};
+    listTex = (RenderTexture2D) {0};
     bg.image = (Texture2D) {0}; // compartilhada: nao descarrega aqui
 }
 

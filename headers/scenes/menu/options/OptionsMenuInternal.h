@@ -15,53 +15,33 @@
 
 #define SCREEN_H 720.0f
 
-// texto e header ta tudo aqui
-#define SCROLL_LERP_SPEED 09.0f
+// Lista (dentro do card): linhas de altura fixa, rolagem suave.
+#define SCROLL_LERP_SPEED 12.0f
 #define WHEEL_ROWS_PER_NOTCH 1 // linhas puladas a cada clique da roda do mouse
-#define ROW_FONT_SIZE 41
-#define LABEL_FONT_SIZE 23 // subtitulos estaticos (ex.: Score, Zoom), menores que as opcoes
-#define ROW_PADDING 3
-#define HEADER_FONT_SIZE 54
-#define HEADER_PADDING 2
-#define TEXT_SHADOW 6
+#define ROW_FONT_SIZE 41       // so para centralizar os icones das linhas (ROW_ICON_DY)
+#define TEXT_SHADOW 2          // sombra curta do texto e dos icones
 #define TEXT_SPACING 0.2f
-#define ROW_X 150.0f
-#define HEADER_X 45.0f
-#define ROW_HEIGHT (ROW_FONT_SIZE + ROW_PADDING)
-#define HEADER_HEIGHT (HEADER_FONT_SIZE + HEADER_PADDING)
-#define CULL_TOP -100.0f
-#define CULL_BOTTOM 850.0f
 
-// Logo de 4 quadrados ao lado de "Window Options".
-#define LOGO_SQUARE 30.0f
-#define LOGO_GAP 5.0f
-#define LOGO_MARGIN 24.5f // distancia do fim do texto
-#define LOGO_TOP 12.0f    // distancia do topo da linha
-#define HEADER_LOGO_SCALE 0.60f // icones dos titulos ([Window], [Render]...): escala para ficar na altura do texto
-
-// Setinha de secao (aberta = para baixo, recolhida = para a direita).
-#define CHEVRON_X 22.0f
-#define CHEVRON_SIZE 9.0f
-#define CHEVRON_STROKE 5.0f
-#define HEADER_DIM_ALPHA 170
-#define LOGO_CIRCLE_RADIUS 32.0f // circulo ao lado de "Other Options"
-
-// Simbolos do PlayStation ao lado de "Gameplay Options": X, quadrado, triangulo, bolinha.
-#define SYMBOL_HALF 24.0f    // metade do tamanho de cada simbolo
-#define SYMBOL_STROKE 7.0f   // espessura do traco
-#define SYMBOL_GAP 22.0f     // espaco entre simbolos
-
-// Quadro (moldura) ao lado de "[ Visual Options ]".
-#define FRAME_WIDTH 50.0f
-#define FRAME_HEIGHT 38.0f
-#define FRAME_STROKE 6.0f
+// Layout (1 tela): card com a lista inteira a esquerda, coluna de icones das secoes a direita (abaixo da lupa), dica embaixo.
+#define OPT_MARGIN_X 20.0f
+#define OPT_CARD ((Rectangle) {20.0f, 14.0f, 1192.0f, 648.0f})
+#define OPT_LIST_PAD 8.0f        // margem de cima/baixo da lista dentro do card
+#define OPT_ROW_H 50.0f
+#define OPT_LABEL_X 150.0f       // texto da linha (local ao card); a coluna antes dela e dos icones
+#define OPT_VALUE_R 1160.0f      // borda direita do valor (local ao card)
+#define OPT_SELECTOR_W 250.0f    // largura do seletor "< valor >"
+#define OPT_HINT_Y 670.0f
+#define OPT_HINT_H 38.0f
+#define OPT_RAIL_CX 1244.0f      // coluna de icones das secoes (centro x = centro da lupa)
+#define OPT_RAIL_Y 66.0f
+#define OPT_RAIL_SIZE 40.0f
+#define OPT_RAIL_GAP 8.0f
 
 // Icone de TV ao lado das opcoes de Window (Framerate ate V-SYNC); o texto dessas linhas recua para caber.
 #define TV_X 46.0f
 #define TV_W 50.0f
 #define TV_H 34.0f
 #define TV_STROKE 5.0f
-#define WINDOW_ROW_SHIFT 14.0f
 
 // Coracao com adaga cravada ao lado de "Health Drain" (esquerda da linha).
 #define HEALTH_ICON_CX 58.0f
@@ -98,46 +78,25 @@
 // Centro vertical dos icones de linha (um pouco abaixo do centro da caixa, para ficar na altura do texto).
 #define ROW_ICON_DY 3.0f
 
-// Nota musical ao lado de "[Musica]".
-#define NOTE_HEAD_RADIUS 13.0f
-#define NOTE_STEM_W 7.0f
-#define NOTE_STEM_H 56.0f
-#define NOTE_FLAG_W 16.0f
-#define NOTE_FLAG_H 22.0f
-
-// Engrenagem ao lado de "[Render]".
-#define GEAR_HOLE_R 9.0f     // raio interno do anel do corpo
-#define GEAR_BODY_R 19.0f    // raio externo do anel do corpo
-#define GEAR_TOOTH_LEN 11.0f // dente: comprimento (radial)
-#define GEAR_TOOTH_W 10.0f   // dente: largura
-#define GEAR_TEETH 8
-#define GEAR_OUTER_R (GEAR_BODY_R + GEAR_TOOTH_LEN) // raio total (para alinhar ao texto)
-
 // Aba Musica: Auto passa para a proxima faixa quando a atual termina (so com o menu aberto).
 #define MUSIC_SLOTS 65 // 64 faixas + Auto
 
 /* Lupa (so o icone; o campo abre ao clicar). */
 #define SEARCH_X 940.0f
-#define SEARCH_Y 20.0f
+#define SEARCH_Y 14.0f
 #define SEARCH_W 320.0f
-#define SEARCH_H 44.0f
+#define SEARCH_H 40.0f
 
 #define THREADS_MAX JOBS_MAX_THREADS
 
-// Menu horizontal: titulos numa barra no topo; so a secao selecionada aparece embaixo.
-#define TAB_BAR_Y 100.0f
-#define TAB_LOGO_LIFT 92.0f      // altura do icone acima do titulo (a partir da linha do texto)
-#define TAB_FONT_SIZE 50
-#define TAB_GAP 34.0f            // espaco em volta de cada separador "|"
-#define TAB_BAND_H 180.0f        // faixa escura atras da barra (a lista rola por baixo dela)
-#define TAB_X 50.0f
-
 // Paleta unica do menu de opcoes (titulos, selecao, dicas).
-#define OPT_ACCENT ((Color) {253, 249, 0, 255})          // amarelo principal
-#define OPT_ACCENT_TEXT ((Color) {245, 220, 120, 255})   // texto de dica
-#define OPT_ACCENT_DIM ((Color) {253, 249, 0, 150})      // borda suave
-#define OPT_PANEL ((Color) {0, 0, 0, 170})               // painel escuro atras de textos
-#define OPT_PANEL_SEL ((Color) {255, 255, 255, 30})      // fundo da linha selecionada
+#define OPT_ACCENT ((Color) {255, 64, 150, 255})         // rosa principal (mesmo do titulo)
+#define OPT_ACCENT2 ((Color) {80, 200, 255, 255})        // ciano: valores
+#define OPT_ACCENT_TEXT ((Color) {255, 190, 222, 255})   // texto de dica
+#define OPT_ACCENT_DIM ((Color) {255, 64, 150, 150})     // borda suave
+#define OPT_INK ((Color) {22, 10, 30, 255})              // texto escuro sobre o acento
+#define OPT_PANEL ((Color) {10, 8, 20, 200})             // painel escuro atras de textos
+#define OPT_PANEL_SEL ((Color) {255, 255, 255, 26})      // fundo da linha selecionada
 
 typedef enum {
     OPTION_VALUE_INT,
@@ -160,8 +119,7 @@ typedef struct {
     char cachedText[96]; // texto pronto: nao formata a cada frame
     bool dirty;
 
-    int header;     // indice do cabecalho da secao a que a opcao pertence
-    bool collapsed; // so nos cabecalhos: secao recolhida
+    int header;     // indice do cabecalho (aba) a que a opcao pertence
 } Option;
 
 typedef enum {
@@ -210,7 +168,6 @@ typedef enum {
     OPTION_HITSOUND_BOTPLAY,
     OPTION_HEALTH_DRAIN_BOTPLAY,
     OPTION_GAMEPLAY_EXTRA,
-    OPTION_HORIZONTAL_MENU,
     OPTION_CHART_INFO,
     OPTION_WARNS,
     OPTION_HEADER_MUSIC,
@@ -230,12 +187,6 @@ extern SearchBox search;
 extern bool capturing;
 extern bool threadsScreen;
 extern bool noteColorScreen;
-extern float windowLogoX;
-extern float otherLogoX;
-extern float gameplayLogoX;
-extern float visualLogoX;
-extern float musicLogoX;
-extern float renderLogoX;
 
 /* OptionsMenuValues.c */
 int AutoThreads(void);
@@ -249,8 +200,9 @@ bool Option_IsVisible(int i);
 bool Option_IsSelectable(int i);
 int Option_VisualIndex(int index);
 void MoveSelection(int dir);
-bool Option_HorizontalMode(void);
-void Tab_Step(int dir);
+bool Option_Filtering(void);      /* lupa com texto: a lista mostra so os resultados */
+void Section_Step(int dir);       /* secao anterior/proxima (com volta), na 1a opcao dela */
+void Section_Enter(int header);   /* foco na 1a opcao da secao */
 void Options_ResetToDefault(void);
 
 /* OptionsMenuScreens.c: visual comum das sub-telas (Gameplay Extra, Threads, Custom Keys, Warns, Note Colors).
@@ -303,13 +255,7 @@ void GameplayExtra_Draw(void);
 
 /* OptionsMenuIcons.c */
 void DrawOptionText(const char* text, float x, float y, int fontSize, Color fill, Color shadow);
-void DrawWindowLogo(float rowY, Color fill, Color shadow);
-void DrawOtherLogo(float rowY, Color fill, Color shadow);
-void DrawGameplayLogo(float rowY, Color fill, Color shadow);
-void DrawVisualLogo(float rowY, Color fill, Color shadow);
-void DrawMusicLogo(float rowY, Color fill, Color shadow);
-void DrawRenderLogo(float rowY, Color fill, Color shadow);
-void DrawChevron(float rowY, bool collapsed, Color fill, Color shadow);
+void DrawCategoryIcon(int header, float cx, float cy, float s, Color color); /* icone da aba (s = meia largura) */
 void DrawTvIcon(float rowY, Color fill, Color shadow);
 void DrawHealthIcons(float rowY, Color fill, Color shadow);
 void DrawKeyArrow(float rowY, Color fill, Color shadow);

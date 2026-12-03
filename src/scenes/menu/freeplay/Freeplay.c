@@ -1,8 +1,7 @@
 /*
- * Friday Night Funkin' C Engine (c) 2026 nordjkpl
  * Freeplay.c - seletor de musicas: lista a esquerda, card da musica selecionada a direita.
- * Visual inspirado no Freeplay do FNF e em seletores de jogos de ritmo: fundo com o icone
- * esmaecido, linha selecionada em destaque, card com capa e contador.
+ * Tema dos menus (MenuTheme.h): fundo espacial com a capa esmaecida, linha selecionada em
+ * vidro com acento magenta, card com capa e contador.
  * Icones: a busca e a decodificacao sao pedidas com antecedencia (vizinhos da selecao),
  * entao trocar de musica nao trava a thread principal.
  */
@@ -12,6 +11,7 @@
 #include "scenes/LoadingState.h"
 #include "scenes/menu/MenuBackground.h"
 #include "scenes/menu/MenuState.h"
+#include "scenes/menu/MenuTheme.h"
 #include "scenes/menu/freeplay/Freeplay.h"
 #include "data/song/SongList.h"
 #include "scenes/menu/freeplay/FreeplayIcon.h"
@@ -52,16 +52,15 @@
 #define COVER_Y (CARD_Y + 26.0f)
 #define CARD_PAD 24.0f
 
-static const Color ACCENT = {255, 92, 176, 255};          /* rosa FNF */
-static const Color CYAN = {120, 230, 255, 255};
-static const Color TEXT_IDLE = {200, 196, 226, 255};
-static const Color TEXT_DIM = {150, 146, 178, 255};
-static const Color ROW_BG = {40, 26, 72, 235};
-static const Color CARD_BG = {12, 10, 26, 222};
-static const Color CARD_EDGE = {120, 100, 200, 150};
-static const Color SHADOW = {0, 0, 0, 120};
-static const Color ICON_EMPTY_BG = {36, 32, 58, 255};
-static const Color ICON_EMPTY_TEXT = {150, 145, 170, 255};
+#define ACCENT THEME_ACCENT
+#define CYAN THEME_ACCENT2
+#define TEXT_DIM THEME_MUTED
+#define CARD_BG THEME_PANEL
+#define CARD_EDGE THEME_EDGE
+#define SHADOW THEME_SHADOW
+static const Color TEXT_IDLE = {196, 190, 226, 255};
+static const Color ROW_BG = {34, 24, 58, 235};
+static const Color ICON_EMPTY_BG = {16, 13, 32, 255};
 
 static SongEntry* songs;
 static int songCount;
@@ -317,16 +316,18 @@ static Rectangle SquareCrop(Texture2D texture) {
 /* Fundo: o icone da musica, grande e esmaecido, por tras de um gradiente escuro. */
 static void DrawBackdrop(void) {
     Render_DrawGraphicObject(&bg);
-    DrawRectangle(0, 0, (int)SCREEN_W, (int)SCREEN_H, (Color){8, 6, 18, 150});
+    DrawRectangle(0, 0, (int)SCREEN_W, (int)SCREEN_H, (Color){6, 5, 14, 60});
 
     if (FreeplayIcon_IsLoaded()) {
         const Texture2D texture = FreeplayIcon_Texture();
-        const float a = 1.0f * backFade;
+        const float a = 0.16f * backFade;
         DrawTexturePro(texture, SquareCrop(texture), (Rectangle){-120.0f, -40.0f, SCREEN_W + 240.0f, SCREEN_W + 240.0f},
                        (Vector2){0.0f, 0.0f}, 0.0f, Fade(WHITE, a));
     }
 
-    DrawRectangleGradientV(0, 0, (int)SCREEN_W, (int)SCREEN_H, (Color){0, 0, 0, 90}, (Color){0, 0, 0, 200});
+    DrawRectangleGradientH(0, 0, (int)(SCREEN_W * 0.7f), (int)SCREEN_H, (Color){6, 5, 14, 170}, (Color){6, 5, 14, 0});
+    DrawRectangleGradientV(0, (int)(SCREEN_H * 0.6f), (int)SCREEN_W, (int)(SCREEN_H * 0.4f), (Color){6, 5, 14, 0},
+                           (Color){6, 5, 14, 200});
 }
 
 /* Geometria de uma linha; false se ela esta fora da tela. Usada nas duas passadas (formas, textos). */
@@ -360,8 +361,13 @@ static void DrawRowShapes(const FreeplayRow* row) {
     if (row->sel <= 0.01f)
         return;
     const Rectangle pill = {row->x - 26.0f, row->y - 22.0f, ROW_MAX_W * (0.85f + 0.15f * row->sel), 60.0f};
+    DrawRectangleRounded((Rectangle){pill.x - 6.0f, pill.y - 6.0f, pill.width + 12.0f, pill.height + 12.0f}, 0.5f, 12,
+                         Fade(ACCENT, 0.08f * row->sel));
     DrawRectangleRounded(pill, 0.5f, 12, Fade(ROW_BG, row->sel));
-    DrawRectangle((int)pill.x, (int)(pill.y + 10.0f), 5, 40, Fade(ACCENT, row->sel));
+    DrawRectangleRounded((Rectangle){pill.x + 2.0f, pill.y + 2.0f, pill.width - 4.0f, pill.height * 0.45f}, 0.5f, 12,
+                         Fade((Color){255, 255, 255, 14}, row->sel));
+    DrawRectangleRoundedLinesEx(pill, 0.5f, 12, 1.5f, Fade(CARD_EDGE, row->sel));
+    DrawRectangleGradientV((int)pill.x + 10, (int)(pill.y + 12.0f), 4, 36, Fade(ACCENT, row->sel), Fade(CYAN, row->sel));
 }
 
 /* Passada de textos: sombra e texto (textura da fonte). */
@@ -383,6 +389,18 @@ static Rectangle CoverFrame(void) {
 static void DrawCoverBack(Rectangle frame) {
     DrawRectangleRounded((Rectangle){frame.x + 6.0f, frame.y + 8.0f, frame.width, frame.height}, 0.08f, 10, SHADOW);
     DrawRectangleRounded(frame, 0.08f, 10, ICON_EMPTY_BG);
+    if (FreeplayIcon_IsLoaded() || FreeplayIcon_Busy())
+        return;
+    // Sem imagem: um disco (sulcos, rotulo magenta e furo).
+    const Vector2 c = {frame.x + frame.width * 0.5f, frame.y + frame.height * 0.5f};
+    const float r = frame.width * 0.36f;
+    DrawCircleGradient((int)c.x, (int)c.y, r * 1.35f, Fade(THEME_VIOLET, 0.25f), Fade(THEME_VIOLET, 0.0f));
+    DrawCircleV(c, r, (Color){8, 7, 16, 255});
+    for (float g = r * 0.48f; g < r - 4.0f; g += 7.0f)
+        DrawRing(c, g, g + 1.0f, 0.0f, 360.0f, 48, (Color){255, 255, 255, 16});
+    DrawRing(c, r * 0.80f, r * 0.80f + 2.0f, 200.0f, 250.0f, 16, Fade(CYAN, 0.5f));
+    DrawCircleV(c, r * 0.34f, ACCENT);
+    DrawCircleV(c, r * 0.07f, ICON_EMPTY_BG);
 }
 
 static void DrawCoverImage(Rectangle frame) {
@@ -394,18 +412,6 @@ static void DrawCoverImage(Rectangle frame) {
 
 static void DrawCoverEdge(Rectangle frame) {
     DrawRectangleRoundedLinesEx(frame, 0.08f, 10, 2.0f, Fade(ACCENT, 0.6f + 0.4f * selectPulse));
-}
-
-/* Passada de textos da capa: so aparece quando a imagem nao carregou. */
-static void DrawCoverText(Rectangle frame) {
-    if (FreeplayIcon_IsLoaded() || FreeplayIcon_Busy())
-        return;   /* carregando: nada de "NO ICON" piscando */
-    static const char* const missing = "NO ICON";
-    static TextMeasure missingMeasure;
-    const Vector2 size = TextMeasure_Get(&missingMeasure, mainFont, missing, 25.0f, 2.0f);
-    DrawTextEx(mainFont, missing,
-               (Vector2){frame.x + (frame.width - size.x) * 0.5f, frame.y + (frame.height - size.y) * 0.5f},
-               25.0f, 2.0f, ICON_EMPTY_TEXT);
 }
 
 /* Card selecionado: formas, capa (textura), mais formas (borda e barras), depois todos os textos. */
@@ -421,8 +427,8 @@ static void DrawSelectedCard(void) {
     // Barra de progresso fica fora do card, abaixo dele.
     const float barY = CARD_Y + CARD_H + 16.0f;
     const float frac = shownCount > 0 ? (float)(selectedSong + 1) / (float)shownCount : 0.0f;
-    DrawRectangleRounded((Rectangle){CARD_X, barY, CARD_W, 6.0f}, 0.5f, 6, (Color){50, 44, 80, 255});
-    DrawRectangleRounded((Rectangle){CARD_X, barY, CARD_W * frac, 6.0f}, 0.5f, 6, CYAN);
+    DrawRectangleRounded((Rectangle){CARD_X, barY, CARD_W, 6.0f}, 0.5f, 6, (Color){40, 34, 70, 255});
+    DrawRectangleGradientH((int)CARD_X, (int)barY + 1, (int)(CARD_W * frac), 4, ACCENT, CYAN);
 
     // Dificuldade embaixo da barra: estrelas (formas) e, nos textos, a contagem de notas.
     const int notes = FreeplayStars_Notes(CurrentSong());
@@ -430,7 +436,6 @@ static void DrawSelectedCard(void) {
     FreeplayStars_Draw((Vector2){CARD_X, starsY}, STAR_SIZE, starsShown, FreeplayStars_Rating(notes), 1.0f);
 
     // Textos.
-    DrawCoverText(frame);
 
     // Titulo, centralizado; a fonte ja foi ajustada em SelectSong.
     const char* title = CurrentSong()->name;
@@ -439,7 +444,7 @@ static void DrawSelectedCard(void) {
 
     // Oponente.
     const float oy = ty + 62.0f;
-    DrawTextEx(mainFont, "OPPONENT", (Vector2){CARD_X + CARD_PAD, oy}, 17.0f, 2.0f, TEXT_DIM);
+    DrawTextEx(mainFont, "CHARACTER", (Vector2){CARD_X + CARD_PAD, oy}, 17.0f, 2.0f, TEXT_DIM);
     const char* opponent = FreeplayIcon_Opponent();
     DrawTextEx(mainFont, opponent, (Vector2){CARD_X + CARD_PAD, oy + 22.0f}, 24.0f, 2.0f, ACCENT);
 
@@ -467,10 +472,10 @@ static void DrawSelectedCard(void) {
 #define HINT_COUNT 4
 static void DrawKeyHints(void) {
     static const struct { float x; const char* key; const char* action; } hints[HINT_COUNT] = {
-        {105.0f, "UP / DOWN", "escolher"},
-        {275.0f, "ENTER", "jogar"},
-        {370.0f, "ESC", "voltar"},
-        {470.0f, "CLICK SEARCH", "filtrar"},
+        {105.0f, "UP / DOWN", "select"},
+        {255.0f, "ENTER", "play"},
+        {340.0f, "ESC", "back"},
+        {420.0f, "CLICK SEARCH", "filter"},
     };
     static TextMeasure keyMeasure[HINT_COUNT];
     Vector2 k[HINT_COUNT];
@@ -478,7 +483,9 @@ static void DrawKeyHints(void) {
 
     for (int h = 0; h < HINT_COUNT; ++h) {
         k[h] = TextMeasure_Get(&keyMeasure[h], mainFont, hints[h].key, 16.0f, 1.0f);
-        DrawRectangleRounded((Rectangle){hints[h].x, y, k[h].x + 16.0f, 26.0f}, 0.3f, 6, (Color){255, 255, 255, 30});
+        const Rectangle cap = {hints[h].x, y, k[h].x + 16.0f, 26.0f};
+        DrawRectangleRounded(cap, 0.4f, 6, (Color){255, 255, 255, 22});
+        DrawRectangleRoundedLinesEx(cap, 0.4f, 6, 1.0f, CARD_EDGE);
     }
     for (int h = 0; h < HINT_COUNT; ++h) {
         DrawTextEx(mainFont, hints[h].key, (Vector2){hints[h].x + 8.0f, y + 4.0f}, 16.0f, 1.0f, WHITE);
@@ -491,17 +498,17 @@ static void Freeplay_Draw([[maybe_unused]] RayScene* scene) {
     DrawBackdrop();
 
     if (songCount <= 0) {
-        DrawTextEx(mainFont, "NO SONGS FOUND", (Vector2) {150.0f, 330.0f}, 42.0f, 3.0f, WHITE);
+        DrawTextEx(mainFont, "NO SONGS FOUND", (Vector2) {150.0f, 330.0f}, 42.0f, 3.0f, THEME_TEXT);
         DrawTextEx(mainFont, "Add songs to assets/songs/ or assets/mods/<mod>/songs/",
-                   (Vector2) {150.0f, 390.0f}, 21.0f, 1.5f, (Color) {210, 210, 220, 255});
+                   (Vector2) {150.0f, 390.0f}, 21.0f, 1.5f, THEME_MUTED);
         Render_StopCamera();
         return;
     }
 
     if (shownCount <= 0) {
-        DrawTextEx(mainFont, "NO MATCH", (Vector2) {150.0f, 330.0f}, 42.0f, 3.0f, WHITE);
+        DrawTextEx(mainFont, "NO MATCH", (Vector2) {150.0f, 330.0f}, 42.0f, 3.0f, THEME_TEXT);
         DrawTextEx(mainFont, "Try another name and press ENTER", (Vector2) {150.0f, 390.0f}, 21.0f, 1.5f,
-                   (Color) {210, 210, 220, 255});
+                   THEME_MUTED);
         SearchBox_Draw(&search, mainFont);
         Render_StopCamera();
         return;

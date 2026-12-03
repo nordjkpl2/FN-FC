@@ -2,6 +2,7 @@
 #include "scenes/api/FontLoader.h"
 #include "scenes/gameplay/PlayState.h"
 #include "scenes/LoadingState.h"
+#include "scenes/menu/MenuBackground.h"
 #include "scenes/Transition.h"
 #include "Game.h"
 #include <math.h>
@@ -39,7 +40,7 @@ static void LoadingState_Create(RayScene* scene) {
     leaving = false;
     fadeAlpha = 1.0f;   // sem fade: a tela aparece direto, sem tempo extra
     progress = 0.0f;
-    bgTex = Render_LoadTexture("assets/images/loading/loadingBG.jpg");
+    bgTex = MenuBackground_Get(); // fundo espacial compartilhado
 }
 
 static void LoadingState_Update(RayScene* scene) {
@@ -118,10 +119,7 @@ static void LoadingState_Draw(RayScene* scene) {
 
 static void LoadingState_Destroy(RayScene* scene) {
     (void)scene;
-    if (bgTex.id != 0) {
-        UnloadTexture(bgTex);
-        bgTex = (Texture2D){ 0 };
-    }
+    bgTex = (Texture2D){ 0 }; // compartilhada: quem libera e MenuBackground_Free
 }
 
 static RayScene loadingScene;

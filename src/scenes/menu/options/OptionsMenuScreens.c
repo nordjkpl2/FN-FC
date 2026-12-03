@@ -27,7 +27,7 @@ float OptUi_Backdrop(const char* title) {
     static TextMeasure titleMeasure;   // uma sub-tela por vez: o titulo quase nunca muda
     DrawRectangleGradientV(0, 0, 1280, 720, (Color) {0, 0, 0, 140}, (Color) {0, 0, 0, 215});
 
-    DrawTextEx(mainFont, "OPTIONS  >", (Vector2) {82.0f, 18.0f}, 20, 2, (Color) {255, 255, 255, 120});
+    DrawTextEx(mainFont, "SETTINGS  >", (Vector2) {82.0f, 18.0f}, 20, 2, (Color) {255, 255, 255, 120});
     DrawOptionText(title, 80.0f + TEXT_SHADOW, 40.0f, 46, OPT_ACCENT, BLACK);
     const float w = TextMeasure_Get(&titleMeasure, mainFont, title, 46, TEXT_SPACING).x;
     DrawRectangleGradientH(80, 98, (int)w + 120, 3, Fade(OPT_ACCENT, 0.8f), Fade(OPT_ACCENT, 0.0f));

@@ -16,6 +16,7 @@ void AllScenes_StartGame(void) {
 
     MenuMusic_Init();   // faixa salva ou Alpha (assets/music/menu)
     FontLoader_LoadMain();
+    MenuBackground_Init(); // fundo espacial gerado por shader (fora do desenho)
 
     NoteSkinCache_Reset(); // zera o cache de skins
 }

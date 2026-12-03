@@ -14,153 +14,15 @@ void DrawOptionText(const char* text, float x, float y, int fontSize, Color fill
     DrawTextEx(mainFont, text, (Vector2) {x - TEXT_SHADOW, y}, fontSize, TEXT_SPACING, fill);
 }
 
-/* Quatro quadrados (estilo logo do Windows), com a mesma sombra do texto. */
-void DrawWindowLogo(float rowY, Color fill, Color shadow) {
-    const float step = LOGO_SQUARE + LOGO_GAP;
-
-    for (int pass = 0; pass < 2; pass++) {
-        const Color color = pass == 0 ? shadow : fill;
-        const float shift = pass == 0 ? TEXT_SHADOW : 0.0f;
-
-        for (int i = 0; i < 4; i++) {
-            const float x = windowLogoX + (i % 2) * step + shift;
-            const float y = rowY + LOGO_TOP + (i / 2) * step + shift;
-            DrawRectangleRec((Rectangle) {x, y, LOGO_SQUARE, LOGO_SQUARE}, color);
-        }
-    }
-}
-
-/* Circulo com a mesma sombra do texto. */
-void DrawOtherLogo(float rowY, Color fill, Color shadow) {
-    const float centerY = rowY + LOGO_TOP + LOGO_SQUARE + LOGO_GAP * 0.5f; // alinhado ao meio do logo de quadrados
-    const float centerX = otherLogoX + LOGO_CIRCLE_RADIUS;
-
-    DrawCircleV((Vector2) {centerX + TEXT_SHADOW, centerY + TEXT_SHADOW}, LOGO_CIRCLE_RADIUS, shadow);
-    DrawCircleV((Vector2) {centerX, centerY}, LOGO_CIRCLE_RADIUS, fill);
-}
-
 /* Linha com pontas arredondadas. */
+static void DrawRoundLineW(Vector2 a, Vector2 b, float w, Color color) {
+    DrawLineEx(a, b, w, color);
+    DrawCircleV(a, w * 0.5f, color);
+    DrawCircleV(b, w * 0.5f, color);
+}
+
 static void DrawRoundLine(Vector2 a, Vector2 b, Color color) {
-    DrawLineEx(a, b, SYMBOL_STROKE, color);
-    DrawCircleV(a, SYMBOL_STROKE * 0.5f, color);
-    DrawCircleV(b, SYMBOL_STROKE * 0.5f, color);
-}
-
-/* X, quadrado, triangulo e bolinha em uma cor, deslocados por `shift`. */
-static void DrawPlayStationSymbols(float rowY, float shift, Color color) {
-    const float h = SYMBOL_HALF;
-    const float step = 2.0f * h + SYMBOL_GAP;
-    const float cy = rowY + LOGO_TOP + LOGO_SQUARE + LOGO_GAP * 0.5f + shift;
-    float cx = gameplayLogoX + h + shift;
-
-    // X
-    DrawRoundLine((Vector2) {cx - h, cy - h}, (Vector2) {cx + h, cy + h}, color);
-    DrawRoundLine((Vector2) {cx - h, cy + h}, (Vector2) {cx + h, cy - h}, color);
-
-    // Quadrado
-    cx += step;
-    DrawRoundLine((Vector2) {cx - h, cy - h}, (Vector2) {cx + h, cy - h}, color);
-    DrawRoundLine((Vector2) {cx + h, cy - h}, (Vector2) {cx + h, cy + h}, color);
-    DrawRoundLine((Vector2) {cx + h, cy + h}, (Vector2) {cx - h, cy + h}, color);
-    DrawRoundLine((Vector2) {cx - h, cy + h}, (Vector2) {cx - h, cy - h}, color);
-
-    // Triangulo
-    cx += step;
-    const Vector2 top = {cx, cy - h - 2.0f};
-    const Vector2 left = {cx - h - 2.0f, cy + h - 2.0f};
-    const Vector2 right = {cx + h + 2.0f, cy + h - 2.0f};
-    DrawRoundLine(top, left, color);
-    DrawRoundLine(left, right, color);
-    DrawRoundLine(right, top, color);
-
-    // Bolinha
-    cx += step;
-    DrawRing((Vector2) {cx, cy}, h + 2.0f - SYMBOL_STROKE * 0.5f, h + 2.0f + SYMBOL_STROKE * 0.5f, 0.0f, 360.0f, 36, color);
-}
-
-void DrawGameplayLogo(float rowY, Color fill, Color shadow) {
-    DrawPlayStationSymbols(rowY, TEXT_SHADOW, shadow);
-    DrawPlayStationSymbols(rowY, 0.0f, fill);
-}
-
-/* Quadro (moldura com borda grossa), com a mesma sombra do texto. */
-void DrawVisualLogo(float rowY, Color fill, Color shadow) {
-    const float cy = rowY + LOGO_TOP + LOGO_SQUARE + LOGO_GAP * 0.5f;
-
-    for (int pass = 0; pass < 2; pass++) {
-        const Color color = pass == 0 ? shadow : fill;
-        const float shift = pass == 0 ? TEXT_SHADOW : 0.0f;
-        DrawRectangleLinesEx((Rectangle) {visualLogoX + shift, cy - FRAME_HEIGHT * 0.5f + shift, FRAME_WIDTH, FRAME_HEIGHT},
-                             FRAME_STROKE, color);
-    }
-}
-
-/* Engrenagem (anel com dentes), com a mesma sombra do texto. */
-void DrawRenderLogo(float rowY, Color fill, Color shadow) {
-    const float cy = rowY + LOGO_TOP + LOGO_SQUARE + LOGO_GAP * 0.5f;
-    const float cx0 = renderLogoX + GEAR_OUTER_R;
-
-    for (int pass = 0; pass < 2; pass++) {
-        const Color color = pass == 0 ? shadow : fill;
-        const float shift = pass == 0 ? TEXT_SHADOW : 0.0f;
-        const float cx = cx0 + shift;
-        const float y = cy + shift;
-
-        DrawRing((Vector2) {cx, y}, GEAR_HOLE_R, GEAR_BODY_R, 0.0f, 360.0f, 48, color);
-        for (int k = 0; k < GEAR_TEETH; k++) {
-            const float angle = 2.0f * PI * (float)k / (float)GEAR_TEETH;
-            const float d = GEAR_BODY_R + GEAR_TOOTH_LEN * 0.5f - 1.0f; // 1px de encaixe no corpo
-            const Rectangle tooth = {cx + cosf(angle) * d, y + sinf(angle) * d, GEAR_TOOTH_LEN, GEAR_TOOTH_W};
-            DrawRectanglePro(tooth, (Vector2) {GEAR_TOOTH_LEN * 0.5f, GEAR_TOOTH_W * 0.5f}, angle * RAD2DEG, color);
-        }
-    }
-}
-
-/* Nota musical (colcheia), com a mesma sombra do texto. */
-void DrawMusicLogo(float rowY, Color fill, Color shadow) {
-    for (int pass = 0; pass < 2; pass++) {
-        const Color color = pass == 0 ? shadow : fill;
-        const float shift = pass == 0 ? TEXT_SHADOW : 0.0f;
-        const float top = rowY + LOGO_TOP + shift;
-        const float headX = musicLogoX + NOTE_HEAD_RADIUS + shift;
-        const float headY = top + NOTE_STEM_H;
-        const float stemLeft = headX + NOTE_HEAD_RADIUS - NOTE_STEM_W;
-        const float stemX = stemLeft + NOTE_STEM_W * 0.5f;
-
-        DrawCircleV((Vector2) {headX, headY}, NOTE_HEAD_RADIUS, color);
-        DrawRectangleRec((Rectangle) {stemLeft, top, NOTE_STEM_W, NOTE_STEM_H}, color);
-        DrawRoundLine((Vector2) {stemX, top}, (Vector2) {stemX + NOTE_FLAG_W, top + NOTE_FLAG_H}, color);
-    }
-}
-
-/* Setinha da secao: "v" aberta, ">" recolhida. */
-void DrawChevron(float rowY, bool collapsed, Color fill, Color shadow) {
-    const float s = CHEVRON_SIZE;
-    const float cy = rowY + LOGO_TOP + LOGO_SQUARE + LOGO_GAP * 0.5f;
-
-    for (int pass = 0; pass < 2; pass++) {
-        const float shift = pass == 0 ? TEXT_SHADOW * 0.6f : 0.0f;
-        const Color color = pass == 0 ? shadow : fill;
-        const float cx = CHEVRON_X + shift;
-        const float y = cy + shift;
-
-        Vector2 a, b, c;
-        if (collapsed) {
-            a = (Vector2) {cx - s * 0.55f, y - s};
-            b = (Vector2) {cx + s * 0.55f, y};
-            c = (Vector2) {cx - s * 0.55f, y + s};
-        } else {
-            a = (Vector2) {cx - s, y - s * 0.55f};
-            b = (Vector2) {cx, y + s * 0.55f};
-            c = (Vector2) {cx + s, y - s * 0.55f};
-        }
-
-        DrawLineEx(a, b, CHEVRON_STROKE, color);
-        DrawLineEx(b, c, CHEVRON_STROKE, color);
-        DrawCircleV(a, CHEVRON_STROKE * 0.5f, color);
-        DrawCircleV(b, CHEVRON_STROKE * 0.5f, color);
-        DrawCircleV(c, CHEVRON_STROKE * 0.5f, color);
-    }
+    DrawRoundLineW(a, b, 5.0f, color);
 }
 
 /* TV (retangulo com antenas), com a mesma sombra do texto. */
@@ -458,20 +320,6 @@ static void DrawPlayersIcon(float cx, float cy, Color color) {
     }
 }
 
-/* Tres abas em linha, a do meio aberta (preenchida e sublinhada), para o Horizontal Menu. */
-static void DrawTabsIcon(float cx, float cy, Color color) {
-    const float w = 11.0f, h = 10.0f, gap = 3.0f;
-    const float x0 = cx - (3.0f * w + 2.0f * gap) * 0.5f;
-
-    for (int k = 0; k < 3; k++) {
-        const Rectangle r = {x0 + (float)k * (w + gap), cy - 9.0f, w, h};
-        if (k == 1) DrawRectangleRounded(r, 0.3f, 4, color);
-        else DrawRectangleRoundedLinesEx(r, 0.3f, 4, 2.5f, color);
-    }
-    DrawRectangleRounded((Rectangle) {x0 + w + gap, cy + 5.0f, w, 4.0f}, 1.0f, 4, color);   // sublinhado
-    DrawLineEx((Vector2) {x0, cy + 13.0f}, (Vector2) {x0 + 3.0f * w + 2.0f * gap, cy + 13.0f}, 2.0f, color);
-}
-
 /* Grafico de barras crescentes sobre uma base, para o Chart Debug Info (notas / NPS). */
 static void DrawBarsIcon(float cx, float cy, Color color) {
     static const float barH[3] = {10.0f, 18.0f, 26.0f};
@@ -610,10 +458,62 @@ void DrawExtraIcon(int i, float rowY, Color fill, Color shadow) {
             case OPTION_HITSOUND:       DrawSpeakerIcon(cx, y, color); break;
             case OPTION_HITSOUND_BOTPLAY: DrawSpeakerIcon(cx, y, color); break;
             case OPTION_GAMEPLAY_EXTRA: DrawPlayersIcon(cx, y, color); break;
-            case OPTION_HORIZONTAL_MENU: DrawTabsIcon(cx, y, color); break;
             case OPTION_CHART_INFO:     DrawBarsIcon(cx, y, color); break;
             case OPTION_WARNS:          DrawWarnIcon(cx, y, color); break;
             default: return;
         }
+    }
+}
+
+/* Icone de cada aba da lateral, desenhado em volta de (cx, cy); s = meia largura. Traco fino, sem sombra. */
+void DrawCategoryIcon(int header, float cx, float cy, float s, Color color) {
+    const float w = fmaxf(2.0f, s * 0.18f);   // espessura do traco
+    switch (header) {
+        case OPTION_HEADER_WINDOW: {          // janela: moldura + barra de titulo
+            const Rectangle r = {cx - s, cy - s * 0.8f, 2.0f * s, 1.6f * s};
+            DrawRectangleRoundedLinesEx(r, 0.2f, 6, w, color);
+            DrawRectangleRec((Rectangle) {r.x, r.y, r.width, s * 0.45f}, color);
+            break;
+        }
+        case OPTION_HEADER_RENDER: {          // engrenagem
+            DrawRing((Vector2) {cx, cy}, s * 0.32f, s * 0.68f, 0.0f, 360.0f, 32, color);
+            for (int k = 0; k < 8; k++) {
+                const float ang = 2.0f * PI * (float)k / 8.0f;
+                const Rectangle tooth = {cx + cosf(ang) * s * 0.75f, cy + sinf(ang) * s * 0.75f, s * 0.38f, s * 0.34f};
+                DrawRectanglePro(tooth, (Vector2) {tooth.width * 0.5f, tooth.height * 0.5f}, ang * RAD2DEG, color);
+            }
+            break;
+        }
+        case OPTION_HEADER_GAMEPLAY: {        // botoes de controle em losango: triangulo, quadrado, bolinha, X
+            const float d = s * 0.58f, h = s * 0.3f;
+            const Vector2 t = {cx, cy - d}, l = {cx - d, cy}, r = {cx + d, cy}, b = {cx, cy + d};
+            DrawRoundLineW((Vector2) {t.x, t.y - h}, (Vector2) {t.x - h, t.y + h * 0.8f}, w, color);
+            DrawRoundLineW((Vector2) {t.x - h, t.y + h * 0.8f}, (Vector2) {t.x + h, t.y + h * 0.8f}, w, color);
+            DrawRoundLineW((Vector2) {t.x + h, t.y + h * 0.8f}, (Vector2) {t.x, t.y - h}, w, color);
+            DrawRectangleLinesEx((Rectangle) {l.x - h, l.y - h, 2.0f * h, 2.0f * h}, w, color);
+            DrawRing(r, h - w * 0.5f, h + w * 0.5f, 0.0f, 360.0f, 20, color);
+            DrawRoundLineW((Vector2) {b.x - h, b.y - h}, (Vector2) {b.x + h, b.y + h}, w, color);
+            DrawRoundLineW((Vector2) {b.x - h, b.y + h}, (Vector2) {b.x + h, b.y - h}, w, color);
+            break;
+        }
+        case OPTION_HEADER_VISUAL: {          // quadro: moldura, sol e montanha
+            const Rectangle r = {cx - s, cy - s * 0.8f, 2.0f * s, 1.6f * s};
+            DrawRectangleRoundedLinesEx(r, 0.2f, 6, w, color);
+            DrawCircleV((Vector2) {cx + s * 0.4f, cy - s * 0.3f}, s * 0.2f, color);
+            DrawTriangle((Vector2) {cx - s * 0.35f, cy - s * 0.15f}, (Vector2) {cx - s * 0.85f, cy + s * 0.6f},
+                         (Vector2) {cx + s * 0.25f, cy + s * 0.6f}, color);
+            break;
+        }
+        case OPTION_HEADER_OTHER:             // tres pontos ("mais")
+            for (int k = -1; k <= 1; k++) DrawCircleV((Vector2) {cx + (float)k * s * 0.7f, cy}, s * 0.22f, color);
+            break;
+        case OPTION_HEADER_MUSIC: {           // colcheia
+            const float headX = cx - s * 0.25f, headY = cy + s * 0.55f, stemX = headX + s * 0.3f;
+            DrawCircleV((Vector2) {headX, headY}, s * 0.36f, color);
+            DrawRoundLineW((Vector2) {stemX, headY}, (Vector2) {stemX, cy - s * 0.85f}, w, color);
+            DrawRoundLineW((Vector2) {stemX, cy - s * 0.85f}, (Vector2) {stemX + s * 0.5f, cy - s * 0.3f}, w, color);
+            break;
+        }
+        default: break;
     }
 }
